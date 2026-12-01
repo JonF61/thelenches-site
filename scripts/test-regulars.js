@@ -2,7 +2,7 @@
 // Offline test of the Weekly regulars (sites/<site>/items/regulars.json via lib/whatson.js and the
 // newsletter): Monday first, then by time; bad entries left out; own newsletter section,
 // one line each; snapshots from before 28 Oct (a footnote string) still render.
-// Since 11 Nov: a button with the page's count plus entries listed in the last 14 days, marked
+// Since 11 Nov: a button with the page's count plus entries listed in the 7 days before the issue, marked
 // New activity or Newly listed; snapshots holding the whole list still render it.
 // Run: node scripts/test-regulars.js
 'use strict';
@@ -36,7 +36,7 @@ assert.ok(band.html.includes('href="https://thelenches.org.uk/regulars/"'));
 assert.ok(!band.html.includes('>Wednesday<'), 'no day list');
 assert.ok(/REGULAR ACTIVITIES\n-+\n\nClasses, clubs and groups[^\n]+\nSee all 4 regular activities: https:\/\/thelenches\.org\.uk\/regulars\/\n\n/.test(band.text), band.text);
 
-// Listed in the last 14 days: new activities first, then newly listed.
+// Listed in the 7 days before the issue: new activities first, then newly listed.
 const recent = sortRegulars([
   { day: 'Tuesday', time: '7.30pm', what: 'Ukulele group', where: 'Harvington', added: '2026-11-08' },
   { day: 'Wednesday', time: '9.45am', what: 'Pilates', where: 'Church Lench Village Hall', added: '2026-11-08', newActivity: true, cost: '£6' },
@@ -53,11 +53,16 @@ const r2 = render(m2);
 assert.ok(r2.text.includes('See all 6 regular activities: https://thelenches.org.uk/regulars/\n\nNew activity: Pilates · Wednesday 9.45am · Church Lench Village Hall · More: https://thelenches.org.uk/regulars/#'), r2.text);
 assert.ok(r2.text.includes('\nNewly listed: Ukulele group · Tuesday 7.30pm · Harvington\n'), r2.text);
 assert.ok(r2.html.indexOf('New activity:') < r2.html.indexOf('Newly listed:'));
-// The day the 14 days run out (added 2026-11-08 → last shown in an issue dated 2026-11-21).
+// Once only: added 2026-11-08 is in the 12 Nov issue (5-11 Nov), not the 19 Nov one (12-18 Nov), which has Future (13 Nov);
+// an entry added on an issue day waits for the next issue.
 const later = (d) => select({ issueDate: d, pending: [], issues: [], settings: {}, sources: [], jpegFor: () => '', cutoff: '',
   whatson: { events: [], notices: [], regulars: recent }, bins: {}, siteupdates: { entries: [] }, onthisday: { entries: {} } }).regulars.map((x) => x.what).join(',');
-assert.strictEqual(later('2026-11-21'), 'Ukulele group,Pilates,Future');
-assert.strictEqual(later('2026-11-22'), 'Future');
+assert.strictEqual(later('2026-11-15'), 'Ukulele group,Pilates,Future');
+assert.strictEqual(later('2026-11-16'), 'Future');
+assert.strictEqual(later('2026-11-19'), 'Future', 'not shown again a week later');
+assert.strictEqual(later('2026-11-13'), 'Ukulele group,Pilates', 'added on the issue day: not yet');
+assert.strictEqual(later('2026-11-20'), 'Future');
+assert.strictEqual(later('2026-11-21'), '');
 
 // A snapshot from before 11 Nov (no regularsCount, the whole list): one line each, by day.
 const { regularsCount, ...oldModel } = model;
