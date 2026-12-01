@@ -107,8 +107,8 @@ console.log = (...a) => { logs.push(a.join(' ')); };
   ]);
   assert.deepEqual(counts, { trades: { 'b-tomes-son': 2 }, eat: { 'boot-inn': 1 } });
   w = world([{ kind: 'eat', entry: 'boot-inn', key: 'k1', status: 'counted' }]);
-  assert.equal(await rec.run({ action: 'counts', countsFile }, w.deps), 'changed');
-  assert.equal(await rec.run({ action: 'counts', countsFile }, w.deps), 'unchanged');
+  assert.equal(await rec.run({ action: 'counts', countsFiles: { lenches: countsFile } }, w.deps), 'changed');
+  assert.equal(await rec.run({ action: 'counts', countsFiles: { lenches: countsFile } }, w.deps), 'unchanged');
   assert.deepEqual(JSON.parse(fs.readFileSync(countsFile, 'utf8')), { trades: {}, eat: { 'boot-inn': 1 } });
 
   // Jon's Edit page +1 / -1: added and removed rows, in tab order, never below 0
@@ -131,7 +131,27 @@ console.log = (...a) => { logs.push(a.join(' ')); };
   assert.equal(await rec.run({ action: 'adjust', id: 'rc-20261201-xyz781', kind: 'eat', entry: 'no-such-place', delta: '+1', ms: MS }, w.deps), 'skipped');
   await assert.rejects(rec.run({ action: 'adjust', id: 'rc-20261201-xyz782', kind: 'eat', entry: 'boot-inn', delta: '+5', ms: MS }, w.deps), /DELTA/);
   assert.equal(w.tabs.Recommendations.length, 3);
-  assert.equal(await rec.run({ action: 'counts', countsFile }, w.deps), 'unchanged', '+1 then -1 leaves 1');
+  assert.equal(await rec.run({ action: 'counts', countsFiles: { lenches: countsFile } }, w.deps), 'unchanged', '+1 then -1 leaves 1');
+
+  // Both sites (1 Dec): the other Sheet's rows count too, in time order; one address on both
+  // sites counts once; every site's file gets the same counts.
+  w = world([
+    { requested: '2026-11-20 10:00:00', kind: 'eat', entry: 'boot-inn', key: 'k1', status: 'counted' },
+    { requested: '2026-11-22 10:00:00', kind: 'eat', entry: 'boot-inn', key: 'jon-x', status: 'removed' },
+  ]);
+  const otherRows = [
+    { requested: '2026-11-21 10:00:00', kind: 'eat', entry: 'boot-inn', key: 'k9', status: 'counted' },
+    { requested: '2026-11-21 11:00:00', kind: 'eat', entry: 'boot-inn', key: 'k1', status: 'counted' },
+    { requested: '2026-11-23 10:00:00', kind: 'trades', entry: 'b-tomes-son', key: 'k5', status: 'counted' },
+  ];
+  w.deps.g.readOtherTable = async (site, tab) => { assert.equal(tab, 'Recommendations'); return otherRows.map((r) => ({ ...r, _site: site })); };
+  const otherFile = path.join(tmp, 'other-recommends.json');
+  assert.equal(await rec.run({ action: 'counts', countsFiles: { lenches: countsFile, harvington: otherFile } }, w.deps), 'changed');
+  const both = { trades: { 'b-tomes-son': 1 }, eat: { 'boot-inn': 1 } }; // k1 + k9 = 2, then Jon's -1
+  assert.deepEqual(JSON.parse(fs.readFileSync(countsFile, 'utf8')), both);
+  assert.deepEqual(JSON.parse(fs.readFileSync(otherFile, 'utf8')), both);
+  w.deps.g.readOtherTable = async () => { throw new Error('no access'); };
+  await assert.rejects(rec.run({ action: 'counts', countsFiles: { lenches: countsFile } }, w.deps), /Could not read/);
 
   // every listed entry has a unique, well-formed id
   for (const [file, list] of [['trades.json', 'trades'], ['eat.json', 'places']]) {

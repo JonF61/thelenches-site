@@ -289,7 +289,7 @@
       "kryten": true
     },
     {
-      "task": "Edit page +1 / −1 recommendations (1 Dec): after Jon's first click, check the Recommendation run added an 'added by Jon' row, the counts commit followed and the card's star changed after the build.",
+      "task": "Edit page +1 / −1 recommendations (1 Dec): after Jon's first click, check the Recommendation run added an 'added by Jon' row, the counts commit followed and the card's star changed after the build. Also (PR 626): recommendations now count on both sites; after the first counts run check both sites' recommends.json match and both builds ran.",
       "kryten": true
     }
   ]
