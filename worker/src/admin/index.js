@@ -154,6 +154,8 @@
 //                                   site build succeeded AND the page (fresh copy) shows text
 //   GET  /admin/api/entry?key=      Edit everything (4 Nov; entryedit.js): one listing entry's
 //                                   editable wording and links, read from main or its Pending row
+//   POST /admin/api/recommend-adjust { kind, entry, delta: 1 | -1 }: the Edit page's +1 / -1 by a
+//                                   Recommend button (recadjust.js): decide() rec_adj -> recommend.yml
 //   POST /admin/api/entry-save      { key, changes: [{ field, old, new }] }: stale-checked, then
 //                                   decide() entryedit -> entry-edit.yml (scripts/entryedit)
 //   GET  /admin/api/entry-status?id=&at=&p=&text=  that edit's run, then whether the page shows it
@@ -219,6 +221,7 @@ import { CLIENT_JS, UI_VERSION } from './ui/client.js';
 import { PAGEEDIT_JS, PAGEEDIT_CSS, PAGEEDIT_VERSION } from './ui/pageedit.js';
 import { editorPage, savePage, showsText } from './pageedit.js';
 import { entryInfo, saveEntry, entryStatus, draftEditPage } from './entryedit.js';
+import { adjustRecommendation } from './recadjust.js';
 import { recentRuns, buildStatus } from './runs.js';
 import {
   nextIssue, failingRuns, subscriberChanges, subscriberCount, lastSentDate, comingWeek, comingUpFile, devTasks, claudeSpend,
@@ -1336,6 +1339,7 @@ export async function handleAdmin(request, rawEnv) {
         }[plan.p.a] });
       }
       if (path === '/admin/api/page-save') return fromResult(await savePage(env, body));
+      if (path === '/admin/api/recommend-adjust') return fromResult(await adjustRecommendation(env, body));
       if (path === '/admin/api/entry-save') {
         return fromResult(await saveEntry(env, body, { meta: draftMeta(await readDraft(env, DRAFT_META_RANGE)) }));
       }

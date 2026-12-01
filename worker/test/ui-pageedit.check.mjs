@@ -18,6 +18,9 @@ import { createRequire } from 'node:module';
 import { editorPage, savePage } from '../src/admin/pageedit.js';
 import { PAGEEDIT_JS, PAGEEDIT_CSS } from '../src/admin/ui/pageedit.js';
 import { entryInfo, saveEntry } from '../src/admin/entryedit.js';
+import { adjustRecommendation } from '../src/admin/recadjust.js';
+
+const recDecisions = [];
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -106,6 +109,13 @@ const worker = await listen(async (req, res) => {
       });
       res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(r));
+    } else if (u.pathname === '/admin/api/recommend-adjust' && req.method === 'POST') {
+      assert.equal(req.headers['x-csrf-token'], 'tok');
+      let body = '';
+      for await (const c of req) body += c;
+      const r = await adjustRecommendation(env, JSON.parse(body), { send: async (e, pl) => { recDecisions.push(pl); return true; } });
+      res.writeHead(r.ok ? 200 : r.status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(r));
     } else if (u.pathname === '/admin/api/entry-status') {
       entryChecks += 1;
       assert.match(u.searchParams.get('id'), /^ee[0-9a-f]{16}$/);
@@ -183,12 +193,16 @@ for (const size of [{ width: 1200, height: 900, name: 'desktop' }, { width: 390,
   }
   await ctx.close();
 }
-// Listing entries on the Local trades and Events pages.
+// Listing entries on the Local trades and Events pages (the trades part only while that page is
+// built: Local trades was retired 27 Nov until about 27 Dec).
+const TRADES_BUILT = fs.existsSync(path.join(SITE_DIR, 'living-here/trades/index.html'));
+if (!TRADES_BUILT) console.log('ui-pageedit: Local trades page not built (retired), its part skipped');
 {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  if (TRADES_BUILT) {
   const trades = JSON.parse(fs.readFileSync(path.join(ROOT, 'sites/lenches/_data/trades.json'), 'utf8')).trades;
   const t = trades.find((x) => x.id && x.what);
   await page.goto(`${ORIGIN}/admin/page?p=/living-here/trades/`);
@@ -228,6 +242,7 @@ for (const size of [{ width: 1200, height: 900, name: 'desktop' }, { width: 390,
   await form.locator('button:has-text("Close")').click();
   assert.equal(await page.locator('.le-entry-form').count(), 0);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'entryedit-live.png') });
+  }
 
   // Events: a hand-written event's text (a textarea) and its link (words and address).
   await page.goto(`${ORIGIN}/admin/page?p=/events/`);
@@ -244,7 +259,7 @@ for (const size of [{ width: 1200, height: 900, name: 'desktop' }, { width: 390,
   await lf.locator('button:has-text("Save and publish")').click();
   await lf.locator('button:text-is("Publish")').click();
   await lf.locator('.le-ef-msg', { hasText: 'Links must start' }).waitFor();
-  assert.equal(decisions.length, 1, 'a bad link is refused');
+  assert.equal(decisions.length, TRADES_BUILT ? 1 : 0, 'a bad link is refused');
   await lf.locator('button:has-text("Back")').click();
   await lf.locator('button:has-text("Cancel")').click();
   await evCard.locator('p[data-field="body"]').first().click();
@@ -263,6 +278,34 @@ for (const size of [{ width: 1200, height: 900, name: 'desktop' }, { width: 390,
   assert.equal(await np.locator('.np-official [data-entry], .np-official.le-entry-card').count(), 0);
   assert.ok(await np.locator('.np-card.le-entry-card').count() > 0);
   await nctx.close();
+}
+// Where to eat: +1 / -1 beside each Recommend button (1 Dec), each one rec_adj decision.
+for (const [w, hgt, shot] of [[1200, 900, 'recadjust-desktop.png'], [390, 844, 'recadjust-phone.png']]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: hgt } });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${ORIGIN}/admin/page?p=/living-here/eat/`);
+  await page.waitForSelector('.le-rec');
+  assert.equal(await page.locator('.le-rec').count(), await page.locator('.rec-btn').count(), 'one +1/-1 bar per Recommend button');
+  const bar = page.locator('.le-rec').first();
+  const entry = await page.locator('.rec-btn').first().getAttribute('data-entry');
+  const before = Number((await bar.locator('.le-rec-n').textContent()).replace(/\D/g, ''));
+  const n0 = recDecisions.length;
+  await bar.locator('button', { hasText: '+1' }).click();
+  await page.waitForFunction((el) => /Now \d+/.test(el.textContent), await bar.locator('.le-rec-note').elementHandle());
+  assert.equal(await bar.locator('.le-rec-n').textContent(), `★ ${before + 1}`);
+  assert.deepEqual([recDecisions[n0].a, recDecisions[n0].n, recDecisions[n0].b], ['rec_adj', entry, '+1']);
+  await bar.locator('button', { hasText: '−1' }).click();
+  await page.waitForFunction((n) => document.querySelector('.le-rec .le-rec-n').textContent === `★ ${n}`, before);
+  assert.equal(recDecisions[n0 + 1].b, '-1');
+  if (before === 0) assert.ok(await bar.locator('button', { hasText: '−1' }).isDisabled(), '-1 is off at 0');
+  if (SHOTS) {
+    await bar.locator('button', { hasText: '+1' }).click();
+    await page.waitForFunction((el) => /Now/.test(el.textContent), await bar.locator('.le-rec-note').elementHandle());
+    await bar.evaluate((el) => el.closest('[data-entry]').scrollIntoView({ block: 'center' }));
+    await (await bar.evaluateHandle((el) => el.closest('[data-entry]') || el.parentElement)).asElement().screenshot({ path: path.join(SHOTS, shot) });
+  }
+  await ctx.close();
 }
 // Bad input is refused by the server whatever the page sends.
 for (const bad of ['<script>x</script>', '<a href="javascript:alert(1)">x</a>', '{{ site.email }}', '<img src=x>', '<a onclick="x" href="/">x</a>', '']) {

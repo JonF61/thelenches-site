@@ -4,6 +4,8 @@ name: Recommendation (Local trades / Where to eat)
 #   action "send"     the Recommend button saved a Recommendations row: email the confirm link
 #   action "confirm"  the reader pressed the link's button: count it, then rewrite
 #                     sites/<site>/_data/recommends.json, commit it and start the site build
+#   action "adjust"   Jon's Edit page +1 / -1 (admin panel, decide() rec_adj): add an "added" /
+#                     "removed" row, then the same counts, commit and build
 # The payload is a Recommendations row id, never an address: this repo's Actions logs are public.
 on:
   repository_dispatch:
@@ -46,12 +48,16 @@ jobs:
           WORKER_URL: https://approvals.lenches.workers.dev
           ACTION: ${{ github.event.client_payload.action }}
           RECOMMEND_ID: ${{ github.event.client_payload.id }}
+          # Adjust only: a listing id and +1 / -1 (public names, never anything personal).
+          KIND: ${{ github.event.client_payload.kind }}
+          ENTRY: ${{ github.event.client_payload.entry }}
+          DELTA: ${{ github.event.client_payload.delta }}
 
   # Counts are rebuilt from the whole tab, so a shared group is safe here: a newer waiting
   # run replacing an older one still counts everything. Manual runs just recount.
   counts:
     needs: row
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (needs.row.result == 'success' && github.event.client_payload.action == 'confirm')) }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (needs.row.result == 'success' && (github.event.client_payload.action == 'confirm' || github.event.client_payload.action == 'adjust'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

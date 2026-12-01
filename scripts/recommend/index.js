@@ -9,11 +9,12 @@
 //            "already" if another confirmed row got there first).
 //   counts   rewrites sites/<site>/_data/recommends.json ({ trades: { id: n }, eat: { id: n } }: one
 //            per address per entry), which the workflow commits and builds.
+//   adjust   Jon's Edit page +1 / -1 (decide() rec_adj): one "added" / "removed" row, then counts.
 // The address is wiped from a row as soon as it is counted or found to be a repeat, and
 // from rows never confirmed within KEEP_DAYS ("expired"), as the privacy page says; the
 // `key` column (a SHA-256 of the address, same as the Worker's) stays to stop repeats.
 // Rows are found by id only. Never logs an address, entry or count: Actions logs are public.
-// Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, APPROVAL_SIGNING_KEY, WORKER_URL, ACTION, RECOMMEND_ID.
+// Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, APPROVAL_SIGNING_KEY, WORKER_URL, ACTION, RECOMMEND_ID (KIND, ENTRY, DELTA for adjust).
 'use strict';
 
 const { SITE_REL, SITE, siteConfig, shortName } = require('../../lib/site.js');
@@ -84,15 +85,22 @@ function countsFrom(rows) {
   const out = {};
   for (const kind of Object.keys(KINDS)) out[kind] = {};
   const seen = new Set();
+  // In tab order (oldest first): "counted" once per address per entry; Jon's Edit page
+  // "added" +1 and "removed" -1 (rec_adj), never taking a count below 0.
   for (const r of rows) {
-    if (lc(r.status) !== 'counted' || !out[r.kind] || !str(r.entry) || !str(r.key)) continue;
+    const st = lc(r.status);
+    if (!out[r.kind] || !str(r.entry)) continue;
+    const cur = out[r.kind][r.entry] || 0;
+    if (st === 'added') { out[r.kind][r.entry] = cur + 1; continue; }
+    if (st === 'removed') { out[r.kind][r.entry] = Math.max(0, cur - 1); continue; }
+    if (st !== 'counted' || !str(r.key)) continue;
     const k = `${r.kind}|${r.entry}|${r.key}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    out[r.kind][r.entry] = (out[r.kind][r.entry] || 0) + 1;
+    out[r.kind][r.entry] = cur + 1;
   }
   for (const kind of Object.keys(out)) {
-    out[kind] = Object.fromEntries(Object.entries(out[kind]).sort(([a], [b]) => a.localeCompare(b)));
+    out[kind] = Object.fromEntries(Object.entries(out[kind]).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b)));
   }
   return out;
 }
@@ -113,8 +121,24 @@ async function tidy(deps, rows, ms) {
   return old.length;
 }
 
-async function run({ action, id, ms = Date.now(), dataDir = DATA_DIR, countsFile = COUNTS_FILE }, deps = { g, signToken }) {
-  if (!['send', 'confirm', 'counts'].includes(action)) throw new Error('ACTION must be send, confirm or counts');
+// Jon's Edit page +1 / -1 (decide() rec_adj): one row with no address, status "added" or
+// "removed", key "jon-<id>" (never an address's key, so it never blocks a reader's own).
+// Single use: a row with this id already there means nothing more is done.
+async function adjust(deps, rows, { id, kind, entry, delta, ms, dataDir }) {
+  if (!['+1', '-1'].includes(delta)) throw new Error('DELTA must be +1 or -1');
+  if (rows.some((r) => str(r.id) === id)) { console.log('This change is already in the tab. Nothing to do.'); return 'skipped'; }
+  if (!entryFor(kind, entry, dataDir)) { console.log('Entry not listed: nothing changed.'); return 'skipped'; }
+  const added = delta === '+1';
+  await deps.g.appendRows(TAB, [{
+    id, requested: stamp(ms), kind, entry, email: '', key: `jon-${id}`, status: added ? 'added' : 'removed',
+    confirmed_at: stamp(ms), result: added ? 'added by Jon (Edit page)' : 'removed by Jon (Edit page)',
+  }]);
+  console.log(added ? 'One recommendation added.' : 'One recommendation removed.');
+  return added ? 'added' : 'removed';
+}
+
+async function run({ action, id, kind = '', entry: entryId = '', delta = '', ms = Date.now(), dataDir = DATA_DIR, countsFile = COUNTS_FILE }, deps = { g, signToken }) {
+  if (!['send', 'confirm', 'counts', 'adjust'].includes(action)) throw new Error('ACTION must be send, confirm, counts or adjust');
   await deps.g.ensureTab(TAB, HEADERS);
   const rows = await deps.g.readTable(TAB);
 
@@ -125,6 +149,7 @@ async function run({ action, id, ms = Date.now(), dataDir = DATA_DIR, countsFile
   }
 
   if (!/^rc-\d{8}-[a-z0-9]{6}$/.test(id)) throw new Error('RECOMMEND_ID is missing or malformed');
+  if (action === 'adjust') return adjust(deps, rows, { id, kind, entry: entryId, delta, ms, dataDir });
   const now = stamp(ms);
   const tidied = await tidy(deps, rows, ms);
   if (tidied) console.log(`${tidied} unconfirmed recommendation(s) over ${KEEP_DAYS} days: address wiped.`);
@@ -181,7 +206,7 @@ async function run({ action, id, ms = Date.now(), dataDir = DATA_DIR, countsFile
 module.exports = { run, confirmEmail, alreadyEmail, countsFrom, writeCounts, emailKey, TAB, HEADERS, LINK_DAYS, KEEP_DAYS };
 
 if (require.main === module) {
-  run({ action: str(process.env.ACTION), id: str(process.env.RECOMMEND_ID) }).catch((err) => {
+  run({ action: str(process.env.ACTION), id: str(process.env.RECOMMEND_ID), kind: str(process.env.KIND), entry: str(process.env.ENTRY), delta: str(process.env.DELTA) }).catch((err) => {
     console.error('Fatal:', err && err.message ? err.message : err);
     process.exit(1);
   });

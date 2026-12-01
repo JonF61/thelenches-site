@@ -111,6 +111,28 @@ console.log = (...a) => { logs.push(a.join(' ')); };
   assert.equal(await rec.run({ action: 'counts', countsFile }, w.deps), 'unchanged');
   assert.deepEqual(JSON.parse(fs.readFileSync(countsFile, 'utf8')), { trades: {}, eat: { 'boot-inn': 1 } });
 
+  // Jon's Edit page +1 / -1: added and removed rows, in tab order, never below 0
+  assert.deepEqual(rec.countsFrom([
+    { kind: 'eat', entry: 'boot-inn', key: 'jon-a', status: 'removed' }, // at 0: no effect
+    { kind: 'eat', entry: 'boot-inn', key: 'k1', status: 'counted' },
+    { kind: 'eat', entry: 'boot-inn', key: 'jon-b', status: 'added' },
+    { kind: 'eat', entry: 'boot-inn', key: 'jon-c', status: 'added' },
+    { kind: 'trades', entry: 'b-tomes-son', key: 'jon-d', status: 'added' },
+    { kind: 'trades', entry: 'b-tomes-son', key: 'jon-e', status: 'removed' },
+  ]), { trades: {}, eat: { 'boot-inn': 3 } });
+  const AID = 'rc-20261201-xyz789';
+  w = world([{ kind: 'eat', entry: 'boot-inn', key: 'k1', status: 'counted' }]);
+  w.deps.g.appendRows = async (tab, objs) => { w.tabs[tab].push(...objs); };
+  assert.equal(await rec.run({ action: 'adjust', id: AID, kind: 'eat', entry: 'boot-inn', delta: '+1', ms: MS }, w.deps), 'added');
+  const added = w.tabs.Recommendations[1];
+  assert.deepEqual([added.id, added.status, added.email, added.key], [AID, 'added', '', `jon-${AID}`]);
+  assert.equal(await rec.run({ action: 'adjust', id: AID, kind: 'eat', entry: 'boot-inn', delta: '+1', ms: MS }, w.deps), 'skipped', 'same id twice');
+  assert.equal(await rec.run({ action: 'adjust', id: 'rc-20261201-xyz780', kind: 'eat', entry: 'boot-inn', delta: '-1', ms: MS }, w.deps), 'removed');
+  assert.equal(await rec.run({ action: 'adjust', id: 'rc-20261201-xyz781', kind: 'eat', entry: 'no-such-place', delta: '+1', ms: MS }, w.deps), 'skipped');
+  await assert.rejects(rec.run({ action: 'adjust', id: 'rc-20261201-xyz782', kind: 'eat', entry: 'boot-inn', delta: '+5', ms: MS }, w.deps), /DELTA/);
+  assert.equal(w.tabs.Recommendations.length, 3);
+  assert.equal(await rec.run({ action: 'counts', countsFile }, w.deps), 'unchanged', '+1 then -1 leaves 1');
+
   // every listed entry has a unique, well-formed id
   for (const [file, list] of [['trades.json', 'trades'], ['eat.json', 'places']]) {
     const ids = require(`../sites/lenches/_data/${file}`)[list].map((e) => e.id);
