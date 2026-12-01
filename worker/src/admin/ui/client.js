@@ -370,6 +370,7 @@ export const CLIENT_JS = String.raw`
       S.outreach = null;
       S.orgs = null;
       S.summary = null;
+      S.lessons = null; // the menu's Holly lessons count reads this copy (1 Dec)
       S.rimmer = null;
       render();
       if (!quiet) toast('Up to date');
