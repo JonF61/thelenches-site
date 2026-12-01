@@ -2124,6 +2124,14 @@ async function chaseThread(row) {
   return msg.threadId ? msg : null;
 }
 
+// The newest message in a Gmail thread (for threading headers), or null if it has gone.
+async function threadTail(threadId) {
+  const ids = await g.threadMessageIds(threadId);
+  if (!ids.length) return null;
+  const msg = await g.getMessage(ids[ids.length - 1]);
+  return msg.threadId ? msg : null;
+}
+
 // Sends one Replies row. Returns true if sent. A failed send is marked "failed" and never
 // retried; a From rewrite (would expose jon@) throws so the whole run stops.
 async function deliver(row, settings, { body: given, note: givenNote = '', decidedAt = '' } = {}) {
@@ -2165,11 +2173,18 @@ async function deliver(row, settings, { body: given, note: givenNote = '', decid
       console.warn(`Reply ${row.reply_id}: check thread not found (${(err && err.message) || err}); sent as a new thread`);
       return null;
     });
-    if (check) {
-      threadId = check.threadId;
-      if (check.rfcMessageId) {
-        headers['In-Reply-To'] = check.rfcMessageId;
-        headers.References = [check.references, check.rfcMessageId].filter(Boolean).join(' ');
+    // A contact email drafted inside their conversation (contactmail.js latestThread, 1 Dec):
+    // answer the thread's newest message; if the thread has gone, a new email.
+    const anchor = check || (row.thread_id ? await threadTail(row.thread_id).catch((err) => {
+      console.warn(`Reply ${row.reply_id}: thread unreadable (${(err && err.message) || err}); sent as a new thread`);
+      return null;
+    }) : null);
+    if (row.thread_id && !anchor) threadId = undefined;
+    if (anchor) {
+      threadId = anchor.threadId;
+      if (anchor.rfcMessageId) {
+        headers['In-Reply-To'] = anchor.rfcMessageId;
+        headers.References = [anchor.references, anchor.rfcMessageId].filter(Boolean).join(' ');
       }
     }
   }
