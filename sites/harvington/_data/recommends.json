@@ -1,6 +1,10 @@
 {
-  "trades": {},
+  "trades": {
+    "john": 1,
+    "tom-cook-carpets": 1
+  },
   "eat": {
-    "coach-and-horses": 2
+    "coach-and-horses": 3,
+    "the-ounce-at-the-dolphin": 1
   }
 }
