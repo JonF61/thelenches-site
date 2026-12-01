@@ -279,6 +279,10 @@
     {
       "task": "Golden Cross (Harvington) closed for refurbishment (Jon, 27 Nov): when it reopens, remove the 'Closed for refurbishment' highlight from both sites' eat.json and check its details.",
       "added": "2026-11-27"
+    },
+    {
+      "task": "Golden Cross, Harvington (1 Dec): when it reopens after refurbishment, put \"serves\": [\"evening\"] back on its entry in both sites' eat.json and update its highlight (taken off so it doesn't show under the Evening meals filter while closed).",
+      "kryten": true
     }
   ]
 }
