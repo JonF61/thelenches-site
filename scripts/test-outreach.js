@@ -38,6 +38,8 @@ const HEADERS = {
 };
 let tables;
 let sent;
+let inbox = {}; // Gmail messages by id, for contact emails in the person's conversation
+const searches = [];
 let settings;
 const pick = (tab, o) => Object.fromEntries(HEADERS[tab].map((h) => [h, o[h] === undefined || o[h] === null ? '' : String(o[h])]));
 Object.assign(g, {
@@ -50,8 +52,11 @@ Object.assign(g, {
   sendMail: async (m) => { sent.push(m); return `sent-${sent.length}`; },
   getMessage: async (id) => {
     if (id.startsWith('sent-')) return { fromAddress: sent[Number(id.slice(5)) - 1].from || 'owner@thelenches.org.uk' };
+    if (inbox[id]) return inbox[id];
     throw new Error(`no message ${id}`);
   },
+  searchMessageIds: async (q) => { searches.push(q); return Object.keys(inbox).filter((k) => q.includes(`from:${inbox[k].fromAddress} `)); },
+  threadMessageIds: async (t) => Object.keys(inbox).filter((k) => inbox[k].threadId === t),
   getSheetGid: async () => 0,
   spreadsheetId: () => 'sheet',
 });
@@ -155,6 +160,41 @@ async function main() {
   answer = JSON.stringify({ subject: 'Hi', draft: 'Email jo@example.com with your news please, thank you.' });
   await assert.rejects(outreach.draftNudge(await id('quiet@example.org')), /failed the checks/);
   ok(tables.Replies.length === 0, 'unusable draft: nothing written');
+
+  // Draft email in their conversation (1 Dec): the newest email from them under this site's
+  // label is answered in its thread, subject "Re: …", with threading headers when sent.
+  {
+    const contactMail = require('./outreach/contactmail');
+    reset();
+    tables.Contacts.push(contact('wendy@example.org', { name: 'Wendy', status: 'official' }));
+    inbox = {
+      old1: { id: 'old1', threadId: 't-old', fromAddress: 'wendy@example.org', subject: 'Earlier', internalDate: Date.now() - 5 * 864e5, rfcMessageId: '<old1@x>' },
+      new1: { id: 'new1', threadId: 't-link', fromAddress: 'wendy@example.org', subject: 'Re: A link to us?', internalDate: Date.now() - 864e5, rfcMessageId: '<new1@x>', references: '<first@x>' },
+    };
+    answer = JSON.stringify({ subject: 'Thank you', draft: 'No need to apologise at all, and thank you for passing it on.' });
+    const th = await contactMail.draftContactEmail(await id('wendy@example.org'), 'Thank her warmly and say there is no need to apologise.');
+    ok(th && th.thread_id === 't-link' && th.subject === 'Re: A link to us?', 'contact email: in their newest thread, Re: subject');
+    ok(/Goes as a reply to their email of \d{4}-\d{2}-\d{2}/.test(th.notes), 'contact email: notes say it is a reply');
+    ok(searches.some((q) => /label:"[^"]+\/2 Pipeline" newer_than:21d/.test(q)), 'contact email: only this site\'s Pipeline label, last 21 days');
+    ok(contactMail.reSubject('re: Hello') === 're: Hello' && contactMail.reSubject('Hello') === 'Re: Hello', 'contact email: no double Re:');
+    await replies.decideReply(th.reply_id, 'send');
+    const m = sent[sent.length - 1];
+    ok(m && m.threadId === 't-link' && m.headers['In-Reply-To'] === '<new1@x>' && m.headers.References === '<first@x> <new1@x>'
+      && !m.headers['Auto-Submitted'], 'contact email: sent in the thread, answering its newest message');
+    // Thread gone by the time it is approved: a new email.
+    reset();
+    tables.Replies.push(pick('Replies', { reply_id: 'out-gone', type: 'outreach', policy_codes: 'contact_email', thread_id: 't-gone',
+      to: 'wendy@example.org', status: 'awaiting', subject: 'Re: Old', body: 'Hi Wendy,\n\nThanks again.' }));
+    await replies.decideReply('out-gone', 'send');
+    const m2 = sent[sent.length - 1];
+    ok(m2 && !m2.threadId && !m2.headers['In-Reply-To'], 'contact email: thread gone, sent as a new email');
+    // Nothing from them recently: a new email, as before.
+    reset();
+    inbox = {};
+    tables.Contacts.push(contact('wendy@example.org', { name: 'Wendy', status: 'official' }));
+    const fresh = await contactMail.draftContactEmail(await id('wendy@example.org'), 'Thank her warmly and say there is no need to apologise.');
+    ok(fresh && fresh.thread_id === '' && fresh.subject === 'Thank you', 'contact email: no recent email, new email');
+  }
 
   // Draft email (contactmail): from Jon's brief, to any contact; not on the nudge lists.
   const contactMail = require('./outreach/contactmail');

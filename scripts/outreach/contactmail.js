@@ -14,6 +14,10 @@
 // outreach_optout; after the signature and in italics in the email since 24 Nov, Jon).
 // Claude sees the brief and the contact's name, organisation, village,
 // role and profile (with the usual CONTACT_RULES); never Jon's notes.
+// In their conversation (1 Dec, Jon): if the contact has emailed this site's Pipeline label
+// in the last THREAD_DAYS days, the draft replies inside their newest email's thread
+// (thread_id set, subject "Re: <theirs>"; deliver adds In-Reply-To/References); otherwise,
+// or if Gmail can't be searched, it starts a new email as before.
 'use strict';
 
 const path = require('path');
@@ -28,6 +32,7 @@ const { SUBMIT_URL } = require('./index');
 const TZ = 'Europe/London';
 const MAX_CHARS = 1800;
 const MAX_SUBJECT = 80;
+const THREAD_DAYS = 21;
 
 const londonDate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ms);
 function londonDateTime(ms) {
@@ -133,6 +138,27 @@ async function draftFor(row, brief) {
   return { subject, text, warnings };
 }
 
+// "Re: <subject>", without stacking a second Re:.
+const reSubject = (s) => {
+  const t = cleanSubject(s);
+  return t ? (/^re:/i.test(t) ? t : `Re: ${t}`.slice(0, MAX_SUBJECT)) : '';
+};
+
+// The contact's newest email to this site in the last THREAD_DAYS days: { threadId, subject,
+// day }, or null. Only mail under the site's Pipeline label, so the other site's never counts.
+async function latestThread(email, { gmail = g, label = require('../../lib/site').siteConfig().gmailLabel } = {}) {
+  const addr = String(email || '').trim().toLowerCase();
+  if (!addr || !label || /["\\\s]/.test(addr)) return null;
+  const ids = await gmail.searchMessageIds(`from:${addr} label:"${label}" newer_than:${THREAD_DAYS}d`, 5);
+  let best = null;
+  for (const id of ids) {
+    const m = await gmail.getMessage(id);
+    if (String(m.fromAddress || '').toLowerCase() !== addr || !m.threadId) continue;
+    if (!best || m.internalDate > best.internalDate) best = m;
+  }
+  return best ? { threadId: best.threadId, subject: reSubject(best.subject), day: londonDate(best.internalDate) } : null;
+}
+
 // Draft email (scripts/approve, action "contactmail"). Returns the new Replies row, or null
 // if nothing was drafted (logged). Throws if Claude fails, leaving nothing written.
 async function draftContactEmail(id, brief) {
@@ -159,13 +185,18 @@ async function draftContactEmail(id, brief) {
   }
   if (!process.env.ANTHROPIC_API_KEY) throw new Error('No ANTHROPIC_API_KEY (is it passed in approval.yml?); nothing drafted');
 
-  const { subject, text, warnings } = await draftFor(row, want);
+  const { subject: own, text, warnings } = await draftFor(row, want);
+  const thread = await latestThread(row.email).catch((err) => {
+    console.warn(`Draft email ${id}: their latest email not found (${(err && err.message) || err}); drafted as a new email`);
+    return null;
+  });
+  const subject = (thread && thread.subject) || own;
   const name = replies.firstName(`${String(row.name || '').trim()} <${row.email}>`);
   const now = Date.now();
   const fresh = {
     reply_id: `out-${id}-${londonDateTime(now).replace(/\D/g, '')}`,
     message_id: '',
-    thread_id: '',
+    thread_id: thread ? thread.threadId : '',
     to: String(row.email).trim(),
     type: R.NUDGE_TYPE,
     class: 'outreach',
@@ -176,7 +207,8 @@ async function draftContactEmail(id, brief) {
     body: [replies.greeting(name), text, replies.fill('signature'), replies.optoutFor(rows, row.email)].filter(Boolean).join('\n\n'),
     status: mode === 'shadow' ? 'shadow' : 'awaiting',
     created_at: londonDateTime(now),
-    notes: [`Email you asked for in the panel: ${want}`, ...warnings].join(' | '),
+    notes: [`Email you asked for in the panel: ${want}`,
+      thread ? `Goes as a reply to their email of ${thread.day}` : '', ...warnings].filter(Boolean).join(' | '),
   };
   await g.appendRows('Replies', [fresh]);
   await feedback.record(fresh, { mode });
@@ -184,4 +216,4 @@ async function draftContactEmail(id, brief) {
   return fresh;
 }
 
-module.exports = { draftContactEmail, draftFor, promptFacts, briefLinks, parseLoose, SYSTEM };
+module.exports = { draftContactEmail, draftFor, latestThread, reSubject, promptFacts, briefLinks, parseLoose, SYSTEM };
