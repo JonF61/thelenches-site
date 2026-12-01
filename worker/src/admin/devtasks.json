@@ -287,6 +287,10 @@
     {
       "task": "Bins, Christmas 2026 (1 Dec): Wychavon's online calendar (api.eu.recollect.net, place lookups via address-suggest) had no festive changes yet; Rous Lench still showed Fri 25 Dec and Fri 1 Jan. Recheck around 10 Dec and put the revised dates for 21 and 28 Dec (and Rous Lench) into both sites' bins.json, replacing the 'not yet published' notes.",
       "kryten": true
+    },
+    {
+      "task": "Edit page +1 / −1 recommendations (1 Dec): after Jon's first click, check the Recommendation run added an 'added by Jon' row, the counts commit followed and the card's star changed after the build.",
+      "kryten": true
     }
   ]
 }

@@ -79,10 +79,14 @@ export const ACTIONS = {
   // link for one listing entry (admin/entryedit.js). The id is a fresh edit id; the entry key and
   // the changes (each with the value Jon saw, for the stale check) ride as JSON in b. entry-edit.yml.
   entryedit: ['Save listing edit', 'Edit being saved', 'approve'],
+  // Edit page +1 / -1 on a Recommend button (admin panel only, 1 Dec; admin/recadjust.js): Jon adds
+  // or takes away one recommendation. The id is a fresh Recommendations row id (rc-...), k the kind,
+  // n the entry id, b "+1" or "-1". recommend.yml action "adjust".
+  rec_adj: ['Adjust recommendations', 'Recommendation count being changed', 'approve'],
 };
 
 // Never valid in a signed email link (index.js /a).
-export const PANEL_ONLY = ['nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit'];
+export const PANEL_ONLY = ['nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj'];
 
 export const FEEDBACK_ACTIONS = ['fb_approve', 'fb_reject', 'fb_postpone', 'fb_done', 'fb_send', 'fb_edit', 'fb_skip'];
 
@@ -104,6 +108,7 @@ export function validPayload(p) {
   if (p.a === 'rfix_all' && !(typeof p.b === 'string' && /^[A-Za-z0-9_-]{1,100}(,[A-Za-z0-9_-]{1,100}){0,19}$/.test(p.b))) return false;
   if (p.a === 'entryedit' && (typeof p.b !== 'string' || p.b.length > 20000)) return false;
   if (p.a === 'sug_ok' && p.b !== undefined && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
+  if (p.a === 'rec_adj' && !(/^rc-\d{8}-[a-z0-9]{6}$/.test(p.i) && ['trades', 'eat'].includes(p.k) && /^[a-z0-9-]{1,80}$/.test(String(p.n || '')) && ['+1', '-1'].includes(p.b))) return false;
   if (p.a === 'rec' && !(['trades', 'eat'].includes(p.k) && /^[a-z0-9-]{1,80}$/.test(String(p.n || '')))) return false;
   if (p.a === 'trust') {
     const k = String(p.k || '');
@@ -170,6 +175,7 @@ export function dispatchFor(p, reason = '', body = '') {
   // entry and reject reason ride in the payload, read from the event file, never env.
   if (p.a === 'sug_ok') return ['listing-suggest', { action: 'approve', id: p.i, body: body || p.b || '' }];
   if (p.a === 'sug_no') return ['listing-suggest', { action: 'reject', id: p.i, reason }];
+  if (p.a === 'rec_adj') return ['recommend', { action: 'adjust', id: p.i, kind: p.k, entry: p.n, delta: p.b }];
   if (p.a === 'rfix') return ['rimmer-fix', { action: 'propose', id: p.i }];
   if (p.a === 'rfix_ok') return ['rimmer-fix', { action: 'apply', id: p.i }];
   if (p.a === 'rfix_all') return ['rimmer-fix', { action: 'apply_many', id: p.i, ids: String(p.b || '').split(',').filter(Boolean) }];
@@ -192,7 +198,7 @@ export function dispatchFor(p, reason = '', body = '') {
 }
 
 // One decision (approve, reject, trust, send, skip, edit, redraft, close, nlsend, nlbuild, nlquiet, nltest,
-// the reader feedback fb_* actions, nudge, orgcheck, contactmail, linkask, lesson_ok / lesson_no, sug_ok / sug_no, rfix / rfix_ok / rfix_all and entryedit) to GitHub. True when GitHub accepted it. Single use and every safeguard are downstream.
+// the reader feedback fb_* actions, nudge, orgcheck, contactmail, linkask, lesson_ok / lesson_no, sug_ok / sug_no, rfix / rfix_ok / rfix_all, entryedit and rec_adj) to GitHub. True when GitHub accepted it. Single use and every safeguard are downstream.
 export async function decide(env, p, reason = '', body = '') {
   const [eventType, payload] = dispatchFor(p, reason, body);
   return dispatch(env, eventType, payload, 2);

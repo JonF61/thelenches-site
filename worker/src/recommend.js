@@ -55,7 +55,7 @@ export async function emailKey(email) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
 }
 
-function newId(ms) {
+export function newId(ms) {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   const rand = Array.from(bytes, (b) => b.toString(36).padStart(2, '0').slice(-1)).join('');
   return `rc-${londonStamp(ms).slice(0, 10).replace(/-/g, '')}-${rand}`;

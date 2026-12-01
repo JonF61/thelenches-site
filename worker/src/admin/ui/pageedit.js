@@ -13,7 +13,7 @@
 // /admin/api/entry-save, then shows Saving → Building → Live ✓. The same script runs in the
 // Newsletter draft's editor (/admin/draft-edit, data.mode "draft"), where only entries are editable.
 
-export const PAGEEDIT_VERSION = '7';
+export const PAGEEDIT_VERSION = '8';
 
 function editor() {
   const data = JSON.parse(document.getElementById('lenches-edit-data').textContent);
@@ -254,6 +254,53 @@ function editor() {
     watchBuild(done, res);
   });
   entries();
+  recAdjust();
+
+  // +1 / -1 beside each Recommend button (1 Dec, Jon only: this page is behind Access). Each click
+  // is one decision (recommend-adjust -> decide() rec_adj -> recommend.yml), which adds a
+  // Recommendations row and rebuilds the counts; a -1 never takes a count below 0.
+  function recAdjust() {
+    if (!data.recAdjustApi) return;
+    document.querySelectorAll('.rec-btn[data-kind][data-entry]').forEach((btn) => {
+      const card = btn.closest('[data-entry][data-label]') || btn.parentElement;
+      const shown = card && card.querySelector('.rec-count');
+      let n = shown ? Number((shown.textContent.match(/\d+/) || ['0'])[0]) : 0;
+      const box = h('div', 'le-rec');
+      const count = h('span', 'le-rec-n', `★ ${n}`);
+      const up = h('button', 'le-rec-b', '+1');
+      const down = h('button', 'le-rec-b', '−1');
+      const note = h('span', 'le-rec-note');
+      note.setAttribute('role', 'status');
+      [up, down].forEach((b) => { b.type = 'button'; });
+      up.title = 'Add one recommendation (counted as by Jon)';
+      down.title = 'Take one recommendation away';
+      const sync = () => { count.textContent = `★ ${n}`; down.disabled = n <= 0; };
+      const go = async (delta) => {
+        up.disabled = true; down.disabled = true;
+        note.textContent = 'Saving…';
+        try {
+          const r = await fetch(data.recAdjustApi, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': data.csrf, 'x-site': data.panelSite || 'lenches' },
+            body: JSON.stringify({ kind: btn.getAttribute('data-kind'), entry: btn.getAttribute('data-entry'), delta }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+          n = Math.max(0, n + delta);
+          note.textContent = `Now ${n}. Live in about 3 minutes.`;
+        } catch (e) {
+          note.textContent = `Not saved: ${e.message}`;
+        }
+        up.disabled = false;
+        sync();
+      };
+      up.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(1); });
+      down.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(-1); });
+      box.append(count, up, down, note);
+      btn.after(box);
+      sync();
+    });
+  }
 
   // After a save: "Saved ✓ · Building the site… (0:42)", then "Live ✓ – View page", from the
   // commit's build.yml run (/admin/api/build-status), checked every 10 seconds for 15 minutes.
@@ -596,6 +643,10 @@ textarea.le-ef-in{resize:vertical}
 .le-ef-msg .le-view{color:#1F4E8C}
 .le-ef-note{margin:.4rem 0;padding:.4rem .6rem;border-radius:6px;background:#FFF3B0;color:#2E2A1F;font-size:14px}
 .le-entry-form .le-diff p{margin:.2rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.le-rec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding:4px 8px;border:1px dashed #2F6DB5;border-radius:6px;background:#f3f7fc;font:600 13px/1.4 system-ui,-apple-system,sans-serif;color:#1d3f6b}
+.le-rec-b{padding:2px 10px;border:1px solid #2F6DB5;border-radius:999px;background:#fff;color:#2F6DB5;font:600 13px/1.4 system-ui,-apple-system,sans-serif;cursor:pointer}
+.le-rec-b:disabled{opacity:.4;cursor:default}
+.le-rec-note{font-weight:400}
 .le-banner{margin:0;padding:.6rem 1rem;background:#2F6DB5;color:#fff;font:600 14px/1.4 system-ui,-apple-system,sans-serif;text-align:center}
 .le-dlg .le-btn{border-color:#5B5240;color:#2E2A1F}
 .le-dlg .le-primary{color:#fff;border-color:#C0703A}
