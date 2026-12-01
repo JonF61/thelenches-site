@@ -18,7 +18,7 @@
 // Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, APPROVAL_SIGNING_KEY, WORKER_URL, ACTION, RECOMMEND_ID (KIND, ENTRY, DELTA for adjust).
 'use strict';
 
-const { SITE_REL, SITE, SITES, ROOT, siteRel, siteConfig, shortName } = require('../../lib/site.js');
+const { SITE_REL, SITE, SITES, ROOT, siteConfig, shortName } = require('../../lib/site.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -38,7 +38,7 @@ const KEEP_DAYS = 30;
 const DATA_DIR = path.join(__dirname, '..', '..', SITE_REL, '_data');
 const COUNTS_FILE = path.join(DATA_DIR, 'recommends.json');
 // Every site's counts file: recommendations on either site count on both (Jon, 1 Dec).
-const allCountsFiles = () => Object.fromEntries(SITES.map((s) => [s, path.join(ROOT, siteRel(s), '_data', 'recommends.json')]));
+const allCountsFiles = () => Object.fromEntries(SITES.map((s) => [s, path.join(ROOT, 'sites', s, '_data', 'recommends.json')]));
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();
