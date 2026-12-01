@@ -25,14 +25,14 @@ const problems = () => parityProblems({ root: tmp });
 assert.deepEqual(problems(), []);
 
 // Bins: a date moved on one site only; brown is left out for Harvington, so that alone is fine.
-edit('lenches', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].date = '2026-12-15'; });
-assert.match(problems().join('\n'), /Bins: 2026-12-15 is in the Lenches' dates but not Harvington's[\s\S]*Bins: 2026-12-14 is in Harvington's/);
-edit('lenches', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].date = '2026-12-14'; j.collections.push({ date: '2026-12-21', bins: ['green', 'brown'] }); j.validTo = '2026-12-21'; });
-assert.match(problems().join('\n'), /validTo[\s\S]*2026-12-21 is in the Lenches' dates/);
-edit('harvington', '_data/bins.json', (j) => { j.collections.push({ date: '2026-12-21', bins: ['green'] }); j.validTo = '2026-12-21'; });
+edit('lenches', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].date = '2027-12-28'; });
+assert.match(problems().join('\n'), /Bins: 2027-12-28 is in the Lenches' dates but not Harvington's[\s\S]*Bins: 2027-12-27 is in Harvington's/);
+edit('lenches', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].date = '2027-12-27'; j.collections.push({ date: '2028-01-03', bins: ['green', 'brown'] }); j.validTo = '2028-01-03'; });
+assert.match(problems().join('\n'), /validTo[\s\S]*2028-01-03 is in the Lenches' dates/);
+edit('harvington', '_data/bins.json', (j) => { j.collections.push({ date: '2028-01-03', bins: ['green'] }); j.validTo = '2028-01-03'; });
 assert.deepEqual(problems(), []);
 edit('harvington', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].bins = ['black']; });
-assert.match(problems()[0], /Bins: 2026-12-21 is green for the Lenches but black for Harvington/);
+assert.match(problems()[0], /Bins: 2028-01-03 is green for the Lenches but black for Harvington/);
 edit('harvington', '_data/bins.json', (j) => { j.collections[j.collections.length - 1].bins = ['green']; });
 
 // School terms
