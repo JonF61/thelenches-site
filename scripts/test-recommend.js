@@ -153,6 +153,12 @@ console.log = (...a) => { logs.push(a.join(' ')); };
   w.deps.g.readOtherTable = async () => { throw new Error('no access'); };
   await assert.rejects(rec.run({ action: 'counts', countsFiles: { lenches: countsFile } }, w.deps), /Could not read/);
 
+  // the default files are each site's real recommends.json
+  for (const [site, f] of Object.entries(rec.allCountsFiles())) {
+    assert.equal(path.relative(path.join(__dirname, '..'), f), path.join('sites', site, '_data', 'recommends.json'));
+    assert.ok(fs.existsSync(f), f);
+  }
+
   // every listed entry has a unique, well-formed id
   for (const [file, list] of [['trades.json', 'trades'], ['eat.json', 'places']]) {
     const ids = require(`../sites/lenches/_data/${file}`)[list].map((e) => e.id);
