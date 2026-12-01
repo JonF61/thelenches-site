@@ -77,7 +77,6 @@
       },
       "garden": true,
       "children": true,
-      "serves": ["evening"],
       "lat": 52.14267,
       "lng": -1.92445,
       "image": {
@@ -742,7 +741,7 @@
       "dogs": true,
       "serves": ["lunch", "evening", "coffee", "afternoon-tea"],
       "fire": true,
-      "highlight": "400 years old, with open beams and inglenook fireplaces",
+      "highlight": "Over 400 years old, with open beams and inglenook fireplaces",
       "image": {
         "url": "/images/eat/old-bull-inn.jpg",
         "alt": "Front page of the Old Bull Inn website",
