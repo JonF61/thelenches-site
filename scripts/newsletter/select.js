@@ -150,11 +150,14 @@ function addDays(day, n) {
 }
 
 // Submission deadline for an issue: the day before at 18:00 UK ("YYYY-MM-DD HH:MM").
-// Regular activities first listed in the 14 days up to the issue (added, YYYY-MM-DD), list order.
-const REGULARS_NEW_DAYS = 14;
+// Regular activities first listed (added, YYYY-MM-DD) in the 7 days before the issue, list order.
+// The window ends the day before the issue, so each date falls in exactly one weekly issue and an
+// entry is shown as Newly listed / New activity once only (1 Dec, Jon; was 14 days up to the issue).
+const REGULARS_NEW_DAYS = 7;
 function recentRegulars(list, issueDate) {
-  const from = addDays(issueDate, -(REGULARS_NEW_DAYS - 1));
-  return list.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(String(r.added || '')) && r.added >= from && r.added <= issueDate);
+  const from = addDays(issueDate, -REGULARS_NEW_DAYS);
+  const to = addDays(issueDate, -1);
+  return list.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(String(r.added || '')) && r.added >= from && r.added <= to);
 }
 
 // A submission's time cell as the site writes times (26 Nov 2026, Jon, after Rimmer read
@@ -530,7 +533,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     held,
     events: events.map(strip).map((x) => shortened(x, 'event')),
     // Regular activities (11 Nov, Jon: the full list each week was repetitive): the newsletter shows
-    // a button to /regulars/ with the page's count, plus the entries listed in the last 14 days
+    // a button to /regulars/ with the page's count, plus the entries listed in the 7 days before the issue
     // (added), each marked new activity (newActivity) or newly listed. Only the one-line fields go in
     // the snapshot. Snapshots before 11 Nov have no regularsCount and hold the whole list (or, before
     // 28 Oct, a string).
