@@ -12,7 +12,8 @@
 //             The suggestion also counts as the entry's first recommendation: a "counted"
 //             Recommendations row (key = the address's hash, as scripts/recommend makes, so the
 //             same address can't recommend it again; no address) is added, and
-//             sites/<site>/_data/recommends.json is rewritten for the same commit.
+//             every site's sites/<site>/_data/recommends.json is rewritten for the same commit (counts
+//             cover both sites, 1 Dec).
 //   approved  sends the suggester one fixed thank-you email (thanksEmail: the page link to the
 //             entry's own anchor, lib/listings.js anchorFor, and where the star is), then marks
 //             the row "approved" (decided_at, entry = the new id) and wipes the address.
@@ -50,6 +51,7 @@ const SIGN_ROLE = String(CFG.hollySignoff || 'Holly / Lenches website assistant'
 const LINK_DAYS = 7;
 const KEEP_DAYS = 30;
 const DATA_DIR = path.join(__dirname, '..', '..', SITE_REL, '_data');
+const DEFAULT_COUNTS = path.join(DATA_DIR, 'recommends.json');
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();
@@ -149,7 +151,9 @@ async function firstRecommendation(deps, kind, entryId, email, ms, countsFile) {
     await deps.g.appendRows(rec.TAB, [row]);
     rows.push(row);
   }
-  rec.writeCounts(rows, countsFile);
+  // Both sites' rows and both counts files (recommendations count on both sites, 1 Dec). A test
+  // passing one countsFile writes just that file.
+  rec.writeAllCounts(await rec.allRows(deps, rows), countsFile === DEFAULT_COUNTS ? rec.allCountsFiles() : { one: countsFile });
   return true;
 }
 

@@ -7,8 +7,9 @@
 //            Otherwise one confirmation email with a signed /r link lasting LINK_DAYS ("sent").
 //   confirm  the reader pressed the button behind that link: the row is "counted" (or
 //            "already" if another confirmed row got there first).
-//   counts   rewrites sites/<site>/_data/recommends.json ({ trades: { id: n }, eat: { id: n } }: one
-//            per address per entry), which the workflow commits and builds.
+//   counts   rewrites every site's sites/<site>/_data/recommends.json ({ trades: { id: n }, eat: { id: n } }:
+//            one per address per entry) from BOTH Sheets' Recommendations tabs (1 Dec, Jon: either
+//            site's recommendations count on both), which the workflow commits and builds.
 //   adjust   Jon's Edit page +1 / -1 (decide() rec_adj): one "added" / "removed" row, then counts.
 // The address is wiped from a row as soon as it is counted or found to be a repeat, and
 // from rows never confirmed within KEEP_DAYS ("expired"), as the privacy page says; the
@@ -17,7 +18,7 @@
 // Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, APPROVAL_SIGNING_KEY, WORKER_URL, ACTION, RECOMMEND_ID (KIND, ENTRY, DELTA for adjust).
 'use strict';
 
-const { SITE_REL, SITE, siteConfig, shortName } = require('../../lib/site.js');
+const { SITE_REL, SITE, SITES, ROOT, siteRel, siteConfig, shortName } = require('../../lib/site.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -36,6 +37,8 @@ const LINK_DAYS = 7;
 const KEEP_DAYS = 30;
 const DATA_DIR = path.join(__dirname, '..', '..', SITE_REL, '_data');
 const COUNTS_FILE = path.join(DATA_DIR, 'recommends.json');
+// Every site's counts file: recommendations on either site count on both (Jon, 1 Dec).
+const allCountsFiles = () => Object.fromEntries(SITES.map((s) => [s, path.join(ROOT, siteRel(s), '_data', 'recommends.json')]));
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();
@@ -105,6 +108,29 @@ function countsFrom(rows) {
   return out;
 }
 
+// This site's rows plus every other site's Recommendations rows (read-only), oldest first by
+// `requested`, so one count covers both sites (Jon, 1 Dec: a recommendation on either site counts
+// on the other). The same address recommending one place on both sites still counts once (key).
+async function allRows(deps, rows) {
+  const others = [];
+  if (deps.g.readOtherTable) {
+    for (const s of SITES.filter((x) => x !== SITE)) {
+      try { others.push(...await deps.g.readOtherTable(s, TAB)); } catch (e) { throw new Error(`Could not read ${s}'s ${TAB} tab: ${e.message}`); }
+    }
+  }
+  return [...rows, ...others]
+    .map((r, i) => [r, i])
+    .sort(([a, i], [b, j]) => (str(a.requested) || '9').localeCompare(str(b.requested) || '9') || i - j)
+    .map(([r]) => r);
+}
+
+// Writes the combined counts to every site's file (files: { site: path }); true if any changed.
+function writeAllCounts(rows, files = allCountsFiles()) {
+  let changed = false;
+  for (const f of Object.values(files)) if (writeCounts(rows, f)) changed = true;
+  return changed;
+}
+
 function writeCounts(rows, file = COUNTS_FILE) {
   const text = `${JSON.stringify(countsFrom(rows), null, 2)}\n`;
   const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
@@ -137,13 +163,13 @@ async function adjust(deps, rows, { id, kind, entry, delta, ms, dataDir }) {
   return added ? 'added' : 'removed';
 }
 
-async function run({ action, id, kind = '', entry: entryId = '', delta = '', ms = Date.now(), dataDir = DATA_DIR, countsFile = COUNTS_FILE }, deps = { g, signToken }) {
+async function run({ action, id, kind = '', entry: entryId = '', delta = '', ms = Date.now(), dataDir = DATA_DIR, countsFiles = allCountsFiles() }, deps = { g, signToken }) {
   if (!['send', 'confirm', 'counts', 'adjust'].includes(action)) throw new Error('ACTION must be send, confirm, counts or adjust');
   await deps.g.ensureTab(TAB, HEADERS);
   const rows = await deps.g.readTable(TAB);
 
   if (action === 'counts') {
-    const changed = writeCounts(rows, countsFile);
+    const changed = writeAllCounts(await allRows(deps, rows), countsFiles);
     console.log(changed ? 'Recommendation counts changed.' : 'Recommendation counts unchanged.');
     return changed ? 'changed' : 'unchanged';
   }
@@ -203,7 +229,7 @@ async function run({ action, id, kind = '', entry: entryId = '', delta = '', ms 
   return 'counted';
 }
 
-module.exports = { run, confirmEmail, alreadyEmail, countsFrom, writeCounts, emailKey, TAB, HEADERS, LINK_DAYS, KEEP_DAYS };
+module.exports = { run, confirmEmail, alreadyEmail, countsFrom, writeCounts, writeAllCounts, allRows, allCountsFiles, emailKey, TAB, HEADERS, LINK_DAYS, KEEP_DAYS };
 
 if (require.main === module) {
   run({ action: str(process.env.ACTION), id: str(process.env.RECOMMEND_ID), kind: str(process.env.KIND), entry: str(process.env.ENTRY), delta: str(process.env.DELTA) }).catch((err) => {
