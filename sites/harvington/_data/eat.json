@@ -107,7 +107,8 @@
         "alt": "Chadbury Farm Shop & Café, Chadbury, between Norton and Evesham",
         "credit": "Mike Dodman, CC BY-SA 2.0",
         "creditUrl": "https://www.geograph.org.uk/photo/7821494"
-      }
+      },
+      "highlight": "Inside and outside dining; dogs welcome on the patio but not in the café"
     },
     {
       "id": "norton-grange",
@@ -156,7 +157,9 @@
         "website": true
       },
       "lat": 52.11602,
-      "lng": -1.93792
+      "lng": -1.93792,
+      "stepfree": true,
+      "highlight": "Restaurant at Evesham Garden Centre with free parking and disabled facilities; no dogs in the restaurant"
     },
     {
       "id": "the-bear",
@@ -197,7 +200,8 @@
         "url": "/images/eat/buongiorno-cafe.jpg",
         "alt": "Front page of the Buongiorno Café website",
         "website": true
-      }
+      },
+      "phone": "01386 244 320"
     },
     {
       "id": "chillis",
@@ -217,7 +221,8 @@
         "url": "/images/eat/chillis.jpg",
         "alt": "Front page of the Chillis website",
         "website": true
-      }
+      },
+      "food": "Takeaway; order online"
     },
     {
       "id": "evesham-balti",
@@ -374,7 +379,10 @@
         "url": "/images/eat/the-old-swanne-inne.jpg",
         "alt": "Front page of the The Old Swanne Inne website",
         "website": true
-      }
+      },
+      "children": true,
+      "veggie": true,
+      "highlight": "Wetherspoon on the High Street with step-free access and an outside area"
     },
     {
       "id": "orto-lounge",
@@ -652,7 +660,10 @@
         "alt": "Clive's of Cropthorne, Cropthorne",
         "credit": "Mike Dodman, CC BY-SA 2.0",
         "creditUrl": "https://www.geograph.org.uk/photo/7824115"
-      }
+      },
+      "children": true,
+      "serves": ["breakfast", "lunch"],
+      "highlight": "Indoor and outdoor seating and a children’s play area"
     },
     {
       "id": "the-ounce-at-the-dolphin",
@@ -699,7 +710,10 @@
         "alt": "Hillers Garden Café, Dunnington, near Salford Priors",
         "credit": "Eirian Evans, CC BY-SA 2.0",
         "creditUrl": "https://www.geograph.org.uk/photo/5912427"
-      }
+      },
+      "children": true,
+      "dogs": true,
+      "highlight": "Garden café with display gardens, a bird hide and a miniature railway"
     },
     {
       "id": "karma-salford-hall",
@@ -723,7 +737,9 @@
         "alt": "Karma Salford Hall, Abbots Salford",
         "credit": "Philip Halling, CC BY-SA 2.0",
         "creditUrl": "https://www.geograph.org.uk/photo/8034086"
-      }
+      },
+      "garden": true,
+      "veggie": true
     },
     {
       "id": "old-bull-inn",
@@ -772,7 +788,8 @@
         "website": true
       },
       "lat": 52.12329,
-      "lng": -2.02983
+      "lng": -2.02983,
+      "food": "Lunch and evening meals, with a kids’ menu"
     }
   ]
 }
