@@ -283,6 +283,10 @@
     {
       "task": "Golden Cross, Harvington (1 Dec): when it reopens after refurbishment, put \"serves\": [\"evening\"] back on its entry in both sites' eat.json and update its highlight (taken off so it doesn't show under the Evening meals filter while closed).",
       "kryten": true
+    },
+    {
+      "task": "Bins, Christmas 2026 (1 Dec): Wychavon's online calendar (api.eu.recollect.net, place lookups via address-suggest) had no festive changes yet; Rous Lench still showed Fri 25 Dec and Fri 1 Jan. Recheck around 10 Dec and put the revised dates for 21 and 28 Dec (and Rous Lench) into both sites' bins.json, replacing the 'not yet published' notes.",
+      "kryten": true
     }
   ]
 }
