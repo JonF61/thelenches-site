@@ -199,6 +199,22 @@
   ],
   "notices": [
     {
+      "id": "1a22fcc6c1579d46-3",
+      "title": "Road closure: Hipton Hill — Lenchwick",
+      "body": "Hipton Hill in Lenchwick is closed for Openreach works from Wednesday 9 December to Friday 11 December. A diversion is in place and delays are likely.",
+      "date": "2026-12-09",
+      "village": "Lenchwick",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "road": "Hipton Hill",
+      "expires": "2026-12-22",
+      "added": "2026-12-01",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153814702"
+      }
+    },
+    {
       "id": "rss-969a998ebd92618b-1",
       "title": "County worried about its say in new regional water plans",
       "body": "Worcestershire County Council is worried that planned regional arrangements for managing water, part of government reforms meant to give communities more say, could leave the county's communities with less say on flooding and other local concerns.",
