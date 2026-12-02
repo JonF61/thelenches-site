@@ -1,9 +1,9 @@
 // Offline test for "Where in the Lenches?" (11 Nov 2026): select.js whereFor gives this issue's close-up
 // and the answer to the latest earlier puzzle (last 14 days); render.js shows them after Notices.
-// Usage: node scripts/test-where.js [preview-dir]   (writes where-12nov.html and where-19nov.html)
+// Usage: node scripts/test-where.js [preview-dir]   (writes where-first.html and where-second.html)
 'use strict';
 
-const { SITE_REL } = require('../lib/site.js');
+const { SITE_REL, siteConfig } = require('../lib/site.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -28,30 +28,37 @@ const jpegFor = (u) => (fs.existsSync(path.join(ROOT, SITE_REL, u)) ? `${SITE}${
 const base = { pending: [], whatson: { events: [], notices: [{ title: 'Hall car park', body: 'Closed.' }] }, bins: {}, siteupdates: { entries: [] },
   issues: [], settings: {}, sources: [], onthisday: { entries: {} }, wherelenches: data, jpegFor };
 
-const first = select({ ...base, issueDate: '2026-11-12' });
-ok(first.where && first.where.puzzle && !first.where.answer, '12 Nov: puzzle only');
-const next = select({ ...base, issueDate: '2026-11-19' });
-ok(next.where && next.where.answer && next.where.puzzle && /St Peter's Church, Rous Lench/.test(next.where.answer.text), '19 Nov: new puzzle and last week\'s answer');
-const only12 = { ...data, entries: { '2026-11-12': data.entries['2026-11-12'] } };
-const answerOnly = select({ ...base, wherelenches: only12, issueDate: '2026-11-19' });
+// Each site's own first two entries (2 Dec: Harvington has its own puzzles).
+const addDays = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const [d1, d2] = Object.keys(data.entries).sort();
+const e1 = data.entries[d1];
+const first = select({ ...base, issueDate: d1 });
+ok(first.where && first.where.puzzle && !first.where.answer, `${d1}: puzzle only`);
+const next = select({ ...base, issueDate: d2 });
+ok(next.where && next.where.answer && next.where.puzzle && next.where.answer.text === e1.answer, `${d2}: new puzzle and last week's answer`);
+const only1 = { ...data, entries: { [d1]: e1 } };
+const answerOnly = select({ ...base, wherelenches: only1, issueDate: addDays(d1, 7) });
 ok(answerOnly.where && answerOnly.where.answer && !answerOnly.where.puzzle, 'no puzzle that week: answer only');
-ok(select({ ...base, wherelenches: only12, issueDate: '2026-12-03' }).where === null, 'answer not shown after 14 days');
-ok(select({ ...base, issueDate: '2026-11-12', wherelenches: undefined }).where === null, 'no file = null');
-ok(select({ ...base, issueDate: '2026-11-12', jpegFor: () => '' }).where === null, 'missing image = null');
+ok(select({ ...base, wherelenches: only1, issueDate: addDays(d1, 21) }).where === null, 'answer not shown after 14 days');
+ok(select({ ...base, issueDate: d1, wherelenches: undefined }).where === null, 'no file = null');
+ok(select({ ...base, issueDate: d1, jpegFor: () => '' }).where === null, 'missing image = null');
 
+const TITLE = `Where in ${siteConfig().areaName}?`;
+ok(/^Where in (the Lenches|Harvington)\?$/.test(TITLE), `heading ${TITLE}`);
 const a = render(first);
 const b = render(next);
-const at = a.html.indexOf('Where in the Lenches?');
+const at = a.html.indexOf(TITLE);
 ok(at > a.html.indexOf('>Notices<') && at < a.html.indexOf('>Bins<'), 'after Notices, before Bins');
-ok(a.html.includes('2026-11-12-rous-lench-door-hinges.jpg') && !a.html.includes('Rous Lench.'), 'puzzle never gives the answer away');
+ok(a.html.includes(path.basename(e1.puzzle)) && !a.html.includes(e1.answer), 'puzzle never gives the answer away');
 ok(!/reply/i.test(a.html.slice(at, a.html.indexOf('>Bins<'))), 'no replies asked for');
-ok(b.html.includes("LAST WEEK'S ANSWER") && b.html.includes('rous-lench-img-3120.jpg'), 'answer with photo');
-ok(a.text.includes('See this week\'s close-up:') && b.text.includes("Last week's answer: The scrolled"), 'text version');
+ok(b.html.includes("LAST WEEK'S ANSWER") && b.html.includes(path.basename(e1.photo)), 'answer with photo');
+ok(a.text.includes('See this week\'s close-up:') && b.text.includes(`Last week's answer: ${e1.answer.slice(0, 12)}`), 'text version');
+ok(at > 0 && (TITLE === 'Where in the Lenches?' || !/Where in the Lenches/.test(a.html + a.text)), 'heading per site');
 
 const dir = process.argv[2];
 if (dir) {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'where-12nov.html'), a.html);
-  fs.writeFileSync(path.join(dir, 'where-19nov.html'), b.html);
+  fs.writeFileSync(path.join(dir, 'where-first.html'), a.html);
+  fs.writeFileSync(path.join(dir, 'where-second.html'), b.html);
 }
 console.log(`test-where: ${checks} checks passed`);
