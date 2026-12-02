@@ -140,7 +140,7 @@ function senderItems(existing = [], isSender = () => false, { live = new Map(), 
       already_listed_as: (notes.match(/Already listed: "([^"]+)"/) || [])[1] || '',
       newsletter: ['approved', 'auto', 'trusted'].includes(status) || url ? nlissues.words(nlissues.plan({
         kind: str(r.category).toLowerCase() === 'event' ? 'event' : 'notice', date: r.event_date,
-        newsletterCount: r.newsletter_count, roads: !!str(r.road) }, now)) : '',
+        newsletterCount: r.newsletter_count, roads: !!str(r.road) }, now), now) : '',
     });
   }
   return out.sort((a, b) => (a.sent < b.sent ? 1 : -1)).slice(0, MAX_SENDER_ITEMS);

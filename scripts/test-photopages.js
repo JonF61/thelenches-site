@@ -74,13 +74,15 @@ for (const [slug, list] of Object.entries(file.pages)) {
   for (const p of list) {
     assert.deepStrictEqual(Object.keys(p).sort(), ['label', 'url']);
     const [where, anchor] = p.url.split('#');
-    assert.ok(anchor, `${p.url} is anchored`);
+    // No anchor = the whole page (a photo outside any section, e.g. an event's or a church's own
+    // page; lib/photopages.js): fine since those pages came (2 Dec).
     assert.match(where, /^\/[a-z0-9/-]*\/$/, p.url);
     const html = htmlOf(where);
     assert.ok(html.includes(`/images/photos/${slug}.`), `${slug} is on ${where}`);
-    assert.ok(html.includes(`id="${anchor}"`), `#${anchor} is on ${where}`);
+    if (anchor) assert.ok(html.includes(`id="${anchor}"`), `#${anchor} is on ${where}`);
     const name = p.label.split(': ')[0];
-    assert.ok(html.includes(`<h1>${name}`), `label "${p.label}" starts with the page's own heading`);
+    const plain = html.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    assert.ok(plain.includes(`<h1>${name}`), `label "${p.label}" starts with the page's own heading`);
   }
 }
 // Nothing from the Sheet or Drive: only slug, label, url and the time ever appear.
@@ -88,8 +90,8 @@ const text = JSON.stringify(file);
 for (const k of sheetOnly) assert.ok(!text.includes(`"${k}"`), k);
 assert.ok(!/drive\.google|docs\.google|googleapis|@/.test(text), 'no Google addresses or emails');
 // The pages the current photos are on today.
-assert.deepStrictEqual(file.pages['rous-lench-img-3113'], [{ label: 'Village Halls: Rous Lench Village Hall', url: '/halls/#photo-rous-lench-img-3113' }]);
-assert.ok(Object.values(file.pages).flat().some((p) => p.label.startsWith('Churches: ')));
+assert.deepStrictEqual(file.pages['rous-lench-img-3110'], [{ label: 'Village hall hire in the Lenches: Rous Lench Village Hall', url: '/halls/#photo-rous-lench-img-3110' }]);
+assert.ok(Object.values(file.pages).flat().some((p) => p.label.startsWith('Church services in the Lenches: ')));
 
 // Multi-day events' last days, keyed as the Image fetch tab keys events (start|title).
 assert.deepStrictEqual(eventEnds([
