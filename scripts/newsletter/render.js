@@ -453,7 +453,7 @@ function renderHtml(m, subject) {
   // close-up, after Notices. Just for fun: no replies asked for.
   if (m.where) {
     const w = m.where;
-    rows.push(sectionHead('Where in the Lenches?', w.puzzle ? esc(WHERE_INTRO) : ''));
+    rows.push(sectionHead(WHERE_TITLE, w.puzzle ? esc(WHERE_INTRO) : ''));
     if (w.answer) {
       rows.push(`<tr><td class="px" style="padding:12px 24px 0;">`
         + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>`
@@ -466,7 +466,7 @@ function renderHtml(m, subject) {
     if (w.puzzle) {
       rows.push(`<tr><td class="px" align="center" style="padding:${w.answer ? 18 : 12}px 24px 0;text-align:center;">`
         + (w.answer ? `<div style="font-family:${SANS};font-size:11px;font-weight:bold;letter-spacing:1px;color:${C.accentText};padding-bottom:6px;text-align:left;">THIS WEEK</div>` : '')
-        + `<img src="${esc(w.puzzle.src)}" width="460" alt="A close-up for this week's Where in the Lenches? puzzle" `
+        + `<img src="${esc(w.puzzle.src)}" width="460" alt="A close-up for this week's ${esc(WHERE_TITLE)} puzzle" `
         + `style="display:block;margin:0 auto;width:100%;max-width:460px;height:auto;border:1px solid ${C.line};outline:none;text-decoration:none;">`
         + `</td></tr>`);
     }
@@ -572,7 +572,7 @@ function renderText(m) {
     for (const it of m.notices) item(it.title, it.meta, it.body, it.link, it.link2, it.more);
   }
   if (m.where) {
-    head('Where in the Lenches?');
+    head(WHERE_TITLE);
     if (m.where.answer) out.push(`Last week's answer: ${m.where.answer.text}`, '');
     if (m.where.puzzle) out.push(WHERE_INTRO, `See this week's close-up: ${m.where.puzzle.src}`, '');
   }
@@ -617,6 +617,8 @@ function renderText(m) {
 // Subject line (11 Nov 2026, Jon): "The Lenches Newsletter – 12 Nov: Liz's Quiz, Christmas Fayre and
 // more" from select.js subjectTeaser; snapshots from before it (no subjectTeaser) or an issue with no
 // events keep "The Lenches Newsletter – Thursday 12 November".
+// Per site (2 Dec, Jon): "Where in the Lenches?", "Where in Harvington?".
+const WHERE_TITLE = `Where in ${CFG.areaName || 'the Lenches'}?`;
 const WHERE_INTRO = "Can you place this close-up? The answer is in next week's newsletter.";
 
 function subjectFor(model) {

@@ -1,0 +1,20 @@
+{
+  "_help": "Where in Harvington? (2 Dec 2026, Jon; the same feature as the Lenches' Where in the Lenches?, same file name so the shared newsletter code finds it): a close-up puzzle in the newsletter, just for fun (no replies asked for), with the answer in the next issue. One entry per issue, keyed by issue date (YYYY-MM-DD): puzzle = a square close-up JPEG in sites/harvington/images/where/ (cropped from a photo, about 460px; never a church, no sign or name that gives it away), photo = the whole photo's JPEG (shown small with the answer), answer = one plain sentence using only facts we already know (never guessed history or details). The answer shows in the first issue after the puzzle's, within 14 days. Frozen in the issue snapshot when built.",
+  "entries": {
+    "2026-12-10": {
+      "puzzle": "/images/where/2026-12-10-harvington-village-hall-clock.jpg",
+      "photo": "/images/photos/harvington-harvington-village-hall-entrance-2.jpg",
+      "answer": "The clock and the 2011 date over the entrance to Harvington Village Hall."
+    },
+    "2026-12-17": {
+      "puzzle": "/images/where/2026-12-17-harvington-knitted-tree.jpg",
+      "photo": "/images/photos/harvington-harvington-village-hall-and-yarn-tree.jpg",
+      "answer": "The knitted squares wrapped round a tree across the road from Harvington Village Hall."
+    },
+    "2026-12-24": {
+      "puzzle": "/images/where/2026-12-24-harvington-first-school-window.jpg",
+      "photo": "/images/photos/harvington-harvington-cofe-first-school.jpg",
+      "answer": "The tall arched window of Harvington CofE First School."
+    }
+  }
+}

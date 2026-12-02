@@ -26,11 +26,6 @@
       "kryten": true
     },
     {
-      "task": "Where in Harvington? puzzle for the Harvington newsletter (Jon, 24 Nov: maybe from the 3 Dec issue): its own sites/harvington/_data data file and images/where/ close-ups from the Harvington photos (never a church, no giveaway signs), the newsletter heading per site, and lib/parity.js KNOWN updated; ask Jon before starting.",
-      "added": "2026-11-24",
-      "kryten": true
-    },
-    {
       "task": "Facebook app sign-ups: check on 28 Nov, then again over the next week. Two fixes went in on 27 Nov: PR 561 (an unknown Origin such as \"null\" is accepted when Turnstile names one of our sites) and PR 579 (an http:// origin such as http://harvingtonvillage.org.uk now counts as that site; it refused 11 Harvington sign-ups that day, and 9 were added by hand with the 'added' action). Check that both Form failures tabs show no new 'origin' rows, and that both Sign-ups tabs have no 'review' rows left and no rows stuck at 'sent' after 14:20 on 27 Nov, which would mean the confirm link failed in the Facebook browser.",
       "added": "2026-11-27",
       "kryten": true
