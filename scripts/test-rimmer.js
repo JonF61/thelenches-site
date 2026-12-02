@@ -97,7 +97,9 @@ assert.equal(c.htmlToText('<table><tr><td>The Club</td><td></td><td>Lenches</td>
   } } };
   const out = await c.run('listings', { g, client, nowMs: now });
   assert.equal(sent.tool_choice.type, 'auto');
-  for (const p of c.LISTING_PAGES) assert.ok(JSON.stringify(sent.messages[0].content).includes(`=== ${p} ===`), p);
+  // Every listing page in this build (Local trades retired 27 Nov: readPages skips a missing one).
+  const built = (p) => require('fs').existsSync(require('path').join(__dirname, '..', '_site', p, 'index.html'));
+  for (const p of c.LISTING_PAGES.filter(built)) assert.ok(JSON.stringify(sent.messages[0].content).includes(`=== ${p} ===`), p);
   assert.deepEqual(updates, [[2, { status: 'replaced' }]]);
   assert.equal(appended.length, 1);
   assert.equal(out[0].target, 'listings pages');
