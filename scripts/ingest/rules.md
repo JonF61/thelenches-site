@@ -30,6 +30,9 @@ Scope must match the Submission Guidelines (src/_includes/guidelines.md).
 One of: Church Lench, Rous Lench, Ab Lench, Atch Lench, Sheriffs Lench, Harvington,
 Abbots Morton, Lenchwick, Radford, Lenches (for items covering several or all of the
 villages), or Evesham, Pershore or Inkberrow for town events.
+Use "Lenches" only for items about the Lenches villages themselves. An item from a
+place outside this list (e.g. The Vale, Bishampton) gets that place's own name, never
+"Lenches": "Lenches" puts the Lenches badge on it.
 
 ## House style
 - British English. Plain, warm, factual; no hype, no exclamation marks.
