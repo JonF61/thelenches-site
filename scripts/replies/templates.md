@@ -36,6 +36,12 @@ Thanks for sending "{title}". We already have it on the website, so it's all set
 ## ack_listed_line
 We already have "{title}" on the website: {link}
 
+## ack_listed_updated
+Thanks for sending "{title}". We've updated what we already had on the website.
+
+## ack_listed_line_updated
+We've updated what we already had on the website for "{title}".
+
 ## listed_nl_this
 It's in this Thursday's newsletter ({this_date}) too.
 

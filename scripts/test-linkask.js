@@ -11,8 +11,8 @@ assert.match(listed.body, /^Hi there,\n\nI help look after thelenches\.org\.uk/)
 assert.match(listed.body, /\n\nARCH Benefice is listed on our Churches page:\nhttps:\/\/thelenches\.org\.uk\/churches\/\n\nWould you be happy/);
 assert.match(listed.body, /The Lenches Website \(https:\/\/thelenches\.org\.uk\/\): events, news and local information for the Lenches villages near Evesham\./);
 assert.match(listed.body, /Best wishes,\nHolly\n/);
-assert.match(listed.body, /If you'd rather we didn't get in touch like this/);
-const plain = linkEmail({ name: 'Visit Evesham' }, 'request', { cfg, optout: false });
+assert.doesNotMatch(listed.body, /rather we didn't/, 'no opt-out line on link requests (2 Dec)');
+const plain = linkEmail({ name: 'Visit Evesham' }, 'request', { cfg });
 assert.doesNotMatch(plain.body, /listed on our/);
 assert.doesNotMatch(plain.body, /\n{3,}/, 'no gap where the listed line would be');
 assert.doesNotMatch(plain.body, /rather we didn't/);
@@ -35,16 +35,16 @@ assert.match(hc.body, /a link to harvingtonvillage\.org\.uk from your website/);
 assert.doesNotMatch(hc.body, /thelenches/);
 
 // Known to us (27 Nov): no introduction, no "send us your news" line.
-const k = linkEmail({ name: 'Harvington Parish Council', listed_page: 'Council', listed_url: 'https://harvingtonvillage.org.uk/living-here/council/' }, 'request', { cfg: hcfg, known: true, optout: false });
+const k = linkEmail({ name: 'Harvington Parish Council', listed_page: 'Council', listed_url: 'https://harvingtonvillage.org.uk/living-here/council/' }, 'request', { cfg: hcfg, known: true });
 assert.match(k.body, /^Hi there,\n\nI'm getting in touch about the Harvington Website \(harvingtonvillage\.org\.uk\)\.\n\nHarvington Parish Council is listed on our Council page:/);
 assert.doesNotMatch(k.body, /I help look after|news or events to share|thelenches/);
 assert.match(k.body, /show up in Google\.\n\nBest wishes,/);
-const kl = linkEmail({ name: 'Theatre' }, 'request', { cfg, known: true, optout: false });
+const kl = linkEmail({ name: 'Theatre' }, 'request', { cfg, known: true });
 assert.match(kl.body, /^Hi there,\n\nI'm getting in touch about the Lenches Website \(thelenches\.org\.uk\)\.\n\nWould you be happy/);
 // One email for both sites (27 Nov), the Lenches first whichever site drafts it.
 const lcfg = { site: 'lenches', domain: 'thelenches.org.uk' };
 const twinH = { site: 'harvington', row: { id: 'arch', name: 'ARCH', listed_url: 'https://harvingtonvillage.org.uk/churches/' }, cfg: hcfg };
-const b = linkEmail({ name: 'ARCH Benefice', listed_page: 'Churches', listed_url: 'https://thelenches.org.uk/churches/' }, 'request', { cfg: lcfg, twin: twinH, optout: false });
+const b = linkEmail({ name: 'ARCH Benefice', listed_page: 'Churches', listed_url: 'https://thelenches.org.uk/churches/' }, 'request', { cfg: lcfg, twin: twinH });
 assert.strictEqual(b.subject, 'Links to thelenches.org.uk and harvingtonvillage.org.uk?');
 assert.match(b.body, /our two community websites, the Lenches Website \(thelenches\.org\.uk\) and the Harvington Website/);
 assert.match(b.body, /ARCH Benefice is listed on both websites:\nhttps:\/\/thelenches\.org\.uk\/churches\/\nhttps:\/\/harvingtonvillage\.org\.uk\/churches\/\n\nWould you be happy to add links to them/);
@@ -82,7 +82,7 @@ assert.match(bc.body, /links to thelenches\.org\.uk and harvingtonvillage\.org\.
   assert.strictEqual(await draftLinkAsk('nomail'), null);
   assert.strictEqual(await draftLinkAsk('missing'), null);
   assert.match(fresh.body, /I help look after/, 'never written to: the full introduction');
-  assert.match(fresh.body, /rather we didn't/, 'a first email keeps the opt-out line');
+  assert.doesNotMatch(fresh.body, /rather we didn't/, 'no opt-out line, even on a first email (2 Dec)');
 
   // Known through Gmail, and the same address on the other site: one email for both.
   tabs['Link partners'].push({ _row: 4, id: 'pc', name: 'Parish Council', status: 'To ask', email: 'Clerk@pc.example' });

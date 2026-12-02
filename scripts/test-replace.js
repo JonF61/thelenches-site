@@ -104,6 +104,26 @@ const feedback = (id) => ({ item_id: id, type: 'duplicate', draft: '{}', outcome
   await approve.replaceItem('n9', dir); // replayed tap: nothing to do
   assert.strictEqual(tables.Pending[0].status, 'approved');
 
+  // The sender's waiting thanks (2 Dec): "already have it… all set" becomes "updated", only on
+  // an awaiting ack from the same email; other rows untouched.
+  const replies = require('./ingest/replies');
+  const ack = replies.buildBody({ items: [{ title: 'Carols', listed: 'https://thelenches.org.uk/events/#ev-x', policy: [] }], name: 'Ann' });
+  const sentAck = { message_id: 'm1', status: 'sent', type: 'ack', body: ack };
+  const otherMail = { message_id: 'm2', status: 'awaiting', type: 'ack', body: ack };
+  tables.Pending = [{ id: 'n10', status: 'pending', title: 'Carols', message_id: 'm1', notes: '', duplicate: dup('p:old') }, { id: 'old', status: 'approved', title: 'Carols' }];
+  tables.Replies = [{ message_id: 'm1', status: 'awaiting', type: 'ack', body: ack }, sentAck, otherMail];
+  await approve.replaceItem('n10', dir);
+  assert.match(tables.Replies[0].body, /Thanks for sending "Carols"\. We've updated what we already had on the website\.\n/);
+  assert.doesNotMatch(tables.Replies[0].body, /all set|#ev-x/);
+  assert.strictEqual(sentAck.body, ack, 'a sent thanks is left alone');
+  assert.strictEqual(otherMail.body, ack, 'another email\'s thanks is left alone');
+  // A title Jon edited first: the only listed line is still reworded; with two, neither.
+  assert.match(replies.updatedAck(ack, 'Carols (edited)'), /We've updated/);
+  const two = replies.buildBody({ items: [{ title: 'A', listed: 'https://x/#a', policy: [] }, { title: 'B', listed: 'https://x/#b', policy: [] }] });
+  assert.strictEqual(replies.updatedAck(two, 'C'), null);
+  assert.match(replies.updatedAck(two, 'B'), /We've updated what we already had on the website for "B"\./);
+  assert.match(replies.updatedAck(two, 'B'), /Thanks for sending "A"\. We already have it on the website, so it.s all set: https:\/\/x\/#a/);
+
   // The outcome is its own, and never Holly's mistake.
   assert.strictEqual(fb.outcomeFor({ type: 'duplicate' }, { duplicate: dup('p:o') }, 'replace').outcome, 'replaced');
   console.log('test-replace: all passed');

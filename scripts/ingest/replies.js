@@ -305,6 +305,36 @@ function optoutFor(rows, to) {
   return emailedBefore(rows, to) || templates().outreach_optout === undefined ? '' : fill('outreach_optout');
 }
 
+// Replace with the organiser's version (2 Dec, Jon): their waiting thanks said "we already have
+// it… all set" (ack_listed / ack_listed_line), but their version has now replaced ours, so the
+// line for that title says it was updated instead (ack_listed_updated / ack_listed_line_updated;
+// no link: the replaced entry's link is gone). With no line for that title (Jon edited it before
+// replacing), the only listed line, if there is just one. Returns the new body, or null.
+function updatedAck(body, title) {
+  const exact = rewordListed(body, title);
+  if (exact.count || !title) return exact.count ? exact.body : null;
+  const any = rewordListed(body, '');
+  return any.count === 1 ? any.body : null;
+}
+
+function rewordListed(body, title) {
+  const t = templates();
+  const want = String(title || '').trim();
+  let count = 0;
+  let out = String(body || '');
+  for (const [from, to] of [['ack_listed', 'ack_listed_updated'], ['ack_listed_line', 'ack_listed_line_updated']]) {
+    if (t[from] === undefined || t[to] === undefined) continue;
+    const esc = t[from].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace('\\{title\\}', '(.+?)').replace('\\{link\\}', '\\S+');
+    out = out.replace(new RegExp(esc, 'g'), (line, got) => {
+      if (want && got.trim() !== want) return line;
+      count += 1;
+      return fill(to, { title: got });
+    });
+  }
+  return { body: out, count };
+}
+
 /* ------------------------------------------------------------ templates -- */
 
 let templateCache;
@@ -775,6 +805,19 @@ function siteContext(msg, existing = []) {
     if (changes.length) out.recent_site_changes = changes;
   } catch { /* nothing known: the drafts go without it */ }
   return out;
+}
+// The email of ours they are replying to (2 Dec, Jon: answers to our link requests came back
+// as holding replies): the newest sent outreach Replies row whose Gmail message is in their
+// thread (outreach rows keep only sent_gmail_id), its body without the sign-off. For Holly
+// only; never logged. Gmail unreadable: '' (she drafts without it, as before).
+async function ourEmailOn(rows = [], msg = {}) {
+  const sent = rows.filter((r) => r.type === 'outreach' && String(r.sent_gmail_id || '').trim());
+  if (!msg.threadId || !sent.length) return '';
+  let ids;
+  try { ids = new Set(await g.threadMessageIds(msg.threadId)); } catch { return ''; }
+  const last = sent.filter((r) => ids.has(String(r.sent_gmail_id).trim()))
+    .sort((x, y) => String(x.sent_at || '').localeCompare(String(y.sent_at || ''))).pop();
+  return last ? clipTo(innerBody(last.body), 1500) : '';
 }
 const siteSystem = (system, site) => (site && Object.keys(site).length ? `${system}\n\n${SITE_RULES}` : system);
 
@@ -1441,7 +1484,7 @@ async function planEnquiry(job) {
     });
   }
 
-  const d = await reviewedAnswer({ emailClass: base.class, result, msg, said, hold: '', contact },
+  const d = await reviewedAnswer({ emailClass: base.class, result, msg, said, hold: '', contact, ours: await ourEmailOn(ctx.replies, msg) },
     { type: 'answer', name, rows: job.rows, existing: ctx.existing });
   // Holiday mode never sends a draft that failed a check: holding reply + draft for Jon.
   if (ctx.holiday && mode !== 'shadow' && (!d.drafted || d.warnings.length)) {
@@ -1501,6 +1544,10 @@ Rules:
   advise on objecting or supporting beyond pointing to Wychavon's page, and never say what
   a parish council thinks. One not in site_facts.planning: say it isn't in our lists and
   point to the Planning page.
+- our_email (when present) is the email of ours they are replying to. Answer in that
+  light: if it asked them to link to our website, they are already listed on ours (it
+  says where), so explain kindly that we're asking for a link back from their website,
+  and repeat the suggested wording if they seem unsure.
 - correction: thank them and say we'll look into it.
 - subscribe: thank them; say we'll add them to the Thursday newsletter list.
 - unsubscribe: say we'll take them off the list, and that every newsletter has an
@@ -1575,6 +1622,32 @@ function parseJsonLoose(raw) {
     else if (ch === '\\') esc = inStr;
     else if (ch === '"') inStr = !inStr;
   }
+  try { return JSON.parse(out); } catch { /* last try: stray quotes */ }
+  return parseJsonQuotes(out);
+}
+
+// A draft quoting something in plain double quotes ("The Harvington Website (…)") breaks the
+// JSON (2 Dec: two Harvington answers fell back to the holding wording, "Cannot read properties
+// of null"). A quote inside a string closes it only when a ':' ',' '}' or ']' follows (a ','
+// only when the next key starts); any other is the text's own and is escaped.
+function parseJsonQuotes(text) {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inStr && esc) { esc = false; out += ch; continue; }
+    if (inStr && ch === '\\') { esc = true; out += ch; continue; }
+    if (ch === '"') {
+      if (!inStr) { inStr = true; out += ch; continue; }
+      const rest = text.slice(i + 1);
+      const closes = /^\s*([:}\]]|$)/.test(rest) || /^\s*,\s*"/.test(rest);
+      if (closes) inStr = false;
+      out += closes ? ch : '\\"';
+      continue;
+    }
+    out += ch;
+  }
   try { return JSON.parse(out); } catch { return null; }
 }
 
@@ -1592,7 +1665,7 @@ function sanitiseAnswer(text, urls, { emails = [], max = MAX_ANSWER_CHARS } = {}
 
 // Returns { text, drafted, warnings }. drafted false: holding wording (Claude unavailable or
 // the draft failed the checks). warnings: risky phrases or a missing page link.
-async function draftAnswer({ emailClass, result, msg, said, hold, contact = null, review = null, site = null }) {
+async function draftAnswer({ emailClass, result, msg, said, hold, contact = null, review = null, site = null, ours = '' }) {
   const fallback = (why) => ({ text: ANSWER_FALLBACK, drafted: false, warnings: why ? [why] : [] });
   if (!process.env.ANTHROPIC_API_KEY) return fallback('No API key: no draft');
   let facts;
@@ -1616,6 +1689,7 @@ async function draftAnswer({ emailClass, result, msg, said, hold, contact = null
           has_attachments: (msg.attachments || []).length > 0,
           hold_reason: hold || 'none',
           known_contact: promptContact(contact),
+          ...(ours ? { our_email: ours } : {}),
           site_facts: facts.facts,
           ...(site || {}),
           ...reviewInput(review),
@@ -2424,7 +2498,9 @@ async function redraftReply(replyId, instruction) {
     const m = String(row.notes || '').match(/They wrote: "([^"]*)"/);
     said = m ? m[1] : '';
   }
-  const optout = row.type === 'outreach' ? optoutFor(rows, row.to) : '';
+  // Never on a link request or chaser (2 Dec, Jon), redrafted or not.
+  const isLinkAsk = /(^|[\s,;|])link_(request|chase)_/.test(String(row.policy_codes || ''));
+  const optout = row.type === 'outreach' && !isLinkAsk ? optoutFor(rows, row.to) : '';
   const previous = innerBody(row.body);
   const facts = siteFacts();
   const urls = new Set([...facts.urls, ...(previous.match(/https?:\/\/[^\s<>"]+/g) || [])]);
@@ -2660,6 +2736,8 @@ module.exports = {
   sanitiseAnswer,
   optoutFor,
   emailedBefore,
+  updatedAck,
+  ourEmailOn,
   parseJsonLoose,
   textOf,
   RISKY,

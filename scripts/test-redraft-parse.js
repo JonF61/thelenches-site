@@ -39,4 +39,24 @@ assert.strictEqual(r.optoutFor(sentRows, 'rhona@example.org'), '');
 assert.strictEqual(r.optoutFor(sentRows, 'new@example.org'), opt);
 assert.strictEqual(r.emailedBefore(sentRows, 'nobody@example.org'), false);
 
-console.log('test-redraft-parse: all passed');
+// Plain double quotes inside the draft (2 Dec: two answers fell back to the holding wording).
+assert.deepStrictEqual(r.parseJsonLoose('{"draft": "Add "The Harvington Website (https://harvingtonvillage.org.uk/)" to your links page. It\'s "free", too.\n\nThanks", "answered_from_site": false}'),
+  { draft: 'Add "The Harvington Website (https://harvingtonvillage.org.uk/)" to your links page. It\'s "free", too.\n\nThanks', answered_from_site: false });
+assert.deepStrictEqual(r.parseJsonLoose('Sure: {"draft": "Said "yes, please", thanks"}'), { draft: 'Said "yes, please", thanks' });
+assert.deepStrictEqual(r.parseJsonLoose('{"draft": "ends "quoted""}'), { draft: 'ends "quoted"' });
+assert.strictEqual(r.parseJsonLoose('no json here'), null);
+
+// Our email they are replying to (2 Dec): found by its Gmail id in their thread.
+(async () => {
+  const g = require('./ingest/google');
+  const keep = g.threadMessageIds;
+  g.threadMessageIds = async () => ['theirs', 's1'];
+  const rows = [{ type: 'outreach', sent_gmail_id: 's1', sent_at: '2026-11-27 08:56', body: 'Hi there,\n\nWould you link to us?\n\n' + r.fill('signature') },
+    { type: 'ack', sent_gmail_id: 'theirs' }, { type: 'outreach', sent_gmail_id: 'other' }];
+  assert.strictEqual(await r.ourEmailOn(rows, { threadId: 't' }), 'Would you link to us?');
+  assert.strictEqual(await r.ourEmailOn(rows, { threadId: '' }), '');
+  g.threadMessageIds = async () => { throw new Error('down'); };
+  assert.strictEqual(await r.ourEmailOn(rows, { threadId: 't' }), '');
+  g.threadMessageIds = keep;
+  console.log('test-redraft-parse: all passed');
+})().catch((e) => { console.error(e); process.exit(1); });

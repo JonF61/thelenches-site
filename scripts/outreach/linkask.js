@@ -52,11 +52,12 @@ const listedLine = (r) => (str(r.listed_page) && str(r.listed_url)
   ? replies.fill('link_request_listed', { organisation: str(r.name), page: str(r.listed_page), page_url: str(r.listed_url) })
   : '');
 
-// { subject, body } for one partner (kind: request | chase). optout: a first email to them.
+// { subject, body } for one partner (kind: request | chase). No opt-out line on any link request
+// (2 Dec, Jon: he removed it from every one he edited; contactmail and nudges keep theirs).
 // known (27 Nov, Jon): we have written to them before, so no "I help look after…" introduction
 // and no "send us your news" line (link_request_known). twin: { row, cfg } of the same address
 // on another site's Link partners, still to ask: one email asks for links to both sites.
-function linkEmail(row, kind, { optout = true, cfg = siteConfig(), known = false, twin = null } = {}) {
+function linkEmail(row, kind, { cfg = siteConfig(), known = false, twin = null } = {}) {
   const subject = subjectFor(cfg, twin);
   if (kind === 'chase') {
     const words = twin ? replies.fill('link_chase_both') : siteFill('link_chase', cfg);
@@ -74,7 +75,6 @@ function linkEmail(row, kind, { optout = true, cfg = siteConfig(), known = false
   }
   text = text.replace(/\n{3,}/g, '\n\n');
   const parts = [replies.greeting(''), text, replies.fill('signature')];
-  if (optout) parts.push(replies.fill('outreach_optout'));
   return { subject, body: parts.join('\n\n') };
 }
 
@@ -137,7 +137,7 @@ async function draftLinkAsk(id) {
   const known = plan.kind === 'request' && await knownTo(to, {
     replyRows: allReplies, contactRows: [...contacts, ...otherTabs.flatMap((t) => t[2])],
   });
-  const { subject, body } = linkEmail(row, plan.kind, { optout: !known && !replies.emailedBefore(allReplies, to), known, twin });
+  const { subject, body } = linkEmail(row, plan.kind, { known, twin });
   const codes = [`link_${plan.kind}_${id}`];
   if (twin) codes.push(`link_${plan.kind}_${str(twin.row.id)}@${twin.site}`);
   const fresh = {
