@@ -36,10 +36,6 @@
       "kryten": true
     },
     {
-      "task": "Harvington bins: its bins.json copies the Lenches' collection dates (ending 14 Dec); extend both together when the 2027 Wychavon calendar is out",
-      "added": "2026-11-16"
-    },
-    {
       "task": "Harvington launched (stage 7b, 16 Nov; email passes SPF, DKIM and DMARC, DMARC p=quarantine since 17 Nov; Search Console added and sitemap submitted 17 Nov; replies_mode and newsletter_mode live since 17 Nov): check the first Harvington DMARC reports (to its website@ address) land under 4 DMARC, not the Harvington Pipeline label; check Site visitors shows Harvington counts; check the first live Harvington reply sends from website@harvingtonvillage.org.uk",
       "added": "2026-11-16",
       "kryten": true
