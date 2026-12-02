@@ -238,6 +238,25 @@ async function mergeItem(id, json) {
 }
 
 // Replace with the organiser's version. Checks everything before it changes anything.
+// The sender's thanks still waiting for Jon said "we already have it… all set"; now their version
+// has replaced ours, say it was updated (2 Dec, Jon). Only awaiting rows from the same email;
+// a failure here never undoes the replace (Jon can still edit the draft).
+async function rewordWaitingAck(row) {
+  if (!String(row.message_id || '').trim()) return;
+  try {
+    const waiting = (await g.readTable('Replies'))
+      .filter((r) => r.message_id === row.message_id && r.status === 'awaiting' && r.type === 'ack');
+    for (const r of waiting) {
+      const body = replies.updatedAck(r.body, row.title);
+      if (body === null) continue;
+      await g.updateRow('Replies', r._row, { body });
+      console.log(`Item ${row.id}: its waiting thanks now says the listing was updated.`);
+    }
+  } catch (err) {
+    console.warn(`Item ${row.id}: couldn't reword the waiting thanks: ${(err && err.message) || err}`);
+  }
+}
+
 async function replaceItem(id, itemsDir = dupes.ITEMS) {
   const rows = await g.readTable('Pending');
   const row = rows.find((r) => r.id === id);
@@ -304,6 +323,7 @@ async function replaceItem(id, itemsDir = dupes.ITEMS) {
     notes: [row.notes, `Replaced "${dup.title}" (organiser's version)${carry.image_url ? '; its picture kept' : ''}`].filter(Boolean).join(' | '),
   });
   await itemFeedback.resolve(row, 'replace', { decidedAt });
+  await rewordWaitingAck(row);
   console.log(`Item ${id} approved: it replaced ${hand ? 'a hand-written item' : 'a pipeline item'}${carry.image_url ? ' (picture kept)' : ''}.`);
 }
 
