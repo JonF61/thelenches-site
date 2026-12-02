@@ -71,8 +71,8 @@ jobs:
           git config user.name "Lenches Pipeline"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "$SUBJECT"
-          git pull --rebase
-          git push
+          # Another run may push in between (2 Dec: a Rimmer fix was lost): retry.
+          for i in 1 2 3 4; do git pull --rebase && git push && break; [ $i = 4 ] && exit 1; sleep $((i*5)); done
           gh workflow run build.yml --ref main
           # Hand-written items are shared by both sites (17 Nov 2026), so rebuild Harvington too.
           gh workflow run build-harvington.yml --ref main
