@@ -5,7 +5,7 @@
 //   harvest    15 Sep to 7 Oct: apples on the trees, wheat sheaves
 //   christmas  1 Dec to 6 Jan (Twelfth Night): snow and a star; santa on 24 Dec as well
 //   santaSky   11 Dec to Christmas morning: Santa's sleigh flies across the skyline (one of the random scenes; every
-//              visit on 24 Dec; on 25 Dec the skyline script drops it from noon UK time, santaXmas)
+//              visit on 24 Dec; on 25 Dec the skyline script drops it from 9am UK time, santaXmas)
 //   easter     Palm Sunday to Easter Monday: daffodils
 //   blossom    15 Mar to 30 Apr, but not during Easter
 //   stgeorge   23 Apr: a flag of St George on the church tower (needs the taller sky)
