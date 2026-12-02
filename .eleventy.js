@@ -96,6 +96,9 @@ module.exports = async function (eleventyConfig) {
   // [{ date, name, time, service, note }], soonest first, at most n.
   eleventyConfig.addFilter("servicesAt", (dates, villages, n = 6) => {
     const now = today();
+    // Christmas (1 Dec to 6 Jan; Jon, 2 Dec): 8 services, so Midnight Mass and Christmas Day aren't cut off.
+    const md = now.slice(5);
+    if (md >= "12-01" || md <= "01-06") n = Math.max(n, 8);
     const out = [];
     for (const d of [...(dates || [])].sort((a, b) => a.date.localeCompare(b.date))) {
       if (d.date < now) continue;
