@@ -204,6 +204,19 @@
   ],
   "notices": [
     {
+      "id": "rss-7116174588811bde-1",
+      "title": "Report road and path problems online — Harvington",
+      "body": "Harvington Parish Council is asking residents to use Worcestershire County Council's online Report It service for problems on roads and paths around the village. It sends reports straight to the right highways team and gives you a reference number to follow progress. You can use it for potholes, blocked drains, damaged signs, overgrown verges, broken street lights and requests such as crossings or traffic calming. Speeding worries should go to West Mercia Police or the local Safer Neighbourhood Team instead.",
+      "village": "Harvington",
+      "expires": "2026-12-23",
+      "from": "lenches",
+      "added": "2026-12-02",
+      "link": {
+        "text": "Read more at Harvington PC",
+        "url": "https://harvington-pc.gov.uk/news/8028"
+      }
+    },
+    {
       "id": "1a22fcc6c1579d46-3",
       "title": "Road closure: Hipton Hill — Lenchwick",
       "body": "Hipton Hill in Lenchwick will be closed for Openreach works from Wednesday 9 December to Friday 11 December. A diversion will be in place and delays are likely.",
