@@ -292,7 +292,7 @@ function subjectTeaserFor(events, issueDate) {
   return names;
 }
 
-// Where in the Lenches? (wherelenches.json): { puzzle: {src}, answer: {src, text} }, either part
+// Where in the Lenches? (wherelenches.json): { puzzle: {src}, answer: {src, text}, note? }, either part
 // null when there is none or its image isn't in the repo; null when both are.
 const JPEG_PATH = /^\/images\/[\w./-]+\.jpe?g$/i;
 function whereFor(data, issueDate, jpegFor) {
@@ -308,7 +308,11 @@ function whereFor(data, issueDate, jpegFor) {
     puzzle: puzzleSrc ? { src: puzzleSrc } : null,
     answer: answerSrc ? { src: answerSrc, text: str(prev.answer) } : null,
   };
-  return out.puzzle || out.answer ? out : null;
+  // A week without a puzzle may carry a short note instead (3 Dec 2026, Jon: asking readers
+  // whether they want more puzzles); shown only with no puzzle that week.
+  const note = !out.puzzle && today ? str(today.note) : '';
+  if (note) out.note = note;
+  return out.puzzle || out.answer || out.note ? out : null;
 }
 
 // Planning this week (25 Nov, Jon): the week's applications, decisions and appeals for the site's

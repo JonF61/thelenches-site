@@ -470,6 +470,9 @@ function renderHtml(m, subject) {
         + `style="display:block;margin:0 auto;width:100%;max-width:460px;height:auto;border:1px solid ${C.line};outline:none;text-decoration:none;">`
         + `</td></tr>`);
     }
+    if (w.note) {
+      rows.push(`<tr><td class="px" style="padding:${w.answer ? 14 : 12}px 24px 0;font-family:${SERIF};font-size:15px;line-height:1.5;color:${C.ink};">${esc(w.note)}</td></tr>`);
+    }
   }
   if (m.planning) rows.push(planningBand(m.planning));
   rows.push(sectionHead(m.roads.length ? 'Bins and roads' : 'Bins'));
@@ -575,6 +578,7 @@ function renderText(m) {
     head(WHERE_TITLE);
     if (m.where.answer) out.push(`Last week's answer: ${m.where.answer.text}`, '');
     if (m.where.puzzle) out.push(WHERE_INTRO, `See this week's close-up: ${m.where.puzzle.src}`, '');
+    if (m.where.note) out.push(m.where.note, '');
   }
   if (m.planning) {
     head('Planning this week');
