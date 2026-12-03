@@ -1,6 +1,6 @@
 ---
 name: failed-runs
-description: Find, diagnose and fix failed GitHub Actions runs on JonF61/thelenches-site (and the Harvington build repo), then report to Jon. Use for the daily 05:53 failed-runs routine, at session start when failures show up, whenever a run fails after a merge, when GitHub's failure emails or the panel's Activity, Diagnostic or Watchdog show red, or when Jon says something "didn't run", "failed" or "is stuck", even if he doesn't name the workflow.
+description: Find, diagnose and fix failed GitHub Actions runs on JonF61/thelenches-site (and the Harvington build repo), plus the Daily diagnostic's "Out of date" and "Routine late/failed" lines (stale planning list, missing cartoon, church rota, bin dates, a scheduled session that didn't run or didn't finish its job), then report to Jon. Use for the daily 05:53 failed-runs routine, at session start when failures show up, whenever a run fails after a merge, when GitHub's failure emails or the panel's Activity, Diagnostic or Watchdog show red, or when Jon says something "didn't run", "failed" or "is stuck", even if he doesn't name the workflow.
 ---
 
 # Failed runs
@@ -24,6 +24,16 @@ Jon asked (10 Nov) for failures to be fixed proactively and reported, not left f
 - **Needs Jon** (a secret, a Cloudflare or Google setting, a decision on content): don't guess. Give him exact click-by-click steps with direct links, one step at a time.
 - **Transient**: no change; mention it. If the same transient failure recurs over several days, treat it as a real problem (retry/backoff, a later schedule).
 
+## 3b. Out-of-date data and quiet routines (3 Dec, Jon)
+A failed run is only one way for the sites to go wrong. On 2 Dec the planning routine "succeeded" but never pushed, and nothing noticed for a day. So the Daily diagnostic now also checks results, not runs (`lib/freshness.js`), and these lines are yours to clear too, the same day:
+- Read the newest Health row's problems: `python3 .claude/skills/sheet-access/k.py read Health --last 1 --cols date,problems --width 2000`.
+- **`Out of date (<site>): planning list …`**: from this cloud session, run `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node scripts/planning/index.js` (BACKFILL=true if a week is missing), `node scripts/test-planning.js`, commit only `sites/*/_data/planning.json`, PR and merge. GitHub's runners are blocked by Wychavon, so this is the only way.
+- **`Out of date (<site>): no cartoon for the <date> issue`**: Jon draws it, so message him "ACTION NEEDED" with 2–3 gag ideas (`newsletter-cartoon` skill, step 2).
+- **`Out of date (lenches): church rota …`**: ask Jon for the latest ARCH Messenger (`arch-rota` skill); don't invent services.
+- **`Out of date (<site>): bin dates end …`**: look up the next year's dates on Wychavon's calendar if this session can reach it, and add them to both sites' bins.json; otherwise "ACTION NEEDED" with the link.
+- **`Routine late: …` / `Routine failed: …`**: read that routine's newest Routine runs row (`k.py read "Routine runs" --last 10`) and the scheduled task's last run (`list_triggers` / `get_trigger`, then `list_events` with kinds ["result"] on its session). Redo the routine's job yourself where you can (as above for planning), and fix the cause if it's in the repo or its prompt; if only Jon can fix it (the task's repository, connectors or notifications in claude.ai settings), give him exact steps.
+- Fix what you can; ask Jon only for what only he can do. A line you can't clear today goes in the report and, if it needs later follow-up, in devtasks.json with `"kryten": true`.
+
 ## 4. Report
 Short, at most 4 sentences where possible: each failure, its cause, what you did (PR number, merged or not, re-run or not) and anything Jon must do. If nothing failed: "No failed runs in the last day." Then stop without changing anything.
-When running as the routine, send it as the session's result, plus a push notification only if Jon must act. Record anything to check later in devtasks.json with `"kryten": true`.
+When running as the routine, send it as the session's result, plus a push notification only if Jon must act (starting "ACTION NEEDED:"); otherwise start the report "No action needed:". Record anything to check later in devtasks.json with `"kryten": true`. Last step, always, even after a failure: `python3 .claude/skills/sheet-access/routine_run.py failed-runs done|action|failed "<one-line note>"` (failed = something you couldn't fix or check), so the diagnostic knows this check itself ran.

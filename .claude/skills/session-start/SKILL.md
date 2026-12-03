@@ -25,5 +25,8 @@ Run these quickly and cheaply, then give Jon **one short summary** (what was fou
 ## 4. Failed runs
 - Follow the `failed-runs` skill for the last ~26 hours. The daily routine "Kryten: daily failed-runs check" (05:53 UK) usually covers these, so check only those since its last report or that it couldn't fix.
 
+## 5. Out-of-date data and routines (3 Dec)
+- `python3 .claude/skills/sheet-access/k.py read Health --last 1 --cols date,problems --width 2000`: any "Out of date …" or "Routine late/failed …" line the morning check hasn't cleared is handled as in the `failed-runs` skill, section 3b (fix it, or tell Jon the one thing only he can do).
+
 ## Cost
 Each /k read is cheap; reading the Plan doc and job logs is the expensive part, so read only the tab or job you need. If the checks are turning token-heavy, tell Jon and offer to defer.
