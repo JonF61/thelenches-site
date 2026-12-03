@@ -15,7 +15,10 @@ const data = JSON.parse(fs.readFileSync(path.join(ROOT, `${SITE_REL}/_data/where
 let checks = 0;
 const ok = (cond, what) => { assert.ok(cond, what); checks += 1; };
 
-for (const [k, e] of Object.entries(data.entries)) {
+// Puzzle entries (a note-only entry, 3 Dec 2026, is checked below). Harvington's are on hold
+// (onHold, 3 Dec 2026): checked the same way, though the newsletter never reads them.
+const puzzles = Object.fromEntries(Object.entries(data.entries).filter(([, e]) => !e.note));
+for (const [k, e] of Object.entries({ ...puzzles, ...(data.onHold || {}) })) {
   ok(/^\d{4}-\d{2}-\d{2}$/.test(k), `key ${k}`);
   for (const f of ['puzzle', 'photo']) {
     ok(/^\/images\/[\w./-]+\.jpe?g$/i.test(e[f] || '') && fs.existsSync(path.join(ROOT, SITE_REL, e[f])), `${f} file for ${k}`);
@@ -30,13 +33,15 @@ const base = { pending: [], whatson: { events: [], notices: [{ title: 'Hall car 
 
 // Each site's own first two entries (2 Dec: Harvington has its own puzzles).
 const addDays = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const [d1, d2] = Object.keys(data.entries).sort();
-const e1 = data.entries[d1];
+const pool = Object.keys(puzzles).length >= 2 ? puzzles : (data.onHold || {});
+const [d1, d2] = Object.keys(pool).sort();
+const e1 = pool[d1];
+base.wherelenches = { entries: pool };
 const first = select({ ...base, issueDate: d1 });
 ok(first.where && first.where.puzzle && !first.where.answer, `${d1}: puzzle only`);
 const next = select({ ...base, issueDate: d2 });
 ok(next.where && next.where.answer && next.where.puzzle && next.where.answer.text === e1.answer, `${d2}: new puzzle and last week's answer`);
-const only1 = { ...data, entries: { [d1]: e1 } };
+const only1 = { entries: { [d1]: e1 } };
 const answerOnly = select({ ...base, wherelenches: only1, issueDate: addDays(d1, 7) });
 ok(answerOnly.where && answerOnly.where.answer && !answerOnly.where.puzzle, 'no puzzle that week: answer only');
 ok(select({ ...base, wherelenches: only1, issueDate: addDays(d1, 21) }).where === null, 'answer not shown after 14 days');
@@ -54,6 +59,16 @@ ok(!/reply/i.test(a.html.slice(at, a.html.indexOf('>Bins<'))), 'no replies asked
 ok(b.html.includes("LAST WEEK'S ANSWER") && b.html.includes(path.basename(e1.photo)), 'answer with photo');
 ok(a.text.includes('See this week\'s close-up:') && b.text.includes(`Last week's answer: ${e1.answer.slice(0, 12)}`), 'text version');
 ok(at > 0 && (TITLE === 'Where in the Lenches?' || !/Where in the Lenches/.test(a.html + a.text)), 'heading per site');
+
+// Note instead of a puzzle (3 Dec 2026): shown after last week's answer, never with a puzzle.
+const NOTE = 'Would you like more puzzles? Reply Yes to puzzles or No to puzzles.';
+const noted = select({ ...base, wherelenches: { entries: { [d1]: e1, [addDays(d1, 7)]: { note: NOTE } } }, issueDate: addDays(d1, 7) });
+ok(noted.where && noted.where.answer && !noted.where.puzzle && noted.where.note === NOTE, 'note week: answer and note');
+const nr = render(noted);
+ok(nr.html.indexOf(NOTE) > nr.html.indexOf("LAST WEEK'S ANSWER") && nr.text.includes(NOTE), 'note rendered after the answer');
+ok(!select({ ...base, wherelenches: { entries: { [d1]: { ...e1, note: NOTE } } }, issueDate: d1 }).where.note, 'no note beside a puzzle');
+for (const [k, e] of Object.entries(data.entries).filter(([, x]) => x.note)) ok(!e.puzzle && e.note.length > 10, `note entry ${k}`);
+if (data.onHold) ok(!Object.keys(data.entries).length, 'Harvington puzzles on hold: none in entries');
 
 const dir = process.argv[2];
 if (dir) {
