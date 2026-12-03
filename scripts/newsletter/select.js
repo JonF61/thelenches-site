@@ -180,6 +180,23 @@ function niceTime(t) {
   return b ? `${a} to ${b}` : a;
 }
 
+// A Pending notice's last day on the website (3 Dec 2026, Jon: a feed notice received 16 Oct and
+// approved 28 Nov reached the 3 Dec draft though the site had hidden it). Mirrors scripts/publish
+// windowFor for notices that aren't roadworks: at least 21 days from the decision (or its date if
+// later), its end_date instead when it has one, and never past received + 27 (the 4-week shelf life).
+// scripts/test-notice-until.js checks the two agree.
+const SITE_NOTICE_DAYS = 21;
+const SITE_SHELF_DAYS = 28;
+function siteNoticeLastDay(row, issueDate) {
+  const start = ymd(row.decided_at) || ymd(row.received) || issueDate;
+  const date = ymd(row.event_date);
+  const min = addDays(start, SITE_NOTICE_DAYS);
+  let last = ymd(row.end_date) || (date > min ? date : min);
+  const cap = addDays(ymd(row.received) || start, SITE_SHELF_DAYS - 1);
+  if (last > cap) last = cap;
+  return last;
+}
+
 function deadlineFor(issueDate) {
   return `${addDays(issueDate, -1)} ${DEADLINE_HM}`;
 }
@@ -444,8 +461,11 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     const link2 = linkOf(row.link2_text, row.link2_url);
     if (link2 && (!base.link || link2.url !== base.link.url)) base.link2 = link2;
 
+    // A notice the website has already taken down (end_date or the 4-week shelf life) stays out.
+    const goneFromSite = () => siteNoticeLastDay(row, issueDate) < issueDate;
     const local = localSource(row);
     if (local) {
+      if (goneFromSite()) continue;
       if (isNew && base.link) notices.push({ ...base, meta: local, image: null });
       continue;
     }
@@ -467,7 +487,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
       }
       continue;
     }
-    if (isNew) notices.push({ ...base, image: imageFor(row, key) });
+    if (isNew && !goneFromSite()) notices.push({ ...base, image: imageFor(row, key) });
   }
 
   // ---- Hand-written items (sites/<site>/items/, assembled by lib/whatson.js; expired ones already left out).
@@ -560,4 +580,4 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
 }
 
 module.exports = {
-  niceTime, forwardBandFor, shortenBody, LONG_BODY, shortName, select, whatsonKey, ymd, addDays, minuteKey, deadlineFor };
+  niceTime, siteNoticeLastDay, forwardBandFor, shortenBody, LONG_BODY, shortName, select, whatsonKey, ymd, addDays, minuteKey, deadlineFor };

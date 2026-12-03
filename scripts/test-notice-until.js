@@ -46,3 +46,29 @@ for (const site of fs.readdirSync('sites')) {
   }
 }
 console.log('shelf life ok');
+
+// The newsletter agrees with the website (3 Dec 2026): select.js siteNoticeLastDay matches publish
+// windowFor for every non-roadworks notice shape, and a notice the site has taken down stays out
+// of the issue even when it was approved in the last week.
+const { select, siteNoticeLastDay } = require('./newsletter/select.js');
+const shapes = [
+  { received: '2026-10-16 01:00', decided_at: '2026-11-28 18:18' },            // the 3 Dec flood notice
+  { received: '2026-11-25', decided_at: '2026-11-26' },
+  { received: '2026-11-25', decided_at: '2026-11-26', end_date: '2026-11-29' },
+  { received: '2026-11-25', decided_at: '2026-11-26', end_date: '2027-02-01' },
+  { received: '2026-11-25', decided_at: '2026-11-26', event_date: '2026-12-30' },
+  { decided_at: '2026-11-26' },
+];
+for (const r of shapes) {
+  const row = { ...base, ...r };
+  assert.strictEqual(siteNoticeLastDay(row, '2026-12-03'), windowFor(row, '2026-12-03').expires, JSON.stringify(r));
+}
+const row = (id, extra) => ({ id, status: 'approved', category: 'notice', title: `Notice ${id}`, summary: 'Text.',
+  newsletter_count: '0', decided_at: '2026-11-28 18:18', ...extra });
+const m = select({ issueDate: '2026-12-03', issues: [{ issue_date: '2026-11-26', status: 'sent' }], settings: {}, sources: [],
+  pending: [row('old', { received: '2026-10-16 01:00' }), row('fresh', { received: '2026-11-27 09:00' }),
+    row('ended', { received: '2026-11-27 09:00', end_date: '2026-12-01' })],
+  whatson: { events: [], notices: [] }, bins: {}, siteupdates: { entries: [] }, onthisday: { entries: {} }, jpegFor: () => '' });
+const titles = m.notices.map((n) => n.title);
+assert.deepStrictEqual(titles, ['Notice fresh'], `newsletter notices: ${titles}`);
+console.log('newsletter matches the site ok');
