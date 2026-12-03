@@ -296,6 +296,19 @@ function posInt(v, dflt) {
 const splitCodes = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 const unique = (a) => [...new Set(a)];
 const sameAddress = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// Addresses written in what they said (quotes cut) other than their own and our sites'.
+function otherAddresses(msg) {
+  const own = String(msg.fromAddress || '').trim().toLowerCase();
+  // Quoted text cut, but not the signature trim (stripQuoted), which drops a lone address line.
+  const said = [];
+  for (const line of String(msg.text || '').split(/\r?\n/)) {
+    if (/wrote:\s*$/i.test(line) || /^-{2,}\s*original message/i.test(line)) break;
+    if (!/^\s*>/.test(line)) said.push(line);
+  }
+  const found = said.join('\n').match(/[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/gi) || [];
+  return [...new Set(found.map((a) => a.toLowerCase().replace(/^mailto:/, '')))]
+    .filter((a) => a !== own && !OWN_DOMAINS.some((d) => a.endsWith(`@${d}`)));
+}
 
 // The outreach opt-out line only on a first email to someone (Jon, 24 Nov): '' once any
 // Replies row to that address has been sent.
@@ -1505,6 +1518,12 @@ async function planEnquiry(job) {
 async function tryListRequest({ msg, base, mode, limit, name }, write) {
   if (!['subscribe', 'unsubscribe'].includes(base.class) || cls.isUncertain(base.class, base.class_confidence)
     || limit.over || !sameAddress(msg.fromAddress, base.to)) return null;
+  // Asking for someone else (3 Dec: "please add my mum, her email is …" was answered
+  // "you're already on the list", the sender being subscribed): never act on the sender,
+  // and never on the written address either; Jon adds or removes it by hand.
+  if (otherAddresses(msg).length) {
+    return { refused: `Not done automatically: the email gives another address (${otherAddresses(msg).length}), so it may be for someone else. Add or remove that address by hand if right, and reply about them, not the sender` };
+  }
   let r = { done: base.class === 'subscribe' ? 'subscribed' : 'unsubscribed' };
   if (mode !== 'shadow') r = await applyListRequest(base.class, msg.fromAddress, londonDateTime(Date.now()));
   if (!r.done) return { refused: `Not done automatically: ${r.refused}` };
