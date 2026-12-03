@@ -41,11 +41,6 @@
       "kryten": true
     },
     {
-      "task": "Christmas last posting days for the 10 Dec issues (Jon, 19 Nov; UK dates only): after the 3 Dec issue has gone (so it is not in that one), check the dates on royalmail.com/christmas (press: 2nd Class Fri 18 Dec, Tracked 48 Sat 19 Dec, 1st Class Mon 21 Dec, Special Delivery Wed 23 Dec), show Jon the wording, then add a pinned notice in sites/lenches/items/notices/ (both sites; added = that day, expires 2026-12-24) before the 9 Dec cutoff",
-      "added": "2026-11-19",
-      "kryten": true
-    },
-    {
       "task": "Harvington launched (stage 7b, 16 Nov; email passes SPF, DKIM and DMARC, DMARC p=quarantine since 17 Nov; Search Console added and sitemap submitted 17 Nov; replies_mode and newsletter_mode live since 17 Nov): check the first Harvington DMARC reports (to its website@ address) land under 4 DMARC, not the Harvington Pipeline label; check Site visitors shows Harvington counts; check the first live Harvington reply sends from website@harvingtonvillage.org.uk",
       "added": "2026-11-16",
       "kryten": true
