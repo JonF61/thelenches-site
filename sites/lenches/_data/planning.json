@@ -2,10 +2,22 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-11-27",
+    "at": "2026-12-03",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-11-23",
+      "to": "2026-11-27",
+      "lists": {
+        "applications": true,
+        "decisions": true,
+        "appeals": true
+      },
+      "applications": [],
+      "decisions": [],
+      "appeals": []
+    },
     {
       "from": "2026-11-16",
       "to": "2026-11-20",
@@ -212,6 +224,8 @@
       "consultationEnd": "2026-11-19",
       "homes": 2,
       "homesLabel": "2 new homes",
+      "decision": "Refusal",
+      "decisionDate": "2026-12-02",
       "lat": 52.13853,
       "lng": -1.96262,
       "place": "grid"
@@ -300,7 +314,10 @@
       "type": "Condition Discharge",
       "parish": "Rous Lench",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02471/CCO",
-      "valid": "2026-10-21"
+      "valid": "2026-10-21",
+      "lat": 52.19456,
+      "lng": -1.99025,
+      "place": "postcode"
     },
     {
       "ref": "W/26/02318/FUL",
