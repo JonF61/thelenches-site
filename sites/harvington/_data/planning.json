@@ -2,10 +2,34 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-11-27",
+    "at": "2026-12-03",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-11-23",
+      "to": "2026-11-27",
+      "lists": {
+        "applications": true,
+        "decisions": true,
+        "appeals": true
+      },
+      "applications": [],
+      "decisions": [
+        {
+          "ref": "W/25/01902/FUL",
+          "location": "Land Adjacent, Norton Farm Cottages, Harvington Lane, Norton",
+          "proposal": "Variation of condition 2 (Drainage) of planning permission 19/01033/FUL for construction of 20 dwellings (including 8 social housing units) and the provision of public open space plus construction of new vehicular access - as approved under planning permission ref. no. 18/02070/FUL – variation of condition 9 (to amend list of approved drawings)",
+          "type": "Full planning permission",
+          "date": "2026-11-23",
+          "parish": "Norton and Lenchwick",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/25/01902/FUL",
+          "decision": "Approval",
+          "place": "none"
+        }
+      ],
+      "appeals": []
+    },
     {
       "from": "2026-11-16",
       "to": "2026-11-20",
@@ -254,6 +278,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02371/CCO",
       "valid": "2026-10-08",
       "consultationEnd": "2026-11-03",
+      "decision": "Approval",
+      "decisionDate": "2026-12-09",
       "lat": 52.11834,
       "lng": -1.9613,
       "place": "postcode"
@@ -279,7 +305,7 @@
       "parish": "Harvington",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01930/FUL",
       "valid": "2026-09-14",
-      "consultationEnd": "2026-10-13",
+      "consultationEnd": "2026-12-22",
       "lat": 52.14694,
       "lng": -1.93782,
       "place": "postcode"
