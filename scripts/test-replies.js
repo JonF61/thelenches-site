@@ -226,6 +226,15 @@ async function testRouting() {
   const sub = fixtures.find((c) => c.name === 'subscribe');
   const [already] = await plan(sub, 'y1', false, { settings: LIVE, holiday: false, replies: [], existing: [] });
   ok(already.type === 'list' && already.policy_codes === 'list:already' && tables.Subscribers.length === 1, 'already subscribed');
+
+  // Asking for someone else ("please add my mum, her email is …"; 3 Dec): never "you're
+  // already on the list" to the sender, nothing added; held for Jon with a note.
+  reset();
+  tables.Subscribers.push({ email: 'ali@example.com', status: 'active' });
+  const mum = { ...sub, claude: null, msg: { ...sub.msg, text: 'Can you please add my mum to the weekly newsletter, her email address is\n\nMum.Smith@example.net\n\nThank you' } };
+  const [forMum] = await plan(mum, 'y2', false, { settings: LIVE, holiday: false, replies: [], existing: [] });
+  ok(forMum.type !== 'list' && forMum.status === 'awaiting' && /another address/.test(forMum.notes)
+    && tables.Subscribers.length === 1, 'subscribe for someone else: held for Jon, nothing added');
 }
 
 async function testSending() {
