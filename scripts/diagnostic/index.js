@@ -597,9 +597,34 @@ async function checkPlanning() {
     try { data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'sites', site, '_data', 'planning.json'), 'utf8')); } catch { /* none yet */ }
     if (!data) { problem(`Planning feed (${site}): no planning.json yet (run planning.yml)`); continue; }
     for (const p of (data.check && data.check.problems) || []) problem(`Planning feed (${site}): ${clip(p, 160)}`);
-    const newest = ((data.weeks || [])[0] || {}).to || '';
-    if (!newest || newest < addDays(today, -16)) problem(`Planning feed (${site}): no new Wychavon weekly list since ${newest || 'ever'}`);
   }
+  void addDays; void today; // a quiet feed is judged by checkFreshness (12 days, 3 Dec 2026)
+}
+
+// Out of date (3 Dec 2026, Jon: check the result, not the run; lib/freshness.js): planning list,
+// next issue's cartoon, church rota, bin dates, for every site. Offline, from the repo.
+async function checkFreshness() {
+  const { SITES } = require('../../lib/site');
+  const { freshnessProblems } = require('../../lib/freshness');
+  const now = new Date();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(now);
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(now));
+  for (const site of SITES) {
+    const readJson = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'sites', site, '_data', `${name}.json`), 'utf8'));
+    for (const p of freshnessProblems({ today, hour, site, readJson })) problem(clip(p, 200));
+  }
+}
+
+// Scheduled Claude sessions (3 Dec 2026, Jon): each writes a row to the Routine runs tab when it
+// finishes (routine, at, outcome done/action/failed, note); a late or failed one is a problem.
+// Lenches Sheet only (the routines serve both sites); the tab is made here if missing.
+async function checkRoutines() {
+  if ((process.env.SITE || 'lenches') !== 'lenches') return;
+  const { routineProblems, ROUTINE_HEADERS } = require('../../lib/freshness');
+  if (await g.ensureTab('Routine runs', ROUTINE_HEADERS)) notes.push('Routine runs tab made');
+  const rows = await g.readTable('Routine runs');
+  for (const p of routineProblems({ now: Date.now(), rows })) problem(clip(p, 200));
+  stats.routines = `${rows.length} routine rows`;
 }
 
 async function main() {
@@ -628,12 +653,14 @@ async function main() {
     safe('DISPATCH_TOKEN', checkDispatchAndKeepAlive),
     safe('Sites in step', checkParity),
     safe('Planning feed', checkPlanning),
+    safe('Out of date', checkFreshness),
   ]);
   if (ctx.sheetsOk) {
     await safe('Log requeue', () => checkLog(pastFixes));
     await safe('Replies', checkReplies);
     await safe('Pending', countStalePending);
     await safe('Bounces', checkBounces);
+    await safe('Routine runs', checkRoutines);
     await safe('RSS', () => checkRss(ctx, prev && prev.notes));
   }
 
