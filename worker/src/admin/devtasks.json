@@ -2,6 +2,11 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
+      "task": "Build history (4 Dec): add the Plan doc entry for PR 645, puzzles (Where in ...?) dropped on both sites, with the next job.",
+      "added": "2026-12-04",
+      "kryten": true
+    },
+    {
       "task": "Results, not runs (3 Dec): check the 4 Dec Daily diagnostic made the Routine runs tab and shows no unexpected Out of date line; that the routines' rows appear from their next runs (failed-runs 5 Dec, planning and cartoon 9 Dec, clear-down from 5 Dec); and that the first Kryten: weekly review (Mon 7 Dec) reports in the skill's shape, logs its row and stays modest in cost.",
       "added": "2026-12-03",
       "kryten": true
