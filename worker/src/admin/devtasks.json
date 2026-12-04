@@ -22,7 +22,12 @@
       "added": "2026-11-27"
     },
     {
-      "task": "Feed newsletters (built 25 Nov, PRs 520 and 522): when Harvington PC's December newsletter reaches the feed, check its Log row. Items in Pending with \"From the Harvington PC newsletter\" = working. \"Newsletter PDF could not be read: … (reason)\" = blocked or not spotted: if blocked, ask Jon to attach the PDF and add items by hand (add-items skill, our own words); if the PDF is on the page but missed, fix pdfsFromHtml.",
+      "task": "Build history entry owed for the 4 Dec unreadable-newsletter-page fix (rss.js unreadNewsletterNote): the Claude Docs connector wasn't available in the failed-runs routine session.",
+      "kryten": true,
+      "added": "2026-12-04"
+    },
+    {
+      "task": "Feed newsletters (built 25 Nov, PRs 520 and 522): when Harvington PC's December newsletter reaches the feed, check its Log row. Items in Pending with \"From the Harvington PC newsletter\" = working. \"Newsletter PDF could not be read: … (reason)\" = blocked or not spotted: if blocked (a refused page is now held pending with a \"check the page\" note instead, 4 Dec), ask Jon to attach the PDF and add items by hand (add-items skill, our own words); if the PDF is on the page but missed, fix pdfsFromHtml.",
       "kryten": true,
       "added": "2026-11-25"
     },
