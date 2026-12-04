@@ -26,7 +26,9 @@
       },
       "note": "Terraced garden above the River Avon",
       "garden": true,
-      "serves": ["sunday"],
+      "serves": [
+        "sunday"
+      ],
       "lat": 52.12537,
       "lng": -2.05172,
       "image": {
@@ -49,7 +51,9 @@
         "url": "https://www.facebook.com/bishamptonvillagestore"
       },
       "note": "Village shop and post office",
-      "serves": ["coffee"],
+      "serves": [
+        "coffee"
+      ],
       "lat": 52.16036,
       "lng": -2.01766,
       "image": {
@@ -71,7 +75,10 @@
         "text": "thebootinn.com",
         "url": "https://www.thebootinn.com/"
       },
-      "serves": ["lunch", "evening"],
+      "serves": [
+        "lunch",
+        "evening"
+      ],
       "children": true,
       "garden": true,
       "rooms": true,
@@ -97,7 +104,12 @@
         "text": "bullsheadinkberrow.com",
         "url": "https://bullsheadinkberrow.com/"
       },
-      "serves": ["breakfast", "lunch", "evening", "sunday"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "evening",
+        "sunday"
+      ],
       "garden": true,
       "fire": true,
       "rooms": true,
@@ -122,7 +134,11 @@
         "text": "thechequersinnfladbury.co.uk",
         "url": "https://www.thechequersinnfladbury.co.uk"
       },
-      "serves": ["lunch", "evening", "sunday"],
+      "serves": [
+        "lunch",
+        "evening",
+        "sunday"
+      ],
       "children": true,
       "garden": true,
       "fire": true,
@@ -157,7 +173,10 @@
         "creditUrl": "https://www.geograph.org.uk/photo/7824115"
       },
       "children": true,
-      "serves": ["breakfast", "lunch"],
+      "serves": [
+        "breakfast",
+        "lunch"
+      ],
       "highlight": "Indoor and outdoor seating and a children’s play area"
     },
     {
@@ -172,7 +191,10 @@
         "url": "https://www.mysuru.co.uk"
       },
       "food": "Eat in or takeaway",
-      "serves": ["evening", "takeaway"],
+      "serves": [
+        "evening",
+        "takeaway"
+      ],
       "veggie": true,
       "highlight": "Starters, curries, biryanis and seafood; eat in or take away",
       "image": {
@@ -197,7 +219,12 @@
       },
       "note": "16th-century pub on the village green",
       "dogs": true,
-      "serves": ["lunch", "evening", "coffee", "afternoon-tea"],
+      "serves": [
+        "lunch",
+        "evening",
+        "coffee",
+        "afternoon-tea"
+      ],
       "fire": true,
       "highlight": "Over 400 years old, with open beams and inglenook fireplaces",
       "image": {
@@ -219,7 +246,11 @@
         "text": "theoldchestnuttreeinn.com",
         "url": "https://theoldchestnuttreeinn.com/"
       },
-      "serves": ["lunch", "evening", "sunday"],
+      "serves": [
+        "lunch",
+        "evening",
+        "sunday"
+      ],
       "children": true,
       "dogs": true,
       "fire": true,
@@ -246,7 +277,10 @@
         "url": "https://thedolphinsteakhouse.co.uk/"
       },
       "food": "Steak restaurant",
-      "serves": ["evening", "sunday"],
+      "serves": [
+        "evening",
+        "sunday"
+      ],
       "children": true,
       "veggie": true,
       "highlight": "Village steakhouse with a vegetarian roast and children’s roast on Sundays",
@@ -269,7 +303,11 @@
         "text": "rush.farm",
         "url": "https://www.rush.farm/the-pantry"
       },
-      "serves": ["breakfast", "lunch", "coffee"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "coffee"
+      ],
       "dogs": true,
       "highlight": "Organic farm shop café: cakes, breakfast rolls and seasonal lunches",
       "image": {
@@ -292,7 +330,10 @@
         "text": "chadburyfarmshopandcafe.co.uk",
         "url": "https://www.chadburyfarmshopandcafe.co.uk/"
       },
-      "serves": ["breakfast", "lunch"],
+      "serves": [
+        "breakfast",
+        "lunch"
+      ],
       "lat": 52.11342,
       "lng": -1.95932,
       "image": {
@@ -316,7 +357,10 @@
         "url": "https://coachandhorsesharvington.co.uk/"
       },
       "garden": true,
-      "serves": ["lunch", "sunday"],
+      "serves": [
+        "lunch",
+        "sunday"
+      ],
       "lat": 52.13932,
       "lng": -1.91891,
       "image": {
@@ -324,6 +368,17 @@
         "alt": "Coach and Horses, Harvington",
         "credit": "Jonathan Thacker, CC BY-SA 2.0",
         "creditUrl": "https://www.geograph.org.uk/photo/7849460"
+      }
+    },
+    {
+      "id": "ellenden-farm-shop",
+      "name": "Ellenden Farm Shop",
+      "area": "Harvington and Norton",
+      "where": "Harvington",
+      "type": "Farm KItchen Cafe",
+      "website": {
+        "text": "ellendenfarmshop.co.uk",
+        "url": "https://www.ellendenfarmshop.co.uk/"
       }
     },
     {
@@ -362,7 +417,10 @@
         "text": "hillers.co.uk",
         "url": "https://hillers.co.uk/"
       },
-      "serves": ["lunch", "coffee"],
+      "serves": [
+        "lunch",
+        "coffee"
+      ],
       "lat": 52.18348,
       "lng": -1.90356,
       "image": {
@@ -387,7 +445,12 @@
         "text": "karmagroup.com",
         "url": "https://karmagroup.com/find-destination/karma-resorts/karma-salford-hall/"
       },
-      "serves": ["breakfast", "lunch", "evening", "afternoon-tea"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "evening",
+        "afternoon-tea"
+      ],
       "rooms": true,
       "highlight": "Historic hall hotel; dinner menu includes Indian dishes",
       "lat": 52.15054,
@@ -414,7 +477,11 @@
         "text": "nortongrangepub.co.uk",
         "url": "https://www.nortongrangepub.co.uk"
       },
-      "serves": ["lunch", "evening", "sunday"],
+      "serves": [
+        "lunch",
+        "evening",
+        "sunday"
+      ],
       "dogs": true,
       "children": true,
       "veggie": true,
@@ -441,7 +508,11 @@
         "url": "https://www.bluediamond.gg/restaurant/apple-barn-restaurant-evesham"
       },
       "note": "No dogs",
-      "serves": ["breakfast", "lunch", "sunday"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "sunday"
+      ],
       "image": {
         "url": "/images/eat/apple-barn-restaurant.jpg",
         "alt": "Front page of the Apple Barn Restaurant website",
@@ -463,7 +534,9 @@
         "url": "https://www.thebearevesham.co.uk/"
       },
       "highlight": "Town-centre pub opposite the Regal Cinema; real ales and fresh coffee",
-      "serves": ["coffee"],
+      "serves": [
+        "coffee"
+      ],
       "lat": 52.09091,
       "lng": -1.93959,
       "image": {
@@ -484,7 +557,11 @@
         "url": "https://buongiornocafe.co.uk/"
       },
       "highlight": "Award-winning Italian café",
-      "serves": ["breakfast", "lunch", "coffee"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "coffee"
+      ],
       "lat": 52.09181,
       "lng": -1.94472,
       "image": {
@@ -505,7 +582,9 @@
         "text": "chillisevesham.co.uk",
         "url": "https://www.chillisevesham.co.uk/"
       },
-      "serves": ["takeaway"],
+      "serves": [
+        "takeaway"
+      ],
       "lat": 52.09513,
       "lng": -1.94649,
       "image": {
@@ -527,7 +606,10 @@
         "text": "eveshambalti.co.uk",
         "url": "https://eveshambalti.co.uk/"
       },
-      "serves": ["evening", "takeaway"],
+      "serves": [
+        "evening",
+        "takeaway"
+      ],
       "lat": 52.09066,
       "lng": -1.94232,
       "image": {
@@ -547,7 +629,13 @@
         "text": "thefleeceinn.co.uk",
         "url": "https://thefleeceinn.co.uk"
       },
-      "serves": ["breakfast", "lunch", "evening", "sunday", "takeaway"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "evening",
+        "sunday",
+        "takeaway"
+      ],
       "dogs": true,
       "garden": true,
       "veggie": true,
@@ -575,7 +663,11 @@
         "text": "theivyinn.co.uk",
         "url": "https://www.theivyinn.co.uk"
       },
-      "serves": ["evening", "sunday", "takeaway"],
+      "serves": [
+        "evening",
+        "sunday",
+        "takeaway"
+      ],
       "image": {
         "url": "/images/eat/ivy-inn.jpg",
         "alt": "Front page of the Ivy Inn website",
@@ -594,7 +686,9 @@
         "text": "jellypicklejam.co.uk",
         "url": "https://jellypicklejam.co.uk/"
       },
-      "serves": ["coffee"],
+      "serves": [
+        "coffee"
+      ],
       "lat": 52.0921,
       "lng": -1.94942,
       "image": {
@@ -615,7 +709,10 @@
         "text": "karmaevesham.co.uk",
         "url": "https://karmaevesham.co.uk/"
       },
-      "serves": ["evening", "takeaway"],
+      "serves": [
+        "evening",
+        "takeaway"
+      ],
       "veggie": true,
       "lat": 52.09111,
       "lng": -1.94094,
@@ -638,7 +735,10 @@
         "text": "minthouseevesham.com",
         "url": "https://minthouseevesham.com/"
       },
-      "serves": ["evening", "takeaway"],
+      "serves": [
+        "evening",
+        "takeaway"
+      ],
       "veggie": true,
       "lat": 52.091,
       "lng": -1.942,
@@ -661,7 +761,11 @@
         "url": "https://www.jdwetherspoon.com/pubs/the-old-swanne-inne-evesham/"
       },
       "note": "Under-18s welcome between 8am and 9pm",
-      "serves": ["breakfast", "lunch", "evening"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "evening"
+      ],
       "garden": true,
       "stepfree": true,
       "lat": 52.0943,
@@ -688,7 +792,12 @@
         "url": "https://thelounges.co.uk/orto/"
       },
       "highlight": "All-day café bar with a terrace; children’s, gluten-free and vegan menus",
-      "serves": ["breakfast", "lunch", "evening", "coffee"],
+      "serves": [
+        "breakfast",
+        "lunch",
+        "evening",
+        "coffee"
+      ],
       "garden": true,
       "dogs": true,
       "children": true,
@@ -714,7 +823,10 @@
         "text": "theregal.ac",
         "url": "https://theregal.ac/"
       },
-      "serves": ["coffee", "evening"],
+      "serves": [
+        "coffee",
+        "evening"
+      ],
       "image": {
         "url": "/images/eat/regal-cinema.jpg",
         "alt": "Front page of the Regal Cinema website",
@@ -754,7 +866,11 @@
         "text": "thai-emerald.co.uk",
         "url": "https://www.thai-emerald.co.uk/evesham"
       },
-      "serves": ["lunch", "evening", "takeaway"],
+      "serves": [
+        "lunch",
+        "evening",
+        "takeaway"
+      ],
       "image": {
         "url": "/images/eat/thai-emerald.jpg",
         "alt": "Front page of the Thai Emerald website",
@@ -774,7 +890,10 @@
         "url": "https://www.waysidefarmshop.co.uk"
       },
       "food": "Breakfast and snacks",
-      "serves": ["breakfast", "coffee"],
+      "serves": [
+        "breakfast",
+        "coffee"
+      ],
       "lat": 52.06499,
       "lng": -1.89549,
       "image": {
@@ -796,7 +915,11 @@
         "text": "thewoodnorton.com",
         "url": "https://www.thewoodnorton.com"
       },
-      "serves": ["lunch", "evening", "afternoon-tea"],
+      "serves": [
+        "lunch",
+        "evening",
+        "afternoon-tea"
+      ],
       "garden": true,
       "veggie": true,
       "rooms": true,
@@ -820,7 +943,11 @@
         "text": "angelpershore.co.uk",
         "url": "https://www.angelpershore.co.uk"
       },
-      "serves": ["lunch", "evening", "sunday"],
+      "serves": [
+        "lunch",
+        "evening",
+        "sunday"
+      ],
       "garden": true,
       "veggie": true,
       "stepfree": true,
@@ -847,7 +974,10 @@
         "url": "https://www.coffee1.co.uk/locations/pershore/"
       },
       "highlight": "Courtyard seating that catches the summer sun",
-      "serves": ["breakfast", "coffee"],
+      "serves": [
+        "breakfast",
+        "coffee"
+      ],
       "garden": true,
       "dogs": true,
       "stepfree": true,
@@ -892,7 +1022,10 @@
         "text": "thailegendrestaurant.co.uk",
         "url": "https://www.thailegendrestaurant.co.uk/"
       },
-      "serves": ["lunch", "evening"],
+      "serves": [
+        "lunch",
+        "evening"
+      ],
       "lat": 52.11196,
       "lng": -2.07615,
       "image": {
