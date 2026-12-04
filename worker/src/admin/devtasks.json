@@ -7,11 +7,6 @@
       "kryten": true
     },
     {
-      "task": "Puzzles (3 Dec, Jon): the 3 Dec Lenches issue asks readers to reply 'Yes to puzzles' or 'No to puzzles'. Tally the replies for Jon after a few days; Harvington's prepared puzzles wait under onHold in sites/harvington/_data/wherelenches.json until he decides (move them back into entries with new issue dates to restart).",
-      "added": "2026-12-03",
-      "kryten": true
-    },
-    {
       "task": "Holly review fixes (2 Dec): check the next link request has no opt-out line, the next Replace rewords the sender's waiting thanks to \"updated\", and the next answer to one of our outreach emails is a real draft (not the holding wording) that understands our email",
       "added": "2026-12-02",
       "kryten": true

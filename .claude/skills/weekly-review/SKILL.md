@@ -15,7 +15,7 @@ Work from a fresh `origin/main` with `npm ci`. Gather, without fixing yet:
 - **Routines**: `k.py read "Routine runs" --last 30`; any routine missing or failed this week.
 - **Rimmer**: open findings on both Sheets (`k.py read Rimmer --site <s> --where status=open --cols where,problem --width 160`). Several of the same kind = a cause upstream (a rule in `scripts/ingest/rules.md`, a template, a check).
 - **Waiting on people**: Pending rows still `pending` after 5 days, Replies `awaiting` (both sites; counts only: `--count status`).
-- **Coming due in 21 days**: bins (Christmas changes), church rota end, cartoons, Where puzzles, notices and events about to expire that readers still need, school terms, dated to-dos in `worker/src/admin/devtasks.json`. `node scripts/test-freshness.js` prints any already out of date.
+- **Coming due in 21 days**: bins (Christmas changes), church rota end, cartoons, notices and events about to expire that readers still need, school terms, dated to-dos in `worker/src/admin/devtasks.json`. `node scripts/test-freshness.js` prints any already out of date.
 - **The built sites**: build both (`npx @11ty/eleventy --output=<scratch>/l` and `SITE=harvington … --output=<scratch>/h`) and run the offline tests (`for t in scripts/test-*.js; do …`; note which fail on main). Scan the built pages for internal links to pages that don't exist, past events still listed, empty sections, and "Last checked" lines over 6 months old.
 - **Readers**: new rows in both Feedback tabs this week, the last issue's opens/clicks if the panel's counts are in the Issues tab, and `k.py rankings` for any phrase that dropped.
 - **Spend**: this month's Claude usage tab total against last month's (counts only).
