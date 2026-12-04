@@ -57,3 +57,19 @@ const rss = require('./ingest/rss.js');
     /no PDF found on its page \(page answered HTTP 403\)/);
   console.log('test-newsletter-feed: diagnostics passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// A post that mentions a newsletter on a page that refused us is an ordinary post, held with a
+// note (4 Dec: Harvington PC answered 403 and the item failed four times; there was no newsletter).
+{
+  const item = { title: 'Village update', text: 'More in our next newsletter' };
+  const link = 'https://example.gov.uk/news/a';
+  assert.match(rss.unreadNewsletterNote(item, link, { pdfs: [], problem: 'page answered HTTP 403' }),
+    /Mentions a newsletter, but its page couldn't be read \(page answered HTTP 403\): check https:\/\/example\.gov\.uk\/news\/a/);
+  assert.ok(rss.unreadNewsletterNote(item, link, { pdfs: [], problem: 'page is a firewall check (blocked)' }));
+  // Page read but no PDF, a PDF found, a PDF link, or no newsletter word: the usual handling.
+  assert.strictEqual(rss.unreadNewsletterNote(item, link, { pdfs: [], problem: 'no PDF address in the page (900 characters read)' }), '');
+  assert.strictEqual(rss.unreadNewsletterNote(item, link, { pdfs: ['https://example.gov.uk/a.pdf'], problem: '' }), '');
+  assert.strictEqual(rss.unreadNewsletterNote(item, 'https://example.gov.uk/nl.pdf', { pdfs: [], problem: 'page is not HTML' }), '');
+  assert.strictEqual(rss.unreadNewsletterNote({ title: 'Road closed', text: '' }, link, { pdfs: [], problem: 'page answered HTTP 403' }), '');
+  console.log('test-newsletter-feed: unreadable page passed');
+}

@@ -40,6 +40,15 @@ const NEWSLETTER_RE = /\b(news ?letters?|bulletin|magazine|messenger|parish news
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const MAX_PDF_TEXT_PAGES = 30;
 const isNewsletterItem = (item) => NEWSLETTER_RE.test(`${item.title}\n${item.text}`);
+// 4 Dec (Jon): a post that only mentions a newsletter, on a page that refused us (Harvington PC,
+// HTTP 403), failed four times though no newsletter existed. When the page itself can't be read
+// (not merely has no PDF) and the item's own link isn't a PDF, it is handled as an ordinary post,
+// held for Jon with a note to check the page. Returns that note, or '' for the usual handling.
+function unreadNewsletterNote(item, link, page) {
+  if (!isNewsletterItem(item) || /\.pdf(\?|$)/i.test(link)) return '';
+  if ((page.pdfs || []).length || !page.problem || /^no PDF address/.test(page.problem)) return '';
+  return `Mentions a newsletter, but its page couldn't be read (${page.problem}): check ${link} before approving`;
+}
 
 async function fetchPdf(url, { fetchImpl = webFetch, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
   const res = await fetchImpl(url, {
@@ -197,7 +206,8 @@ async function processItem(entry, ctx, h) {
   const page = isLocalFeed(feed) ? { links: [], pdfs: [] } : await pageInfo(link);
   const pageLinksFound = page.links;
   // A newsletter: read its PDF and list what's in it, never the newsletter itself.
-  const nl = !isLocalFeed(feed) && isNewsletterItem(item) ? await newsletterPdf(link, page.pdfs, undefined, page.problem) : null;
+  const unreadNote = isLocalFeed(feed) ? '' : unreadNewsletterNote(item, link, page);
+  const nl = !isLocalFeed(feed) && !unreadNote && isNewsletterItem(item) ? await newsletterPdf(link, page.pdfs, undefined, page.problem) : null;
   const result = await extract({
     signpost: true,
     local: isLocalFeed(feed),
@@ -234,6 +244,10 @@ async function processItem(entry, ctx, h) {
       decided = { ...decided, status: 'pending' }; // never published as a new item, in any mode
     }
     decided = holdRegular(it, decided, noteParts);
+    if (unreadNote) {
+      noteParts.push(unreadNote);
+      decided = { ...decided, status: 'pending' }; // Jon checks the page first, in any mode
+    }
     if (it.holly_note) noteParts.push(`Holly: ${it.holly_note}`);
     if (nl) noteParts.push(`From the ${feed.source} newsletter (${nl.pdf.filename})`);
     const row = {
@@ -386,4 +400,4 @@ async function run(ctx, logById, startMs, h) {
   return out;
 }
 
-module.exports = { run, fetchFeed, fetchPdf, newsletterPdf, isNewsletterItem, parseFeed, cleanLink, htmlToText, isLocalFeed, aboutPlaces, processItem };
+module.exports = { run, fetchFeed, fetchPdf, newsletterPdf, isNewsletterItem, unreadNewsletterNote, parseFeed, cleanLink, htmlToText, isLocalFeed, aboutPlaces, processItem };
