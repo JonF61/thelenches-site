@@ -82,7 +82,7 @@ export const CLIENT_JS = String.raw`
   var INTROS = {
     seo: 'How the site does in Google: where we rank for each search phrase (Rankings), Search Console’s figures, each page’s set-up (On-page SEO) and which other websites link to us (Inbound links).',
     draft: 'The next newsletter as it would be built now from what is approved. It updates after each approval and every 3 hours. Once the issue is built on Thursday, this shows it exactly as built. Edit text lets you change entries\' wording and links here.',
-    visitors: 'How many people use the website: page views and visits by day and by month, and the most viewed pages. Counts only: nobody can be identified.',
+    visitors: 'How many people use the website: page views and visits by day and by month, the most viewed pages, and where visitors come from. Counts only: nobody can be identified.',
     stats: 'How each newsletter did: how many it went to, bounces, and anonymous opens and link clicks. Counts are totals only: nobody can see who opened or clicked.',
     summary: 'What needs you now, and what is coming up, in one place. Tap a heading to open its page.',
     autonomy: 'Progress towards Holly acting on her own, kind by kind, and the veto window: emailed write-ups of a kind you switch on publish themselves after a few hours unless you stop them. Ignore a decision (a test or a slip) to leave it out of the counts and of Holly\'s learning.',
@@ -153,7 +153,10 @@ export const CLIENT_JS = String.raw`
     visitors: [
       ['Page views', 'pages opened.'],
       ['Visits', 'one person\'s session, however many pages they look at.'],
-      ['Today', 'live; earlier days are saved each night, so the history keeps after Cloudflare drops its detail.']],
+      ['Today', 'live; earlier days are saved each night, so the history keeps after Cloudflare drops its detail.'],
+      ['Where visitors come from', 'live from Cloudflare for the last 7 or 30 days (pick with the buttons); not saved to the Sheet.'],
+      ['Referrers', 'the site a visit started from (Facebook, Google…). Direct means typed in, a bookmark, or a link in an app or email that hides where it came from, which includes most newsletter clicks.'],
+      ['Devices and Countries', 'what visitors used and where they were, by visits. Countries are a rough guide: some mobile networks route through other places.']],
     queue: [
       ['Approve', 'puts it on the website and into Thursday\'s newsletter; Edit changes the wording first.'],
       ['Reject', 'turns it down; the reason you type is for you only.'],
@@ -677,7 +680,7 @@ export const CLIENT_JS = String.raw`
     if (S.view === 'seo') return [h('div', { class: 'list wide' }, top, seoView())];
     // Site visitors: Refresh at the top right, beside the intro (Jon, 3 Nov).
     if (S.view === 'visitors') return [h('div', { class: 'list wide' }, h('div', { class: 'intro-row' }, top,
-      h('button', { class: 'btn', disabled: S.svLoading ? true : null, onclick: function () { S.sv = null; render(); } }, 'Refresh')), visitorsView())];
+      h('button', { class: 'btn', disabled: S.svLoading ? true : null, onclick: function () { S.sv = null; S.src = null; render(); } }, 'Refresh')), visitorsView())];
     // Each time the draft screen opens, check the Cloudflare sign-in is still valid (draftView).
     if (S.view === 'draft' && S.shown.split('|')[0] !== 'draft') S.draftAuth = null;
     if (S.view === 'draft') return [h('div', { class: 'list wide' }, top, draftView(d))];
@@ -3967,6 +3970,58 @@ export const CLIENT_JS = String.raw`
     if (S.view === 'visitors') render();
   }
 
+  // Where visitors come from: referrers, devices and countries over 7 or 30 days, live
+  // from Cloudflare (admin/sources.js).
+  async function loadSources(days) {
+    S.srcDays = days;
+    S.src = null;
+    S.srcLoading = true;
+    if (S.view === 'visitors') render();
+    var r = await api('/admin/api/visitor-sources?days=' + days);
+    S.srcLoading = false;
+    if (S.srcDays !== days) return;
+    S.src = r.ok ? r.json : { error: r.json.error || ('HTTP ' + r.status) };
+    if (S.view === 'visitors') render();
+  }
+
+  // Cloudflare gives two-letter country codes (GB); show the name where the browser knows it.
+  function countryName(x) {
+    if (!/^[A-Z]{2}$/.test(x)) return x;
+    try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(x) || x; } catch (e) { return x; }
+  }
+
+  function sourcesCard() {
+    var days = S.srcDays || 7;
+    var t = S.src;
+    if (!t && !S.srcLoading) loadSources(days);
+    var head = h('div', { class: 'sv-src-head' },
+      h('h2', null, 'Where visitors come from'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Period' }, [7, 30].map(function (n) {
+        return h('button', { 'aria-pressed': n === days ? 'true' : 'false', onclick: function () { if (n !== days || !S.src) loadSources(n); } }, 'Last ' + n + ' days');
+      })));
+    if (!t) return h('div', { class: 'card' }, head, h('p', { class: 'loading' }, 'Loading…'));
+    if (t.error) return h('div', { class: 'card' }, head, h('div', { class: 'note bad' }, 'Could not be read: ' + t.error));
+    if (t.off) return h('div', { class: 'card' }, head, h('p', { class: 'meta' }, 'Not counted for this site yet.'));
+    var table = function (title, rows, what, key) {
+      var total = rows.reduce(function (a, x) { return a + x[key]; }, 0) || 1;
+      return h('div', { class: 'sv-src' },
+        h('h3', null, title),
+        rows.length ? h('table', { class: 'h' },
+          h('thead', null, h('tr', null, h('th', null, ''), h('th', null, what), h('th', null, ''))),
+          h('tbody', null, rows.map(function (x) {
+            var pc = Math.round(100 * x[key] / total);
+            return h('tr', null, h('td', null, countryName(x.name)), h('td', { class: 'run-t' }, String(x[key])),
+              h('td', { class: 'sv-pc' }, h('span', { class: 'sv-pcbar', style: 'width:' + Math.max(2, Math.round(pc * 0.6)) + '%' }), h('span', null, pc + '%')));
+          }))) : h('p', { class: 'meta' }, 'None counted.'));
+    };
+    return h('div', { class: 'card' }, head,
+      h('p', { class: 'meta' }, plural(t.visits, 'visit') + ', ' + plural(t.views, 'page view') + ' in the last ' + t.days + ' days.'),
+      h('div', { class: 'sv-srcs' },
+        table('Referrers', t.referrers || [], 'Visits', 'visits'),
+        table('Devices', t.devices || [], 'Visits', 'visits'),
+        table('Countries', t.countries || [], 'Visits', 'visits')));
+  }
+
   function monthName(k) {
     return new Date(k + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   }
@@ -4021,6 +4076,7 @@ export const CLIENT_JS = String.raw`
           return h('tr', null, h('td', { class: 'run-t' }, String(p.views)), h('td', null, h('a', { href: siteUrl() + p.path, target: '_blank', rel: 'noopener' }, p.path)));
         }))) : h('p', { class: 'meta' }, 'No page views counted.')));
     }
+    els.push(sourcesCard());
     els.push(h('p', { class: 'meta' }, 'Days run midnight to midnight UK time. A visit is one person’s session; page views count every page they open. Counted by Cloudflare without cookies, so some visitors who block it are missed. Each day is saved to the Visitors tab of the Sheet just after midnight.'));
     return els;
   }

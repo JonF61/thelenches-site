@@ -78,6 +78,14 @@ span.sum-h{color:inherit;cursor:default}
 .sum-clear{margin:0;color:var(--ok)}
 .chip-link{padding:0;min-height:0;color:inherit}
 .nlstats tbody tr{cursor:pointer}
+.sv-src-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+.sv-src-head h2{margin:0}
+.sv-srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.sv-src h3{margin:.5rem 0 .25rem;font-size:1rem}
+.sv-src table{width:100%}
+.sv-src td:first-child{overflow-wrap:anywhere}
+.sv-pc{width:34%;white-space:nowrap}
+.sv-pcbar{display:inline-block;height:.6rem;background:var(--accent);border-radius:2px;margin-right:.35rem;vertical-align:middle}
 .sv-bars{display:flex;align-items:flex-end;gap:2px;height:120px;margin:.5rem 0 1rem;border-bottom:1px solid var(--line,#ccc)}
 .sv-bar{flex:1;height:100%;display:flex;align-items:flex-end}
 .sv-bar span{display:block;width:100%;background:var(--accent);border-radius:2px 2px 0 0}
