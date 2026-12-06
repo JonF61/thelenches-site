@@ -291,12 +291,6 @@
     {
       "task": "Edit page +1 / −1 recommendations (1 Dec): after Jon's first click, check the Recommendation run added an 'added by Jon' row, the counts commit followed and the card's star changed after the build. Also (PR 626): recommendations now count on both sites; after the first counts run check both sites' recommends.json match and both builds ran.",
       "kryten": true
-    },
-    {
-      "task": "Check Site visitors → Where visitors come from shows real referrers, devices and countries on the live panel (Cloudflare field names untested against the real API)",
-      "waiting": "Jon opens the screen once",
-      "added": "2026-12-06",
-      "kryten": true
     }
   ]
 }
