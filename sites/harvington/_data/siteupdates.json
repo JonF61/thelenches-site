@@ -35,6 +35,13 @@
       "until": "2026-12-16",
       "text": "The Planning page now shows which applications stop taking comments in the next 10 days, any going to Wychavon's planning committee, and a map of every application in Harvington, Norton and Lenchwick. The newsletter's Planning section carries the comment deadlines too.",
       "link": "https://harvingtonvillage.org.uk/living-here/planning/"
+    },
+    {
+      "key": "share-buttons-2026-12",
+      "from": "2026-12-10",
+      "until": "2026-12-16",
+      "link": "https://harvingtonvillage.org.uk/events/",
+      "text": "Every upcoming event on our Events page now has share buttons, so you can send it to friends and neighbours by WhatsApp, Facebook or email in a couple of taps. When you share one, its poster shows with the link."
     }
   ]
 }
