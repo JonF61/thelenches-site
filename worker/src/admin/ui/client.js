@@ -82,7 +82,7 @@ export const CLIENT_JS = String.raw`
   var INTROS = {
     seo: 'How the site does in Google: where we rank for each search phrase (Rankings), Search Console’s figures, each page’s set-up (On-page SEO) and which other websites link to us (Inbound links).',
     draft: 'The next newsletter as it would be built now from what is approved. It updates after each approval and every 3 hours. Once the issue is built on Thursday, this shows it exactly as built. Edit text lets you change entries\' wording and links here.',
-    visitors: 'How many people use the website: page views and visits by day and by month, the most viewed pages, and where visitors come from. Counts only: nobody can be identified.',
+    visitors: 'How many people use the website: page views and visits by day and by month, the most viewed pages, where visitors come from and how fast pages load. Counts only: nobody can be identified.',
     stats: 'How each newsletter did: how many it went to, bounces, and anonymous opens and link clicks. Counts are totals only: nobody can see who opened or clicked.',
     summary: 'What needs you now, and what is coming up, in one place. Tap a heading to open its page.',
     autonomy: 'Progress towards Holly acting on her own, kind by kind, and the veto window: emailed write-ups of a kind you switch on publish themselves after a few hours unless you stop them. Ignore a decision (a test or a slip) to leave it out of the counts and of Holly\'s learning.',
@@ -156,7 +156,10 @@ export const CLIENT_JS = String.raw`
       ['Today', 'live; earlier days are saved each night, so the history keeps after Cloudflare drops its detail.'],
       ['Where visitors come from', 'live from Cloudflare for the last 7 or 30 days (pick with the buttons); not saved to the Sheet.'],
       ['Referrers', 'the site a visit started from (Facebook, Google…). Direct means typed in, a bookmark, or a link in an app or email that hides where it came from, which includes most newsletter clicks.'],
-      ['Devices and Countries', 'what visitors used and where they were, by visits. Countries are a rough guide: some mobile networks route through other places.']],
+      ['Newsletter', 'clicks on newsletter links to this website in the period, counted by our own link counter. Those visits arrive with no referrer, so they are taken out of Direct.'],
+      ['Landing pages', 'the page each visit started on: what brings people in.'],
+      ['Devices, Browsers, Operating systems and Countries', 'what visitors used and where they were, by visits. Countries are a rough guide: some mobile networks route through other places.'],
+      ['Page speed', 'how long pages take to finish loading for real visitors. "Three in four within" is the figure Google looks at: good is 2.5 seconds or less, slow is over 4. Slowest pages lists those with at least 5 loads.']],
     queue: [
       ['Approve', 'puts it on the website and into Thursday\'s newsletter; Edit changes the wording first.'],
       ['Reject', 'turns it down; the reason you type is for you only.'],
@@ -4010,16 +4013,41 @@ export const CLIENT_JS = String.raw`
           h('thead', null, h('tr', null, h('th', null, ''), h('th', null, what), h('th', null, ''))),
           h('tbody', null, rows.map(function (x) {
             var pc = Math.round(100 * x[key] / total);
-            return h('tr', null, h('td', null, countryName(x.name)), h('td', { class: 'run-t' }, String(x[key])),
+            var label = x.path ? h('a', { href: siteUrl() + x.name, target: '_blank', rel: 'noopener' }, x.name === '/' ? 'Home' : x.name) : countryName(x.name);
+            return h('tr', null, h('td', null, label), h('td', { class: 'run-t' }, String(x[key])),
               h('td', { class: 'sv-pc' }, h('span', { class: 'sv-pcbar', style: 'width:' + Math.max(2, Math.round(pc * 0.6)) + '%' }), h('span', null, pc + '%')));
           }))) : h('p', { class: 'meta' }, 'None counted.'));
     };
     return h('div', { class: 'card' }, head,
       h('p', { class: 'meta' }, plural(t.visits, 'visit') + ', ' + plural(t.views, 'page view') + ' in the last ' + t.days + ' days.'),
+      t.newsletterError ? h('div', { class: 'note warn' }, 'Newsletter clicks could not be read: ' + t.newsletterError) : null,
       h('div', { class: 'sv-srcs' },
         table('Referrers', t.referrers || [], 'Visits', 'visits'),
+        table('Landing pages', (t.landing || []).map(function (x) { return { name: x.name, visits: x.visits, views: x.views, path: true }; }), 'Visits', 'visits'),
         table('Devices', t.devices || [], 'Visits', 'visits'),
-        table('Countries', t.countries || [], 'Visits', 'visits')));
+        table('Browsers', t.browsers || [], 'Visits', 'visits'),
+        table('Operating systems', t.systems || [], 'Visits', 'visits'),
+        table('Countries', t.countries || [], 'Visits', 'visits')),
+      speedBlock(t.speed));
+  }
+
+  // Page speed: seconds for a page to finish loading for real visitors (Google counts speed in rankings).
+  function speedBlock(sp) {
+    var head = h('h3', null, 'Page speed');
+    if (!sp) return null;
+    if (sp.error) return h('div', { class: 'sv-speed' }, head, h('div', { class: 'note warn' }, 'Page speed could not be read: ' + sp.error));
+    if (sp.median === null || sp.median === undefined) return h('div', { class: 'sv-speed' }, head, h('p', { class: 'meta' }, 'Not enough page loads measured yet.'));
+    var s = function (x) { return x === null || x === undefined ? '–' : x.toFixed(1) + 's'; };
+    var rate = function (x) { return x === null || x === undefined ? '' : x <= 2.5 ? 'good' : x <= 4 ? 'fair' : 'slow'; };
+    return h('div', { class: 'sv-speed' }, head,
+      h('p', null, 'Typical page: ', h('strong', null, s(sp.median)), '. Three in four pages load within ', h('strong', null, s(sp.p75)),
+        ' (', h('span', { class: 'sv-rate ' + rate(sp.p75) }, rate(sp.p75)), '), from ' + plural(sp.loads, 'page load') + '.'),
+      sp.slowest && sp.slowest.length ? h('table', { class: 'h' },
+        h('thead', null, h('tr', null, ['Slowest pages', 'Typical', '3 in 4 within', 'Loads'].map(function (x) { return h('th', null, x); }))),
+        h('tbody', null, sp.slowest.map(function (p) {
+          return h('tr', null, h('td', null, h('a', { href: siteUrl() + p.path, target: '_blank', rel: 'noopener' }, p.path)),
+            h('td', null, s(p.median)), h('td', null, h('span', { class: 'sv-rate ' + rate(p.p75) }, s(p.p75))), h('td', null, String(p.loads)));
+        }))) : null);
   }
 
   function monthName(k) {
