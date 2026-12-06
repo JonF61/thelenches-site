@@ -54,9 +54,14 @@ const server = http.createServer(async (req, res) => {
     const d = Number(url.searchParams.get('days'));
     const r = (name, views, visits) => ({ name, views, visits });
     return send({ days: d, views: d * 30, visits: d * 10,
-      referrers: [r('Direct', 150, 60), r('Facebook', 90, d === 30 ? 222 : 45), r('Google', 30, 20), r('worcestershire.gov.uk', 4, 2)],
+      referrers: [r('Direct', 150, 60), r('Facebook', 90, d === 30 ? 222 : 45), r('Newsletter', 25, 25), r('Google', 30, 20), r('worcestershire.gov.uk', 4, 2)],
       devices: [r('Phone', 200, 80), r('Computer', 70, 40), r('Tablet', 10, 7)],
-      countries: [r('GB', 260, 120), r('US', 6, 3), r('Unknown', 2, 1)] });
+      countries: [r('GB', 260, 120), r('US', 6, 3), r('Unknown', 2, 1)],
+      landing: [r('/', 120, 50), r('/events/', 60, 30), r('/bins/', 20, 12)],
+      browsers: [r('Safari', 150, 70), r('Chrome', 100, 50), r('Edge', 10, 7)],
+      systems: [r('iOS', 150, 70), r('Android', 60, 30), r('Windows', 50, 27)],
+      newsletter: 25,
+      speed: { loads: 280, median: 1.3, p75: 2.4, slowest: [{ path: '/events/', median: 2.9, p75: 4.6, loads: 40 }, { path: '/', median: 1.1, p75: 1.8, loads: 120 }] } });
   }
   if (url.pathname === '/admin/api/site-visitors') return send({ days, months, todayError: '' });
   return send({ error: 'nf' }, 'application/json', 404);
@@ -87,6 +92,9 @@ try {
     assert.match(src, /Facebook\s+45\s+/);
     assert.match(src, /Phone\s+80\s+63%/);
     assert.match(src, /United Kingdom\s+120/);
+    assert.match(src, /Landing pages[\s\S]*\/events\/\s+30/);
+    assert.match(src, /Operating systems[\s\S]*Android\s+30/);
+    assert.match(await main.locator('.sv-speed').innerText(), /Typical page: 1\.3s\. Three in four pages load within 2\.4s \(good\), from 280 page loads\.[\s\S]*\/events\/\s+2\.9s\s+4\.6s\s+40/);
     assert.match(await main.innerText(), /70 visits, 210 page views in the last 7 days/);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(wide, false, 'no sideways scroll');

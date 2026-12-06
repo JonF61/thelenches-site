@@ -86,6 +86,9 @@ span.sum-h{color:inherit;cursor:default}
 .sv-src td:first-child{overflow-wrap:anywhere}
 .sv-pc{width:34%;white-space:nowrap}
 .sv-pcbar{display:inline-block;height:.6rem;background:var(--accent);border-radius:2px;margin-right:.35rem;vertical-align:middle}
+.sv-speed{margin-top:1rem}
+.sv-speed h3{margin:.5rem 0 .25rem;font-size:1rem}
+.sv-rate.good{color:#2e6b2e}.sv-rate.fair{color:#9a6a00}.sv-rate.slow{color:#b3261e;font-weight:600}
 .sv-bars{display:flex;align-items:flex-end;gap:2px;height:120px;margin:.5rem 0 1rem;border-bottom:1px solid var(--line,#ccc)}
 .sv-bar{flex:1;height:100%;display:flex;align-items:flex-end}
 .sv-bar span{display:block;width:100%;background:var(--accent);border-radius:2px 2px 0 0}
