@@ -50,6 +50,14 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/admin/api/session') return send({ email: 'admin@example.org', csrf: 'c' });
   if (url.pathname === '/admin/api/state') return send(stateData());
   if (url.pathname === '/admin/api/summary') return send(summary);
+  if (url.pathname === '/admin/api/visitor-sources') {
+    const d = Number(url.searchParams.get('days'));
+    const r = (name, views, visits) => ({ name, views, visits });
+    return send({ days: d, views: d * 30, visits: d * 10,
+      referrers: [r('Direct', 150, 60), r('Facebook', 90, d === 30 ? 222 : 45), r('Google', 30, 20), r('worcestershire.gov.uk', 4, 2)],
+      devices: [r('Phone', 200, 80), r('Computer', 70, 40), r('Tablet', 10, 7)],
+      countries: [r('GB', 260, 120), r('US', 6, 3), r('Unknown', 2, 1)] });
+  }
   if (url.pathname === '/admin/api/site-visitors') return send({ days, months, todayError: '' });
   return send({ error: 'nf' }, 'application/json', 404);
 });
@@ -74,9 +82,18 @@ try {
     assert.match(text, /November 2026\s+41\s+17\s+2\s+Sun 1 Nov \(27\)/);
     assert.match(text, /October 2026\s+900\s+300\s+31\s+Thu 29 Oct \(49\)/);
     assert.match(text, /Most viewed pages: November 2026[\s\S]*9\s+\/bins\//);
+    await main.locator('.sv-srcs').waitFor();
+    const src = await main.locator('.sv-srcs').innerText();
+    assert.match(src, /Facebook\s+45\s+/);
+    assert.match(src, /Phone\s+80\s+63%/);
+    assert.match(src, /United Kingdom\s+120/);
+    assert.match(await main.innerText(), /70 visits, 210 page views in the last 7 days/);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(wide, false, 'no sideways scroll');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `visitors-${name}.png`), fullPage: true });
+    if (SHOTS) await main.locator('.card', { has: page.locator('.sv-srcs') }).screenshot({ path: path.join(SHOTS, `sources-${name}.png`) });
+    await main.locator('.sv-src-head button', { hasText: 'Last 30 days' }).click();
+    await main.locator('.sv-srcs', { hasText: '222' }).waitFor();
     await main.locator('table.nlstats tr', { hasText: 'October 2026' }).click();
     await main.locator('h2', { hasText: 'Most viewed pages: October 2026' }).waitFor();
     assert.match(await main.innerText(), /210\s+\/events\//);

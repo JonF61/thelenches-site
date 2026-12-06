@@ -121,6 +121,8 @@
 //                                   phrase's top 10 (read-only; secret AHREFS_API_KEY)
 //   GET  /admin/api/site-visitors   Site visitors (sitestats.js): saved days and months from the
 //                                   Visitors tab, plus today so far from Cloudflare.
+//   GET  /admin/api/visitor-sources?days=7|30  Site visitors → Where visitors come from (sources.js,
+//                                   6 Dec 2026): referrers, devices and countries, live (totals only)
 //   GET  /admin/api/nlstats?i=DATE  Newsletter stats (nlstats.js): sent issues with sent, bounced,
 //                                   and anonymous opens and clicks; for one issue, opens by day and
 //                                   hour and the most-clicked links (totals only, never per person)
@@ -229,6 +231,7 @@ import {
 } from './summary.js';
 import { visitors } from './visitors.js';
 import { visitorHistory } from './sitestats.js';
+import { visitorSources } from './sources.js';
 import { nlStats } from './nlstats.js';
 import { sendProgress, PROGRESS_MODES } from './sendprogress.js';
 import { DRAFT_TAB, DRAFT_RANGE, DRAFT_META_RANGE, draftMeta, draftHtml, draftPage } from './draft.js';
@@ -1229,6 +1232,7 @@ export async function handleAdmin(request, rawEnv) {
       if (path === '/admin/api/history') return json(await submissionsHistory(env));
       if (path === '/admin/api/summary') return json(await summary(env, lenv));
       if (path === '/admin/api/site-visitors') return json(await visitorHistory(env));
+      if (path === '/admin/api/visitor-sources') return json(await visitorSources(env, Number(url.searchParams.get('days')) || 7));
       if (path === '/admin/api/links') {
         const [tab, replies] = await Promise.all([readOptional(env, LINK_TAB), linkReplies(env)]);
         return json(linkPartners(tab, replies, ukToday(), env.SITE || DEFAULT_SITE));
