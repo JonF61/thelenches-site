@@ -323,6 +323,22 @@ module.exports = async function (eleventyConfig) {
     return null;
   });
 
+  // Link previews (6 Dec 2026, Jon): an event page's og:image is the event's own picture, as an
+  // absolute URL, using the JPEG copy of a .webp where one sits beside it (WhatsApp and some
+  // others don't show WebP previews). Empty = base.njk falls back to the site's picture.
+  eleventyConfig.addFilter("eventOgImage", (img, siteUrl) => {
+    if (!img || !img.url) return "";
+    let url = String(img.url);
+    if (/^https?:\/\//.test(url)) return url;
+    if (!url.startsWith("/")) return "";
+    if (/\.webp$/i.test(url)) {
+      const jpg = url.replace(/\.webp$/i, ".jpg");
+      const rel = jpg.replace(/^\//, "");
+      if (fs.existsSync(path.join(SITE_REL, rel)) || fs.existsSync(path.join("src", rel))) url = jpg;
+    }
+    return String(siteUrl || "").replace(/\/$/, "") + url;
+  });
+
   // schema.org JSON-LD for search engines (lib/schema.js): the site on the home page, and the
   // Events page's upcoming events (ids as the page anchors, images as eventImage).
   const schema = require("./lib/schema.js");

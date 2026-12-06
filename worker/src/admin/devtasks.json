@@ -2,6 +2,11 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
+      "task": "Share buttons (6 Dec): check a shared event page shows its own poster in a WhatsApp or Facebook preview (Facebook's Sharing Debugger can refresh a cached one), and the Share button opens the phone's share sheet.",
+      "added": "2026-12-06",
+      "kryten": true
+    },
+    {
       "task": "Build history (4 Dec): add the Plan doc entry for PR 645, puzzles (Where in ...?) dropped on both sites, with the next job.",
       "added": "2026-12-04",
       "kryten": true
@@ -65,7 +70,7 @@
       "kryten": true
     },
     {
-      "task": "Sharing plan: share links on events and issues, forward-to-a-neighbour line, link previews with pictures; check what exists first",
+      "task": "Sharing plan: share buttons and event pictures in link previews DONE 6 Dec. Still pencilled in: the Forward this box in the Lenches newsletter (Harvington has it; Jon to approve wording), and each newsletter issue as a page on the website so it can be shared (personal links must be taken out).",
       "added": "2026-11-15"
     },
     {
