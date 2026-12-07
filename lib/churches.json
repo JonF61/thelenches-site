@@ -58,6 +58,7 @@
       "photos": [
         {
           "slug": "abbots-morton-st-peters-church",
+          "dir": "churches",
           "alt": "St Peter's Church, Abbots Morton: a path through autumn leaves to the church and its battlemented tower",
           "credit": "Jeff Gogarty, CC BY-SA 2.0",
           "creditUrl": "https://commons.wikimedia.org/wiki/File:St_Peter%27s_church,_Abbots_Morton_-_geograph.org.uk_-_5598112.jpg"
