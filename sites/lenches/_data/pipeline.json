@@ -1,35 +1,6 @@
 {
   "events": [
     {
-      "id": "1a1fe24eefebb56b-2",
-      "title": "Children's Christmas Party — Norton Village Hall",
-      "body": "Children's Christmas party at Norton Village Hall on Sunday 6 December, 4pm to 6pm.",
-      "date": "2026-12-06",
-      "village": "Norton",
-      "expires": "2026-12-06",
-      "from": "harvington",
-      "link": {
-        "text": "Email Caroline",
-        "url": "mailto:cj.norton@ymail.com"
-      }
-    },
-    {
-      "id": "1a17d10d5d56383f-5",
-      "title": "Festive Wreath Making Workshop — The Vale Golf & Country Club",
-      "body": "A Christmas wreath-making workshop at The Vale Golf and Country Club, Bishampton. Sunday 6 December, 2pm-5pm, £50 per person. Booking via the club's website.",
-      "date": "2026-12-06",
-      "village": "Bishampton",
-      "expires": "2026-12-06",
-      "link": {
-        "text": "Festive Wreath Making Workshop: booking",
-        "url": "https://thevaleworcestershire.co.uk/upcoming-events/christmas-wreath-making-workshop-0612/"
-      },
-      "image": {
-        "url": "/images/items/1a17d10d5d56383f-5.webp",
-        "alt": "Hands arranging a festive wreath of fir, berries and pine cones on a wooden table"
-      }
-    },
-    {
       "id": "1a1fe24eefebb56b-3",
       "title": "Coffee Morning — Norton Village Hall",
       "body": "Coffee morning at Norton Village Hall on Wednesday 9 December, 10am to 12 noon.",
