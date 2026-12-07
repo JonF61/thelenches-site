@@ -272,7 +272,7 @@
       "kryten": true
     },
     {
-      "task": "Church pages (27 Nov): add an interior photo of St Peter's, Abbots Morton (Wikimedia refused the download; e.g. Commons 'Interior of Abbots Morton church - geograph 8413095', Philip Halling, CC BY-SA 2.0, credited) or one of our own, in both sites' images/photos and lib/churches.json.",
+      "task": "Church pages (27 Nov): add an interior photo of St Peter's, Abbots Morton (Wikimedia refused the download; e.g. Commons 'Interior of Abbots Morton church - geograph 8413095', Philip Halling, CC BY-SA 2.0, credited) or one of our own, in both sites' images/churches (with \"dir\": \"churches\" in lib/churches.json; never the Lenches' images/photos, which the photos job prunes).",
       "added": "2026-11-27",
       "kryten": true
     },

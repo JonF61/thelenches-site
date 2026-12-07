@@ -1,6 +1,6 @@
 {#- Shared page for one ARCH Benefice church (27 Nov 2026, Jon). Each site's sites/<site>/churches/<slug>.njk sets front
     matter `church` (a key of lib/churches.json) and its own wording (churchIntro, churchAbout, servicesIntro), then
-    includes this. Photos and links come from lib/churches.json; service times from the services rota (services.json). -#}
+    includes this. Photos and links come from lib/churches.json (a photo with `dir` lives in images/<dir>/, outside the photos job's folder, which prunes files no Photos row claims); service times from the services rota (services.json). -#}
 {%- set c = churchInfo[church] -%}
 <main class="container">
 
@@ -13,7 +13,7 @@
   <div class="gallery gallery-strip">
   {%- for p in c.photos %}
     <figure>
-      <a href="/images/photos/{{ p.slug }}.{{ p.ext or 'webp' }}" data-viewer data-caption="{{ p.alt | escape }}"><img src="/images/photos/{{ p.slug }}.{{ p.ext or 'webp' }}" alt="{{ p.alt | escape }}" loading="{{ 'eager' if loop.first else 'lazy' }}"></a>
+      <a href="/images/{{ p.dir or 'photos' }}/{{ p.slug }}.{{ p.ext or 'webp' }}" data-viewer data-caption="{{ p.alt | escape }}"><img src="/images/{{ p.dir or 'photos' }}/{{ p.slug }}.{{ p.ext or 'webp' }}" alt="{{ p.alt | escape }}" loading="{{ 'eager' if loop.first else 'lazy' }}"></a>
       {%- if p.credit %}<figcaption class="small muted">Photo: {% if p.creditUrl %}<a href="{{ p.creditUrl }}" target="_blank" rel="noopener">{{ p.credit }}</a>{% else %}{{ p.credit }}{% endif %}</figcaption>{% endif %}
     </figure>
   {%- endfor %}
