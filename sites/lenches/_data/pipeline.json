@@ -188,7 +188,7 @@
     {
       "id": "1a22fcc6c1579d46-3",
       "title": "Hipton Hill, Lenchwick",
-      "body": "Hipton Hill in Lenchwick will be closed for Openreach works from Wednesday 9 December to Friday 11 December. A diversion will be in place and delays are likely.",
+      "body": "Hipton Hill in Lenchwick will be closed for Openreach works from Wednesday 9 December to Friday 11 December. A signed diversion will be in place and delays are likely. The diversion route is shown on one.network.",
       "date": "2026-12-09",
       "village": "Lenchwick",
       "start": "2026-12-09",
@@ -199,6 +199,10 @@
       "link": {
         "text": "Details on one.network",
         "url": "https://one.network?GB153814702"
+      },
+      "link2": {
+        "text": "Diversion route on one.network",
+        "url": "https://one.network?GBTMI48258947"
       }
     },
     {
