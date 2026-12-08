@@ -124,6 +124,95 @@
   ],
   "notices": [
     {
+      "id": "1a253dbaf1087503-2",
+      "title": "Badgers Hill closed — Sheriffs Lench",
+      "body": "Badgers Hill at Sheriffs Lench will be closed between its junction and Handgate Lane from Tuesday 15 to Thursday 17 December for Openreach works, and delays are likely. A diversion will be signed. The diversion route is shown on one.network.",
+      "date": "2026-12-15",
+      "village": "Sheriffs Lench",
+      "start": "2026-12-15",
+      "end": "2026-12-17",
+      "road": "Badgers Hill",
+      "expires": "2026-12-29",
+      "from": "lenches",
+      "added": "2026-12-08",
+      "link": {
+        "text": "Badgers Hill closure on one.network",
+        "url": "https://one.network?GBTMI46916873"
+      },
+      "link2": {
+        "text": "Diversion route",
+        "url": "https://one.network?GBTMI46916874"
+      }
+    },
+    {
+      "id": "1a253dbaf1087503-3",
+      "title": "Temporary lights on Abbots Salford Road — Harvington",
+      "body": "Two-way temporary lights will be on Abbots Salford Road (C2295), Harvington, from Wednesday 9 to Friday 11 December. The county council is patching the footway and clearing debris in three sections between Oak Tree Farm and the bridge. Delays are possible.",
+      "date": "2026-12-09",
+      "village": "Harvington",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "road": "Abbots Salford Road",
+      "expires": "2026-12-29",
+      "from": "lenches",
+      "added": "2026-12-08",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153816159"
+      }
+    },
+    {
+      "id": "1a253dbaf1087503-4",
+      "title": "Temporary lights on Gooms Hill — Abbots Morton",
+      "body": "Two-way temporary lights will be on Gooms Hill, Abbots Morton, from Wednesday 9 to Friday 11 December for Openreach works. Delays are possible.",
+      "date": "2026-12-09",
+      "village": "Abbots Morton",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "road": "Gooms Hill",
+      "expires": "2026-12-29",
+      "from": "lenches",
+      "added": "2026-12-08",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153987994"
+      }
+    },
+    {
+      "id": "1a253dbaf1087503-5",
+      "title": "Temporary lights on Evesham Road — Inkberrow",
+      "body": "Two-way temporary lights will be on Evesham Road, Inkberrow, from Wednesday 9 to Friday 11 December for Openreach works. Delays are possible.",
+      "date": "2026-12-09",
+      "village": "Inkberrow",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "road": "Evesham Road",
+      "expires": "2026-12-29",
+      "from": "lenches",
+      "added": "2026-12-08",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153942477"
+      }
+    },
+    {
+      "id": "1a253dbaf1087503-6",
+      "title": "Openreach works in St James Close — Harvington",
+      "body": "Openreach will be working in St James Close, Harvington, from Wednesday 9 to Friday 11 December, with some use of the carriageway. Delays are unlikely.",
+      "date": "2026-12-09",
+      "village": "Harvington",
+      "start": "2026-12-09",
+      "end": "2026-12-11",
+      "road": "St James Close",
+      "expires": "2026-12-29",
+      "from": "lenches",
+      "added": "2026-12-08",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153910797"
+      }
+    },
+    {
       "id": "rss-7116174588811bde-1",
       "title": "Report road and path problems online — Harvington",
       "body": "Harvington Parish Council is asking residents to use Worcestershire County Council's online Report It service for problems on roads and paths around the village. It sends reports straight to the right highways team and gives you a reference number to follow progress. You can use it for potholes, blocked drains, damaged signs, overgrown verges, broken street lights and requests such as crossings or traffic calming. Speeding worries should go to West Mercia Police or the local Safer Neighbourhood Team instead.",
