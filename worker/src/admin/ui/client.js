@@ -204,7 +204,7 @@ export const CLIENT_JS = String.raw`
       ['Reject', 'turns it down.']],
     lessons: [
       'Holly reads the approved lessons before every draft (the newest 20).',
-      'The number beside Holly lessons in the menu counts the suggestions waiting and the lessons with a Check note.',
+      'The number beside Holly lessons in the menu counts the suggestions waiting and the lessons with a Check note; lessons with a Check note are shown first under In use.',
       ['Proposed', 'Monday\'s suggestions from the week\'s corrections: Approve or Reject.'],
       ['Check: …', 'this lesson may clash with her fixed rules, her voice guide or another lesson.'],
       ['Add', 'your own lesson, approved straight away; Edit and Delete work on any lesson.'],
@@ -3536,9 +3536,9 @@ export const CLIENT_JS = String.raw`
     var c = h('div', { class: 'card' },
       h('div', { class: 'badges' }, h('span', { class: 'badge ' + (st === 'approved' ? 'ok' : st === 'proposed' ? 'info' : '') },
         st === 'approved' ? 'In use' : st === 'proposed' ? 'Suggested' : (str(r.status) || 'Not set'))),
-      h('div', { class: 'meta' }, [str(r.id), r.created_at ? 'added ' + when(r.created_at) : '', /^Check:/.test(str(r.notes)) ? '' : str(r.notes)].filter(Boolean).join(' · ')),
+      h('div', { class: 'meta' }, [str(r.id), r.created_at ? 'added ' + when(r.created_at) : '', /(^|\s)Check:/.test(str(r.notes)) ? '' : str(r.notes)].filter(Boolean).join(' · ')),
       // A clash found by the Monday check (scripts/lessons): edit or delete to settle it.
-      /^Check:/.test(str(r.notes)) ? h('div', { class: 'note warn' }, str(r.notes)) : null);
+      /(^|\s)Check:/.test(str(r.notes)) ? h('div', { class: 'note warn' }, str(r.notes)) : null);
     if (editing) {
       var box = h('textarea', { class: 'f', rows: 3, maxlength: 300, 'aria-label': 'Lesson text' }, str(r.lesson));
       add(c, [box, h('div', { class: 'actions' },
@@ -3571,6 +3571,7 @@ export const CLIENT_JS = String.raw`
     }
     if (t.error) return [errorNote(t, 'Holly lessons'), h('button', { class: 'btn', onclick: function () { S.lessons = null; render(); } }, 'Try again')];
     var by = function (st) { return t.rows.filter(function (r) { return lower(r.status) === st; }); };
+    var flagged = function (r) { return /(^|\s)Check:/.test(str(r.notes)); };
     var other = t.rows.filter(function (r) { return ['approved', 'proposed'].indexOf(lower(r.status)) < 0; });
     var text = h('textarea', { class: 'f', id: 'lesson-new', rows: 2, maxlength: 300, placeholder: 'e.g. Write to council clerks formally and thank them for their help.' });
     var addForm = h('form', { class: 'card', onsubmit: function (e) {
@@ -3584,7 +3585,8 @@ export const CLIENT_JS = String.raw`
     };
     return [addForm,
       section('Suggested', by('proposed'), 'No suggestions waiting. New ones come each Monday.'),
-      section('In use', by('approved'), 'No lessons in use yet.'),
+      // Flagged lessons (a "Check:" note, counted in the menu) first, so they're easy to find (8 Dec, Jon).
+      section('In use', by('approved').filter(flagged).concat(by('approved').filter(function (r) { return !flagged(r); })), 'No lessons in use yet.'),
       other.length ? section('Not in use', other, '') : null];
   }
 

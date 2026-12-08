@@ -20,6 +20,7 @@ const SHOTS = process.env.SHOTS || '';
 
 const lessons = () => ({ headers: [], rows: [
   { _row: 4, id: 'L20261102-1', created_at: '2026-11-02 07:13', lesson: 'Keep replies to clerks formal.', evidence: 'a1', status: 'proposed', decided_at: '', notes: '' },
+  { _row: 5, id: 'L20261101-1', created_at: '2026-11-01 09:00', lesson: 'Sign off warmly but briefly.', evidence: '', status: 'approved', decided_at: '2026-11-01 09:00', notes: 'added in the panel' },
   { _row: 2, id: 'L20261026-1', created_at: '2026-10-26 13:43', lesson: 'Avoid naming a past month when recalling what someone said.', evidence: '', status: 'approved', decided_at: '2026-10-26 13:50', notes: 'Check: overlaps another lesson in use.' },
   { _row: 3, id: 'L20261026-2', created_at: '2026-10-26 13:43', lesson: 'An old rule switched off.', evidence: '', status: 'rejected', decided_at: '', notes: '' },
 ] });
@@ -62,7 +63,7 @@ try {
     await main.getByText('Keep replies to clerks formal.').waitFor();
     const text = await main.innerText();
     assert.match(text, /^Rules Holly follows in every draft/m);
-    assert.match(text, /SUGGESTED \(1\)[\s\S]*IN USE \(1\)[\s\S]*NOT IN USE \(1\)/i);
+    assert.match(text, /SUGGESTED \(1\)[\s\S]*IN USE \(2\)[\s\S]*Avoid naming a past month[\s\S]*Sign off warmly[\s\S]*NOT IN USE \(1\)/i);
     await main.locator('.card', { hasText: 'Avoid naming a past month' }).locator('.note.warn', { hasText: 'Check: overlaps another lesson in use.' }).waitFor();
     // Menu count (24 Nov): one suggestion waiting + one lesson in use with a Check note.
     assert.equal((await page.locator('nav.side button', { hasText: 'Holly lessons' }).locator('.n').textContent()).trim(), '2');
