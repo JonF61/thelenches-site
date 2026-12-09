@@ -301,22 +301,6 @@
         "text": "Read more at Harvington PC",
         "url": "https://harvington-pc.gov.uk/news/neighbourhood-watch-our-news-16-11-2026"
       }
-    },
-    {
-      "id": "1a1e7b272466541d-1",
-      "title": "Openreach works — Alcester Road, Radford",
-      "body": "Openreach is carrying out works on Alcester Road, Radford, on Saturday 21 and Sunday 22 November. They won't take up any of the road, so delays are unlikely.",
-      "date": "2026-11-21",
-      "village": "Radford",
-      "start": "2026-11-21",
-      "end": "2026-11-22",
-      "road": "Alcester Road",
-      "expires": "2026-12-08",
-      "added": "2026-11-17",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153381814"
-      }
     }
   ]
 }
