@@ -41,6 +41,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
 
       - name: Record decision
+        id: decide
         run: node scripts/approve/index.js
         env:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
@@ -76,3 +77,43 @@ jobs:
           gh workflow run build.yml --ref main
           # Hand-written items are shared by both sites (17 Nov 2026), so rebuild Harvington too.
           gh workflow run build-harvington.yml --ref main
+
+      # Change requests (9 Dec 2026, Jon): Approve / Edit on a "change" reply. The decision step
+      # wrote the change (repo files, or the Pending row); save it, then send the reply.
+      - name: Commit the requested change and rebuild the sites
+        if: ${{ success() && steps.decide.outputs.commit == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A sites
+          if git diff --cached --quiet; then echo "No files changed."; exit 0; fi
+          git config user.name "Lenches Pipeline"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Change asked for by email (admin panel)"
+          for i in 1 2 3 4; do git pull --rebase && git push && break; [ $i = 4 ] && exit 1; sleep $((i*5)); done
+          gh workflow run build.yml --ref main
+          gh workflow run build-harvington.yml --ref main
+
+      - name: Redeploy the Worker (Local trades or Where to eat changed)
+        if: ${{ success() && steps.decide.outputs.worker == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-worker.yml --ref main
+
+      - name: Publish the changed submission
+        if: ${{ success() && steps.decide.outputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish.yml --ref main
+
+      - name: Send the reply now the change is made
+        if: ${{ success() && steps.decide.outputs.send == 'true' }}
+        run: node scripts/approve/index.js
+        env:
+          STAGE: send
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          ITEM_ID: ${{ github.event.client_payload.id }}
+          ACTION: ${{ github.event.client_payload.action }}
+          APPROVAL_SIGNING_KEY: ${{ secrets.APPROVAL_SIGNING_KEY }}
+          WORKER_URL: https://approvals.lenches.workers.dev

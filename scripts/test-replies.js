@@ -23,6 +23,7 @@ process.env.APPROVAL_SIGNING_KEY = 'test-key';
 
 let draftFor = null;    // current case's mocked answer draft
 let redraftFor = null;  // mocked Redraft answer
+let changeFor = null;   // mocked propose_change answer
 let extractInput = null; // current extract() tool input
 let requests = [];      // { system, input } of each text call to Claude
 const sdkPath = require.resolve('@anthropic-ai/sdk');
@@ -32,6 +33,10 @@ class FakeAnthropic {
       create: async (req) => {
         const system = Array.isArray(req.system) ? req.system.map((b) => b.text).join('') : String(req.system);
         let text;
+        // A change request (changereq.js, 9 Dec): Holly finds no change here unless a case sets one.
+        if (req.tools && req.tools[0].name === 'propose_change') {
+          return { content: [{ type: 'tool_use', name: 'propose_change', input: changeFor || { cannot: 'Not an entry we can change here.' } }], stop_reason: 'tool_use', usage: {} };
+        }
         if (req.tools) {
           return { content: [{ type: 'tool_use', name: 'record_items', input: extractInput }], stop_reason: 'tool_use', usage: {} };
         }
@@ -84,6 +89,7 @@ Object.assign(g, {
     const row = tables[tab][rowNumber - 2];
     for (const [k, v] of Object.entries(fields)) if (headersOf(tab).includes(k)) row[k] = String(v ?? '');
   },
+  ensureColumn: async (tab, name) => { if (HEADERS[tab].includes(name)) return false; HEADERS[tab].push(name); return true; },
   ensureTab: async (tab) => { if (tables[tab]) return false; tables[tab] = []; return true; },
   sendAsAddresses: async () => ['owner@thelenches.org.uk', 'website@thelenches.org.uk'],
   // Holly's "Unsubscribed: …" notes to Jon (14 Nov) are kept apart from the replies.
@@ -616,6 +622,64 @@ async function testHolidaySendsWaiting() {
   ok(find('mhw2-held').status === 'awaiting', 'holiday mode: held draft still waits');
 }
 
+// Change requests in one step (9 Dec 2026, Jon; changereq.js): a correction becomes one card,
+// the reply says it's done, nothing goes before the change is made, Reject changes nothing.
+async function testChangeRequest() {
+  reset();
+  settings = LIVE;
+  const ctx = { settings, holiday: false, replies: [], existing: [] };
+  requests = [];
+  const [row] = await plan(caseNamed('correction'), 'cr1', false, ctx);
+  ok(row.type === 'change' && row.status === 'awaiting' && JSON.parse(row.change).cannot && row.change_status === '', 'a correction is a change card; no change drafted = made by hand');
+  const asked = requests.find((r) => r.system.startsWith('You draft replies'));
+  ok(asked.system.includes(replies.CHANGE_RULES) && asked.input.site_change.by_hand === true, 'Holly drafts the "done" reply, told the change is made by hand');
+  ok(!/says something has been done/.test(row.notes), 'no "says something has been done" warning on a change reply');
+  // Holiday mode never makes a change card (the reply would go before the change).
+  const [hol] = await plan(caseNamed('correction'), 'cr2', true, { settings, holiday: true, replies: [], existing: [] });
+  ok(hol.type !== 'change', 'holiday mode: no change card');
+  // Other mail becomes a change card only when Holly finds a change.
+  const [other] = await plan(caseNamed('ambiguous email'), 'cr3', false, ctx);
+  ok(other.type === 'answer', 'other mail with no change found: an ordinary answer');
+
+  // Approve with a drafted change (a published submission's Pending cells here).
+  tables.Pending.push({ id: 'pz', title: 'Lost cat', summary: 'Grey cat missing.', status: 'approved' });
+  HEADERS.Pending.push('summary');
+  const change = { source: 'p:pz', label: 'Submission: Lost cat', page: 'https://thelenches.org.uk/notices/', summary: 'It now says the cat is found.',
+    changes: [{ field: 'body', old: 'Grey cat missing.', new: 'Grey cat found, thank you.' }] };
+  tables.Replies.push({ reply_id: 'cz-change', message_id: 'cz', thread_id: 't-cz', to: 'sam@example.org', type: 'change', status: 'awaiting',
+    subject: 'Re: Lost cat', body: "Hi Sam,\n\nThanks, we've updated it now.", created_at: hoursAgo(1), change: JSON.stringify(change), change_status: 'proposed' });
+  const cz = () => find('cz-change');
+  await replies.sendDueReplies(settings, true);
+  ok(cz().status === 'awaiting', 'a change reply is never sent by the run, even in holiday mode');
+  await assert.rejects(replies.decideReply('cz-change', 'send'), /not made yet/);
+  ok(await replies.applyEdit('cz-change', 'Edited text for Sam here.') === false, 'an emailed edit never sends before the change');
+  const out = {};
+  const before = sent.length;
+  ok(await replies.makeChange('cz-change', { output: (k, v) => { out[k] = v; } }) === 'wait', 'stage 1: change made, reply waits');
+  ok(tables.Pending.find((r) => r.id === 'pz').summary === 'Grey cat found, thank you.' && cz().change_status === 'applying' && out.publish === 'true' && out.send === 'true' && sent.length === before,
+    'stage 1 writes the cell, asks for Publish and sends nothing');
+  await replies.changeMade('cz-change');
+  await replies.decideReply('cz-change', 'send');
+  ok(cz().change_status === 'applied' && cz().status === 'sent' && sent.length === before + 1, 'stage 2: marked made, then the reply is sent');
+
+  // A change that no longer fits: nothing written, nothing sent, the card says so.
+  tables.Replies.push({ reply_id: 'cy-change', message_id: 'cy', thread_id: 't-cy', to: 'sam@example.org', type: 'change', status: 'awaiting',
+    subject: 'Re: Lost cat', body: 'Hi Sam,\n\nDone.', created_at: hoursAgo(1), change: JSON.stringify({ ...change, changes: [{ field: 'body', old: 'Something else.', new: 'New.' }] }), change_status: 'proposed' });
+  const code = process.exitCode;
+  ok(await replies.makeChange('cy-change') === 'stop' && find('cy-change').change_status === 'failed' && /Change not made/.test(find('cy-change').notes), 'a stale change fails and nothing is sent');
+  process.exitCode = code;
+  // Reject: nothing changed, nothing sent.
+  await replies.decideReply('cy-change', 'skip');
+  ok(find('cy-change').status === 'skipped' && sent.length === before + 1, 'Reject sends nothing');
+  // Nothing to change (made by hand): Approve sends at once.
+  ok(await replies.makeChange(row.reply_id) === 'send', 'no drafted change: Approve just sends');
+  // The action email shows the change and labels the button.
+  sent = [];
+  tables.Replies.push({ ...tables.Replies.find((r) => r.reply_id === 'cz-change'), reply_id: 'cx-change', message_id: 'cx', status: 'awaiting', change_status: 'proposed' });
+  await sendReplyCard('cx-change', settings);
+  ok(sent[0] && sent[0].html.includes('Approve: change and send') && sent[0].html.includes('Change to Submission: Lost cat'), 'reply card shows the change');
+}
+
 async function testOwed() {
   reset();
   settings = LIVE;
@@ -736,6 +800,7 @@ function testManyItems() {
   await testRedraft();
   await testHolidaySendsWaiting();
   await testOwed();
+  await testChangeRequest();
   await testRouting();
   await testSending();
   await testActionEmail(process.argv[2]);
