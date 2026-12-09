@@ -42,6 +42,7 @@ One single-panel pocket cartoon per Thursday issue, signed "Dave", in **both** s
   "caption": "“The approved caption, with curly quotes.”"
 }
 ```
+- Optional `"after": "<a notice's exact title>"` puts the cartoon just below that notice instead of just before Notices (Jon, 9 Dec: a topical gag sits under its notice); check the notice is in both sites' issue.
 - Caption: exactly as Jon approved, curly quotes and apostrophes (’). Alt: describes the picture, not the joke.
 
 ## 5. Check, commit, merge
