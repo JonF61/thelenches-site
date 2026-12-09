@@ -124,6 +124,19 @@
   ],
   "notices": [
     {
+      "id": "1a257a9cbe238b9e-1",
+      "title": "Christmas gift vouchers — The Lenches Amphitheatre",
+      "body": "Looking for a Christmas present? The Lenches Amphitheatre has gift vouchers available, ready for its 2027 season. Email info@lenchestheatre.co.uk to find out more or to buy one.",
+      "village": "Lenches",
+      "expires": "2026-12-25",
+      "from": "lenches",
+      "added": "2026-12-09",
+      "link": {
+        "text": "Email The Lenches Amphitheatre",
+        "url": "mailto:info@lenchestheatre.co.uk"
+      }
+    },
+    {
       "id": "1a253dbaf1087503-2",
       "title": "Badgers Hill closed — Sheriffs Lench",
       "body": "Badgers Hill at Sheriffs Lench will be closed between its junction and Handgate Lane from Tuesday 15 to Thursday 17 December for Openreach works, and delays are likely. A diversion will be signed. The diversion route is shown on one.network.",
