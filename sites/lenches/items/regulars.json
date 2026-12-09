@@ -375,6 +375,20 @@
       "about": "Coffee and a chat. All welcome.",
       "checked": "2026-11",
       "added": "2026-11-25"
+    },
+    {
+      "day": "Wednesday",
+      "time": "5.45-7.15pm",
+      "what": "Beginners' yoga",
+      "where": "Abbots Morton Village Hall",
+      "runBy": "Allyson Giel",
+      "website": {
+        "text": "fit4function.co.uk",
+        "url": "https://fit4function.co.uk/"
+      },
+      "booking": "Contact Allyson through her website",
+      "checked": "2026-12",
+      "added": "2026-12-09"
     }
   ]
 }
