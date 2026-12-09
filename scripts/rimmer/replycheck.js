@@ -44,8 +44,11 @@ problems on the fixed checklist. You change nothing, send nothing and write to n
 
 The input is JSON:
 - draft: Holly's reply in full, with its greeting and sign-off.
-- reply_type: clarify (asks for missing details), ack (a thank-you), answer, held, followup
-  or redraft.
+- reply_type: clarify (asks for missing details), ack (a thank-you), answer, held, followup,
+  redraft or change (the answer to a request to change the website).
+- change_on_approval, when given: the change to the website the team makes the moment they
+  approve this reply, before it is sent (by_hand: they make the change asked for themselves
+  first). So a reply saying that change is done is right; judge only claims beyond it.
 - their_email: from (the display name), subject, and text: the sender's whole email with
   its sign-off and signature. Quoted earlier messages may follow below it.
 - thread: earlier messages on the same thread, oldest first, each from "them" or "us".

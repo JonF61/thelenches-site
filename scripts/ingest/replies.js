@@ -13,6 +13,10 @@
 //                      real reply waits for Jon (type "held") in every mode
 //   submission         acknowledgement + policy notes (templates.md) + a Claude-drafted
 //                      clarification if required details are missing (types ack / clarify)
+//   change request     (9 Dec 2026, Jon) a correction, or other mail asking to change an entry:
+//                      no "we'll look into it" reply. Holly drafts the change and a "done"
+//                      reply on one card (type "change", changereq.js); Approve applies the
+//                      change, then sends; Reject does neither. Never in holiday mode.
 //   anything else      question, correction, subscribe, unsubscribe, other: Holly drafts an
 //                      answer from the site's own data only (sitefacts.js), always with the
 //                      page link (type "answer"). Normal mode: waits for Jon's Approve /
@@ -114,6 +118,7 @@ const { applyListRequest } = require('./subscriptions');
 const welcome = require('./welcome');
 const replycheck = require('../rimmer/replycheck');
 const sitechanges = require('./sitechanges');
+const changereq = require('./changereq');
 const nlissues = require('./nlissues');
 const whatson = require('../../lib/whatson');
 
@@ -892,7 +897,7 @@ function signedNameIn(name, text) {
 // Rimmer's reading of one draft. Returns null when there is nothing to act on (no problems,
 // check off, no key, or it failed), else { problems, textFindings (for Holly's redraft: all
 // but the greeting's name), name (a corrected greeting name, or ''), nothingToAsk }.
-async function rimmerReads({ type, body, msg, rows = [], existing = [] }) {
+async function rimmerReads({ type, body, msg, rows = [], existing = [], extra = {} }) {
   if (!process.env.ANTHROPIC_API_KEY || !replycheck.enabled() || !msg) return null;
   let out = null;
   try {
@@ -902,7 +907,7 @@ async function rimmerReads({ type, body, msg, rows = [], existing = [] }) {
       email: { from: msg.from, subject: msg.subject, text: msg.text },
       thread: await rimmerThread(msg),
       items: rimmerItems(rows, existing),
-      site: siteContext(msg, existing),
+      site: { ...siteContext(msg, existing), ...extra },
     }, { client: claude() });
   } catch { /* never blocks a draft */ }
   if (!out) {
@@ -1497,6 +1502,12 @@ async function planEnquiry(job) {
     });
   }
 
+  // A request to change an entry on the website: one card with the change and a "done" reply.
+  if (!ctx.holiday && !limit.over && CHANGE_CLASSES.includes(base.class)) {
+    const row = await planChange(job, write, status);
+    if (row) return row;
+  }
+
   const d = await reviewedAnswer({ emailClass: base.class, result, msg, said, hold: '', contact, ours: await ourEmailOn(ctx.replies, msg) },
     { type: 'answer', name, rows: job.rows, existing: ctx.existing });
   // Holiday mode never sends a draft that failed a check: holding reply + draft for Jon.
@@ -1507,6 +1518,40 @@ async function planEnquiry(job) {
     reply_id: `${msg.id}-answer`, type: 'answer', policy_codes: codes(`answer:${base.class}`),
     body: wrap(d.text, d.name || name), status,
     extra: [listNote, d.drafted ? '' : 'Draft is holding wording: edit before approving', d.personal ? PERSONAL_NOTE : '', d.rimmer, ...d.warnings],
+  });
+}
+
+// Change requests (9 Dec 2026, Jon; changereq.js). A correction always becomes a change card,
+// even when Holly can't draft the change (Jon makes it by hand, then Approve sends the reply);
+// "other" mail only when she finds a change to make. Returns the row, or null for an ordinary
+// answer. Never in holiday mode (the reply must wait for the change) or over the sender limit.
+const CHANGE_CLASSES = ['correction', 'other'];
+async function planChange(job, write, status) {
+  const { msg, result, ctx, base, said, contact, name } = job;
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  let change;
+  try {
+    const all = require('../rimmer/fix').sources({ pending: ctx.existing || [] });
+    ({ change } = await changereq.proposeChange({ subject: msg.subject, said, all, pending: ctx.existing || [], client: claude() }));
+  } catch (err) {
+    change = { cannot: `Holly could not look (${(err && err.message) || err})` };
+  }
+  const found = changereq.hasChange(change);
+  if (!found && base.class !== 'correction') return null;
+  if (!ctx.changeColumns) {
+    for (const c of changereq.COLUMNS) await g.ensureColumn('Replies', c);
+    ctx.changeColumns = true;
+  }
+  const d = await reviewedAnswer({ emailClass: base.class, result, msg, said, hold: '', contact, change },
+    { type: 'change', name, rows: job.rows, existing: ctx.existing });
+  console.log(`Change request: ${found ? `${change.changes.length} field(s) of a ${change.source.split(':')[0]} entry` : 'no change drafted'}.`);
+  return write({
+    reply_id: `${msg.id}-change`, type: 'change', policy_codes: `change:${found ? 'drafted' : 'by_hand'}`,
+    body: wrap(d.text, d.name || name), status: status === 'queued' ? 'awaiting' : status,
+    change: JSON.stringify(change), change_status: found ? 'proposed' : '',
+    extra: [found ? `Change request: Approve makes the change to ${change.label}, then sends this reply`
+      : `Change request: Holly drafted no change (${change.cannot}). Make it by hand, then Approve sends this reply`,
+    d.drafted ? '' : 'Draft is holding wording: edit before approving', d.personal ? PERSONAL_NOTE : '', d.rimmer, ...d.warnings],
   });
 }
 
@@ -1582,7 +1627,24 @@ Rules:
 Output only JSON, nothing else:
 {"draft": "the reply body", "answered_from_site": true or false}`;
 
+// Change requests (9 Dec 2026, Jon): the reply goes out only after the change is made.
+const CHANGE_RULES = `site_change, when the input has it: this email asks us to change the website, and
+the team makes the change the moment they approve this reply, before it is sent. So this reply
+confirms it is done; it replaces every rule above about never saying something is changed, for
+this change only. Thank them, say plainly that we've updated it now and what it says (from
+site_change.summary, or site_change.changes: field, old and new), and give site_change.page on a
+line of its own. When site_change has by_hand instead, the team makes the change themselves
+before approving: say we've made the change they asked for, in their own terms, and give the
+page from site_facts if there is one. Never say we'll look into it, check or consider it. Never
+mention anything else as changed.`;
+
 const ANSWER_FALLBACK = 'Thanks for getting in touch. The team will read your message and reply as soon as we can.';
+const CHANGE_FALLBACK = "Thanks for getting in touch. We've made the change you asked for on the website.";
+// What Holly is told about the change (the column's object, without the entry key).
+function changeForHolly(change, result = {}) {
+  if (!changereq.hasChange(change)) return { by_hand: true, request: String(result.request || '') };
+  return { entry: change.label, page: change.page, summary: change.summary, changes: change.changes.map((c) => ({ field: c.field, old: c.old, new: c.new })) };
+}
 
 // Phrases a draft must not contain (warned to Jon; in holiday mode such a draft isn't sent).
 const RISKY = [
@@ -1684,8 +1746,8 @@ function sanitiseAnswer(text, urls, { emails = [], max = MAX_ANSWER_CHARS } = {}
 
 // Returns { text, drafted, warnings }. drafted false: holding wording (Claude unavailable or
 // the draft failed the checks). warnings: risky phrases or a missing page link.
-async function draftAnswer({ emailClass, result, msg, said, hold, contact = null, review = null, site = null, ours = '' }) {
-  const fallback = (why) => ({ text: ANSWER_FALLBACK, drafted: false, warnings: why ? [why] : [] });
+async function draftAnswer({ emailClass, result, msg, said, hold, contact = null, review = null, site = null, ours = '', change = null }) {
+  const fallback = (why) => ({ text: change ? CHANGE_FALLBACK : ANSWER_FALLBACK, drafted: false, warnings: why ? [why] : [] });
   if (!process.env.ANTHROPIC_API_KEY) return fallback('No API key: no draft');
   let facts;
   try {
@@ -1697,7 +1759,7 @@ async function draftAnswer({ emailClass, result, msg, said, hold, contact = null
     const res = await claude().messages.create({
       model: MODEL(),
       max_tokens: 900,
-      system: cachedSystem(withVoice(reviewSystem(siteSystem(ANSWER_SYSTEM, site), review), contact)),
+      system: cachedSystem(withVoice(reviewSystem(siteSystem(change ? `${ANSWER_SYSTEM}\n\n${CHANGE_RULES}` : ANSWER_SYSTEM, site), review), contact)),
       messages: [{
         role: 'user',
         content: JSON.stringify({
@@ -1709,6 +1771,7 @@ async function draftAnswer({ emailClass, result, msg, said, hold, contact = null
           hold_reason: hold || 'none',
           known_contact: promptContact(contact),
           ...(ours ? { our_email: ours } : {}),
+          ...(change ? { site_change: changeForHolly(change, result) } : {}),
           site_facts: facts.facts,
           ...(site || {}),
           ...reviewInput(review),
@@ -1717,9 +1780,11 @@ async function draftAnswer({ emailClass, result, msg, said, hold, contact = null
     });
     const raw = textOf(res);
     const out = parseJsonLoose(raw);
-    const text = sanitiseAnswer(out.draft, facts.urls);
+    const urls = change && change.page ? new Set([...facts.urls, change.page]) : facts.urls;
+    const text = sanitiseAnswer(out.draft, urls);
     if (!text) return fallback('Claude draft failed the checks (length, links or email address)');
-    const warnings = RISKY.filter(([re]) => re.test(text)).map(([, why]) => `Check: draft ${why}`);
+    // A change reply says the change is done: that is its point, so only the other checks apply.
+    const warnings = RISKY.filter(([re], n) => !(change && n === 0) && re.test(text)).map(([, why]) => `Check: draft ${why}`);
     if (out.answered_from_site === true && !/https?:\/\//.test(text)) warnings.push('Check: factual answer without a page link');
     return { text, drafted: true, warnings, personal: Boolean(contact) };
   } catch (err) {
@@ -1735,7 +1800,8 @@ async function reviewedAnswer(given, { type, name = '', rows = [], existing = []
   const args = { ...given, site: siteContext(given.msg, existing) };
   const d = await draftAnswer(args);
   if (!d.drafted) return { ...d, name, rimmer: '' };
-  const rv = await rimmerReads({ type, body: wrap(d.text, name), msg: args.msg, rows, existing });
+  const extra = given.change ? { change_on_approval: changeForHolly(given.change, given.result) } : {};
+  const rv = await rimmerReads({ type, body: wrap(d.text, name), msg: args.msg, rows, existing, extra });
   if (!rv) return { ...d, name, rimmer: '' };
   let use = d;
   let outcome = greetingOutcome(rv);
@@ -2326,7 +2392,8 @@ async function sendDueReplies(settings, holiday) {
   if (repliesMode(settings) !== 'live') return 0;
   const rows = await g.readTable('Replies');
   const cutoff = londonDateTime(Date.now() - AWAIT_HOURS * 3600000);
-  const due = rows.filter((r) => r.reply_id && r.type !== 'followup' && (r.status === 'queued'
+  // A change request (type change) is never sent here: only after Jon's Approve has made the change.
+  const due = rows.filter((r) => r.reply_id && r.type !== 'followup' && r.type !== 'change' && (r.status === 'queued'
     || (r.status === 'awaiting' && !heldBySenderLimit(r)
       && ((holiday && HOLIDAY_SEND_TYPES.includes(r.type || 'ack'))
         || (TIMEOUT_SEND && FALLBACK_TYPES.includes(r.type || 'ack') && String(r.created_at) <= cutoff)))));
@@ -2377,6 +2444,50 @@ async function sendDueReplies(settings, holiday) {
 // Approve (send) / Reject (skip) button (via Worker -> approval.yml -> scripts/approve).
 // Single use: only rows still "awaiting" change. Send uses the body cell as it is now.
 // reason: optional, typed on the Worker's Reject page; goes to the Reply feedback tab.
+// Change requests (9 Dec 2026, Jon). Approve and Edit on a type "change" row run in two
+// stages in approval.yml: makeChange (writes the change, the workflow commits it and starts the
+// site builds), then changeMade + the ordinary send. A change not yet made blocks every send.
+function changeWaiting(row) {
+  return row.type === 'change' && changereq.hasChange(changereq.parse(row.change)) && row.change_status !== 'applied';
+}
+// Stage 1. Returns 'send' (nothing to change: send now), 'wait' (changed: the workflow's next
+// step sends) or 'stop' (not sent: the change failed, or the row isn't waiting).
+async function makeChange(replyId, { output = () => {} } = {}) {
+  const rows = await g.readTable('Replies');
+  const row = rows.find((r) => r.reply_id === replyId);
+  if (!row || row.status !== 'awaiting' || !changeWaiting(row)) return 'send';
+  const o = changereq.parse(row.change);
+  let r;
+  try {
+    r = await changereq.applyChange(o, { g });
+  } catch (err) {
+    r = { ok: false, reason: `something went wrong (${(err && err.message) || err})` };
+  }
+  if (!r.ok) {
+    await g.updateRow('Replies', row._row, { change_status: 'failed', notes: [row.notes, `Change not made: ${r.reason}. Nothing was sent`].filter(Boolean).join(' | ') });
+    console.log(`Reply ${replyId}: change not made (${r.reason}); nothing sent.`);
+    process.exitCode = 1;
+    return 'stop';
+  }
+  await g.updateRow('Replies', row._row, { change_status: 'applying' });
+  if (r.commit) output('commit', 'true');
+  if (r.publish) output('publish', 'true');
+  if (r.worker) output('worker', 'true');
+  output('send', 'true');
+  console.log(`Reply ${replyId}: change made (${o.changes.length} field(s)); the reply is sent once it is saved.`);
+  return 'wait';
+}
+// Stage 2, once the workflow has saved the change.
+async function changeMade(replyId) {
+  const rows = await g.readTable('Replies');
+  const row = rows.find((r) => r.reply_id === replyId);
+  if (row && row.status === 'awaiting' && row.change_status === 'applying') {
+    await g.updateRow('Replies', row._row, { change_status: 'applied' });
+    row.change_status = 'applied';
+  }
+  return row;
+}
+
 async function decideReply(replyId, action, reason = '') {
   const { settings } = await g.readSettings();
   const rows = await g.readTable('Replies');
@@ -2400,6 +2511,7 @@ async function decideReply(replyId, action, reason = '') {
     console.log(`Reply ${replyId} is your own thread: nothing to send (reply in Gmail, then Done).`);
     return;
   }
+  if (changeWaiting(row)) throw new Error(`Reply ${replyId}: its change is not made yet, so nothing was sent`);
   if (repliesMode(settings) !== 'live') throw new Error(`replies_mode is "${repliesMode(settings)}", not live; nothing sent`);
   await assertSendAs();
   if (!(await deliver(row, settings, { decidedAt }))) throw new Error(`Reply ${replyId} failed to send`);
@@ -2418,6 +2530,10 @@ async function applyEdit(replyId, text, reason = '') {
   }
   if (row.status !== 'awaiting') {
     console.log(`Edit for ${replyId}: reply is already "${row.status}"; ignored.`);
+    return false;
+  }
+  if (changeWaiting(row)) {
+    console.warn(`Edit for ${replyId}: a change request whose change is not made yet; not sent (use Edit in the panel).`);
     return false;
   }
   if (repliesMode(settings) !== 'live') {
@@ -2522,7 +2638,8 @@ async function redraftReply(replyId, instruction) {
   const optout = row.type === 'outreach' && !isLinkAsk ? optoutFor(rows, row.to) : '';
   const previous = innerBody(row.body);
   const facts = siteFacts();
-  const urls = new Set([...facts.urls, ...(previous.match(/https?:\/\/[^\s<>"]+/g) || [])]);
+  const change = row.type === 'change' ? (changereq.parse(row.change) || {}) : null;
+  const urls = new Set([...facts.urls, ...(previous.match(/https?:\/\/[^\s<>"]+/g) || []), ...(change && change.page ? [change.page] : [])]);
   const emails = want.match(/[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/gi) || [];
   const contact = contactFor(row.to);
   // What the team holds for this email and its sender (for Holly and for Rimmer).
@@ -2531,14 +2648,15 @@ async function redraftReply(replyId, instruction) {
     try { pendingRows = await g.readTable('Pending'); } catch { /* without items */ }
   }
   const site = original && row.type !== 'outreach' ? siteContext(original, pendingRows) : {};
+  const redraftSystem = change ? `${REDRAFT_SYSTEM}\n\n${CHANGE_RULES}` : REDRAFT_SYSTEM;
   // review: Rimmer's findings on the first redraft (the instruction still wins).
   const ask = async (review = null) => {
     const res = await claude().messages.create({
       model: MODEL(),
       max_tokens: 1500,
       system: cachedSystem(withVoice(review
-        ? `${siteSystem(REDRAFT_SYSTEM, site)}\n\nreviewer_findings, when the input has it: an independent second reader found these problems in first_redraft, your rewrite. Write it again with each one put right, still following the instruction, which wins. Every rule above still applies in full.`
-        : siteSystem(REDRAFT_SYSTEM, site), contact)),
+        ? `${siteSystem(redraftSystem, site)}\n\nreviewer_findings, when the input has it: an independent second reader found these problems in first_redraft, your rewrite. Write it again with each one put right, still following the instruction, which wins. Every rule above still applies in full.`
+        : siteSystem(redraftSystem, site), contact)),
       messages: [{
         role: 'user',
         content: JSON.stringify({
@@ -2550,6 +2668,7 @@ async function redraftReply(replyId, instruction) {
           reply_type: row.type || '',
           hold_reason: row.hold_reason || 'none',
           known_contact: promptContact(contact),
+          ...(change ? { site_change: changeForHolly(change) } : {}),
           site_facts: facts.facts,
           ...site,
           ...(review ? { first_redraft: review.previous, reviewer_findings: review.findings } : {}),
@@ -2583,7 +2702,8 @@ async function redraftReply(replyId, instruction) {
   let rimmer = '';
   if (original && row.type !== 'outreach') {
     const held = pendingRows.filter((r) => r.message_id === row.message_id);
-    const rv = await rimmerReads({ type: 'redraft', body: [hello, text, fill('signature')].join('\n\n'), msg: original, rows: held, existing: pendingRows });
+    const rv = await rimmerReads({ type: 'redraft', body: [hello, text, fill('signature')].join('\n\n'), msg: original, rows: held, existing: pendingRows,
+      extra: change ? { change_on_approval: changeForHolly(change) } : {} });
     if (rv) {
       if (rv.name) hello = greeting(rv.name);
       let outcome = greetingOutcome(rv);
@@ -2596,7 +2716,7 @@ async function redraftReply(replyId, instruction) {
       rimmer = replycheck.noteFor(rv.problems, outcome);
     }
   }
-  const warnings = RISKY.filter(([re]) => re.test(text)).map(([, why]) => `Check: draft ${why}`);
+  const warnings = RISKY.filter(([re], n) => !(change && n === 0) && re.test(text)).map(([, why]) => `Check: draft ${why}`);
   const fresh = {
     reply_id: redraftId(replyId, rows),
     message_id: row.message_id,
@@ -2612,6 +2732,8 @@ async function redraftReply(replyId, instruction) {
     status: mode === 'shadow' ? 'shadow' : 'awaiting',
     created_at: now,
     notes: [`Redraft of ${replyId}, as you asked: "${want}"`, theyWroteNote(said), contact ? PERSONAL_NOTE : '', rimmer, ...warnings].filter(Boolean).join(' | '),
+    // A change request keeps its change (and whether it is made) with the new draft.
+    ...(row.type === 'change' ? { change: row.change, change_status: row.change_status } : {}),
   };
   await g.appendRows('Replies', [fresh]);
   await g.updateRow('Replies', row._row, {
@@ -2710,6 +2832,12 @@ module.exports = {
   autoResponder,
   sendDueReplies,
   decideReply,
+  makeChange,
+  changeMade,
+  changeWaiting,
+  changeForHolly,
+  CHANGE_RULES,
+  planEnquiry,
   applyEdit,
   planSorry,
   stripQuoted,

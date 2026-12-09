@@ -353,6 +353,11 @@ function payloadText() {
   };
 }
 
+// A step output for approval.yml (commit / publish / worker / send).
+function output(k, v) {
+  if (process.env.GITHUB_OUTPUT) require('fs').appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
+}
+
 async function main() {
   const id = String(process.env.ITEM_ID || '').trim();
   const action = String(process.env.ACTION || '').trim();
@@ -373,6 +378,12 @@ async function main() {
   }
   const reason = String(typed.reason).replace(/[\u0000-\u001f]+/g, ' ').trim()
     .slice(0, action === 'redraft' ? 500 : action === 'contactmail' ? 600 : 300);
+  // A change request (9 Dec 2026, Jon): Approve / Edit first make the change; the workflow saves
+  // it and runs this again with STAGE=send, which sends the reply. Reject (skip) changes nothing.
+  if (['send', 'edit'].includes(action)) {
+    if (process.env.STAGE === 'send') await replies.changeMade(id);
+    else if ((await replies.makeChange(id, { output })) !== 'send') return undefined;
+  }
   if (['send', 'skip'].includes(action)) return replies.decideReply(id, action, reason);
   if (action === 'redraft') {
     const fresh = await replies.redraftReply(id, reason);

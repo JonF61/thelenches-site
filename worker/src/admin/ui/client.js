@@ -187,6 +187,7 @@ export const CLIENT_JS = String.raw`
       ['Approve', 'sends Holly\'s draft as it is; Edit lets you change it, then send.'],
       ['Redraft', 'Holly writes it again; What to say tells her the gist ("Write the reply afresh, saying: …").'],
       ['Reject', 'drops the draft; Replied in Gmail closes it when you answered yourself (not counted or learned from).'],
+      ['Change request', 'they asked us to change something on the website. The card shows Holly\'s change (old → new) above a reply saying it\'s done. Approve makes the change, rebuilds the site and then sends the reply; Edit does the same with your wording; Reject changes nothing and sends nothing. "Make it by hand": Holly couldn\'t draft a safe change, so make it (or ask Kryten) before you Approve.'],
       ['They replied', 'the sender has written again since.'],
       ['Own thread', 'you wrote by hand earlier in this conversation, so Holly drafts nothing: Reply in Gmail, then Done.'],
       ['Rimmer: …', 'in a draft\'s notes: Rimmer read Holly\'s draft against the email, the thread and the entry before you saw it, and found a problem (a detail already given, the wrong name, "on its way" when it\'s already listed, something already done, a fact that differs, the question not answered). "Holly redrafted" means what you see is her second go; "left for you to check" means it is unchanged. No note: he found nothing.'],
@@ -1284,7 +1285,7 @@ export const CLIENT_JS = String.raw`
   }
 
   function replyHead(r) {
-    var b = [h('span', { class: 'badge' }, str(r.type) || 'reply')];
+    var b = [h('span', { class: 'badge' }, str(r.type) === 'change' ? 'change request' : (str(r.type) || 'reply'))];
     if (str(r.hold_reason)) b.push(h('span', { class: 'badge warn' }, str(r.hold_reason)));
     if (str(r.class)) b.push(h('span', { class: 'badge' }, str(r.class)));
     return [h('h2', null, str(r.subject) || '(no subject)'),
@@ -1340,13 +1341,18 @@ export const CLIENT_JS = String.raw`
           sheetLink('Replies', r._row))]);
       return c;
     }
-    add(c, [h('h3', { class: 'their-h' }, 'Holly\'s reply'), h('div', { class: 'text' }, str(r.body))]);
+    var ch = str(r.type) === 'change' ? changeOf(r) : null;
+    if (ch) add(c, changeBox(r, ch));
+    add(c, [h('h3', { class: 'their-h' }, ch ? 'Holly\'s reply, sent once the change is made' : 'Holly\'s reply'), h('div', { class: 'text' }, str(r.body))]);
     if (str(r.notes)) add(c, h('div', { class: 'meta' }, 'Notes: ' + str(r.notes)));
     add(c, whatToSay(r));
+    var made = ch && ch.changes && str(r.change_status) !== 'applied';
     add(c, h('div', { class: 'actions' },
       h('button', { class: 'btn primary', onclick: function () {
-        if (window.confirm('Send this reply to ' + str(r.to) + ' as it stands?')) act('reply', r.reply_id, 'approve', null, 'Sent');
-      } }, 'Approve'),
+        var q = made ? 'Make this change to the website, then send the reply to ' + str(r.to) + '?'
+          : ch ? 'Have you made the change? Send this reply to ' + str(r.to) + ' as it stands?' : 'Send this reply to ' + str(r.to) + ' as it stands?';
+        if (window.confirm(q)) act('reply', r.reply_id, 'approve', null, made ? 'Making the change, then sending' : 'Sent');
+      } }, made ? 'Approve: change and send' : 'Approve'),
       h('button', { class: 'btn', onclick: function () { overlay('Edit reply', replyEditForm(r)); } }, 'Edit'),
       h('button', { class: 'btn', onclick: function () { overlay('Redraft reply', redraftForm(r)); } }, 'Redraft'),
       h('button', { class: 'btn danger', onclick: function () { overlay('Reject reply', rejectForm(r)); } }, 'Reject'),
@@ -1363,6 +1369,42 @@ export const CLIENT_JS = String.raw`
     return c;
   }
 
+  // Change requests (9 Dec 2026, Jon): the Replies row's change column (scripts/ingest/changereq.js).
+  function changeOf(r) {
+    try { var o = JSON.parse(str(r.change)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  var CHANGE_FIELDS = { forWho: 'Who it\'s for', runBy: 'Run by', endDate: 'Last day', expires: 'Hidden from', link: 'Link', link2: 'Second link',
+    body: 'Text', what: 'What', where: 'Where', time: 'Time', note: 'Note', frequency: 'How often', about: 'About', cost: 'Cost', booking: 'Booking',
+    bring: 'Bring', phone: 'Phone', email: 'Email', date: 'Date', title: 'Title', food: 'Food', type: 'Type', covers: 'Covers', base: 'Based in', contact: 'Contact', other: 'Other' };
+  function changeValue(field, v) {
+    v = str(v);
+    if (!v) return '(empty)';
+    if (field === 'link' || field === 'link2') {
+      try { var l = JSON.parse(v); return str(l.text) + ' (' + str(l.url) + ')'; } catch (e) { return v; }
+    }
+    return v;
+  }
+  function changeBox(r, ch) {
+    var st = str(r.change_status);
+    var box = h('div', { class: 'change-box' });
+    if (!(ch.changes && ch.changes.length)) {
+      add(box, [h('h3', { class: 'their-h' }, 'Change request: make it by hand'),
+        h('div', { class: 'note' }, 'Holly couldn\'t draft this change' + (str(ch.cannot) ? ': ' + str(ch.cannot) : '.') + ' Make it yourself (or ask Kryten), then Approve sends the reply.')]);
+      return box;
+    }
+    add(box, [h('h3', { class: 'their-h' }, 'The change'),
+      h('div', { class: 'meta' }, str(ch.label), ch.page ? [' · ', h('a', { href: str(ch.page), target: '_blank', rel: 'noopener' }, 'page')] : null)]);
+    var rows = ch.changes.map(function (x) {
+      if (x.field === 'remove') return h('tr', null, h('td', { colspan: 3 }, h('b', null, 'Remove the whole entry')));
+      return h('tr', null, h('th', null, CHANGE_FIELDS[x.field] || str(x.field)), h('td', { class: 'old' }, changeValue(x.field, x.old)), h('td', { class: 'new' }, changeValue(x.field, x.new)));
+    });
+    add(box, h('table', { class: 'change-table' }, h('tr', null, h('th', null, 'Field'), h('th', null, 'Now'), h('th', null, 'Becomes')), rows));
+    if (st === 'applying') add(box, h('div', { class: 'note' }, 'Being made now: the reply goes once it is saved. If this stays for more than a few minutes, Approve again.'));
+    if (st === 'applied') add(box, h('div', { class: 'note' }, 'Made. Approve sends the reply.'));
+    if (st === 'failed') add(box, h('div', { class: 'note bad' }, 'The change could not be made (see the notes) and nothing was sent. Make it by hand or ask Kryten, or Reject.'));
+    return box;
+  }
+
   function replyEditForm(r) {
     var text = h('textarea', { class: 'f', id: 'rb', rows: 16, maxlength: 3000 }, str(r.body));
     var why = h('input', { class: 'f', id: 'rw', maxlength: 300 });
@@ -1371,7 +1413,7 @@ export const CLIENT_JS = String.raw`
       if (text.value.trim().length < 10) { toast('The reply is empty', true); return; }
       act('reply', r.reply_id, 'edit', { body: text.value, reason: why.value }, 'Sent (edited)');
     } },
-    h('p', { class: 'meta' }, 'To ' + str(r.to) + '. It is sent exactly as it stands.'),
+    h('p', { class: 'meta' }, 'To ' + str(r.to) + '. It is sent exactly as it stands' + (str(r.type) === 'change' && (changeOf(r).changes || []).length && str(r.change_status) !== 'applied' ? ', once the change above is made.' : '.')),
     h('label', { class: 'f', for: 'rb' }, 'Reply'), text,
     h('label', { class: 'f', for: 'rw' }, 'Why did you change it? (optional, kept in the Reply feedback tab, never sent)'), why,
     h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Send edited reply')));

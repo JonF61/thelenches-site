@@ -26,6 +26,7 @@
 const g = require('./google');
 const { signedLink, editFormLink, redraftLink, linksEnabled, LINK_DAYS } = require('./links');
 const replies = require('./replies');
+const changereq = require('./changereq');
 const { offersChoice, isOfficial } = require('../../lib/wording');
 const wv = require('./wordingview');
 const { editLink } = require('./edits');
@@ -196,16 +197,20 @@ function replyHtml(r, ctx) {
   const noteHtml = r.notes
     ? `<div style="color:${noteFirst ? '#2b2b2b' : C.grey};font-size:${noteFirst ? 14 : 12}px;margin-bottom:8px;">${esc(r.notes)}</div>`
     : '';
+  // A change request (9 Dec 2026): the change Approve makes before the reply goes.
+  const change = r.type === 'change' ? changereq.describe(changereq.parse(r.change)) : '';
+  const changeHtml = change ? `<div style="white-space:pre-wrap;border:1px solid ${C.grey};border-radius:6px;padding:8px 12px;font-size:14px;margin-bottom:8px;">${esc(change)}</div>` : '';
   return card(`
       <div style="font-size:16px;font-weight:bold;color:${C.green};margin-bottom:4px;">To ${esc(r.to)}</div>
       <div style="color:${C.grey};font-size:14px;margin-bottom:8px;">${esc(r.subject)}${classLine(r) ? ` · ${esc(classLine(r))}` : ''}</div>
       ${noteFirst ? noteHtml : ''}
+      ${changeHtml}
       ${isOwn(r) ? '' : `<div style="white-space:pre-wrap;background:${C.cream};border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:8px;">${esc(r.body)}</div>`}
       ${noteFirst ? '' : noteHtml}
       <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">${esc(replyLine(r, ctx.liveButtons))}</div>
       ${showButtons && isOwn(r) ? `<div>${ctx.gmailFor(r) ? button(ctx.gmailFor(r), 'Reply in Gmail', C.green) : ''}${button(signedLink(link, 'skip'), 'Done', C.slate)}</div>` : ''}
-      ${showButtons && !isOwn(r) ? `<div>${button(signedLink(link, 'send'), 'Approve', C.green)}${button(editFormLink(r) || editLink(r, alertTo()), 'Edit', C.orange)}${button(redraftLink(r), 'Redraft', C.slate)}${button(signedLink(link, 'skip'), 'Reject', C.red)}</div>` : ''}
-      <div style="margin-top:6px;">${showButtons && editFormLink(r) ? textLink(editLink(r, alertTo()), 'Edit by email') : ''}${textLink(ctx.replyUrl(r), 'Open in Sheet')}${ctx.gmailFor(r) ? textLink(ctx.gmailFor(r), !replies.FALLBACK_TYPES.includes(r.type || 'ack') ? 'Their email' : 'Original email') : ''}</div>`,
+      ${showButtons && !isOwn(r) ? `<div>${button(signedLink(link, 'send'), change ? 'Approve: change and send' : 'Approve', C.green)}${button(editFormLink(r) || editLink(r, alertTo()), 'Edit', C.orange)}${button(redraftLink(r), 'Redraft', C.slate)}${button(signedLink(link, 'skip'), 'Reject', C.red)}</div>` : ''}
+      <div style="margin-top:6px;">${showButtons && editFormLink(r) && !change ? textLink(editLink(r, alertTo()), 'Edit by email') : ''}${textLink(ctx.replyUrl(r), 'Open in Sheet')}${ctx.gmailFor(r) ? textLink(ctx.gmailFor(r), !replies.FALLBACK_TYPES.includes(r.type || 'ack') ? 'Their email' : 'Original email') : ''}</div>`,
   border);
 }
 
@@ -352,6 +357,7 @@ function buildText(ctx) {
       const noteFirst = !replies.FALLBACK_TYPES.includes(r.type || 'ack');
       out.push(`To ${r.to}: ${r.subject}${classLine(r) ? ` [${classLine(r)}]` : ''}`);
       if (noteFirst && r.notes) out.push(r.notes);
+      if (r.type === 'change') out.push(changereq.describe(changereq.parse(r.change)));
       if (!isOwn(r)) out.push('---', r.body, '---');
       if (!noteFirst && r.notes) out.push(r.notes);
       out.push(replyLine(r, ctx.liveButtons));

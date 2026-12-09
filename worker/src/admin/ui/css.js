@@ -98,6 +98,11 @@ span.sum-h{color:inherit;cursor:default}
 .draft-bar .actions{margin:0}
 .draft-frame{display:block;flex:none;width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff}
 .sum-hol{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.change-box{border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px;margin:10px 0}
+.change-table{border-collapse:collapse;width:100%;font-size:.9rem}
+.change-table th,.change-table td{text-align:left;vertical-align:top;padding:4px 6px;border-top:1px solid var(--line)}
+.change-table td.old{color:var(--muted);text-decoration:line-through}
+.change-table td.new{font-weight:600}
 .their-h{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 4px}
 .their-fold summary,.their-more summary{cursor:pointer;color:var(--muted);margin:8px 0}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
