@@ -2,10 +2,36 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-03",
+    "at": "2026-12-09",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-11-30",
+      "to": "2026-12-04",
+      "lists": {
+        "applications": true,
+        "decisions": true,
+        "appeals": true
+      },
+      "applications": [],
+      "decisions": [
+        {
+          "ref": "W/26/01423/FUL",
+          "location": "Orchard at OS 0583 4884, Bromley Close , Harvington",
+          "proposal": "Shed for storage of horticultural equipment",
+          "type": "Full planning permission",
+          "date": "2026-12-04",
+          "parish": "Harvington",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01423/FUL",
+          "decision": "Approval",
+          "lat": 52.13787,
+          "lng": -1.91616,
+          "place": "grid"
+        }
+      ],
+      "appeals": []
+    },
     {
       "from": "2026-11-23",
       "to": "2026-11-27",
@@ -239,6 +265,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02715/AGR",
       "valid": "2026-11-18",
       "consultationEnd": "2026-12-02",
+      "decision": "Objection",
+      "decisionDate": "2026-12-08",
       "lat": 52.1416,
       "lng": -1.92687,
       "place": "postcode"
@@ -251,7 +279,7 @@
       "parish": "Norton and Lenchwick",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02281/FUL",
       "valid": "2026-11-09",
-      "consultationEnd": "2026-11-30",
+      "consultationEnd": "2026-12-30",
       "lat": 52.11811,
       "lng": -1.95023,
       "place": "grid"
@@ -319,6 +347,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01423/FUL",
       "valid": "2026-08-12",
       "consultationEnd": "2026-12-02",
+      "decision": "Approval",
+      "decisionDate": "2026-12-04",
       "lat": 52.13787,
       "lng": -1.91616,
       "place": "grid"

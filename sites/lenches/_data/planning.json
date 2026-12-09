@@ -2,10 +2,49 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-03",
+    "at": "2026-12-09",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-11-30",
+      "to": "2026-12-04",
+      "lists": {
+        "applications": true,
+        "decisions": true,
+        "appeals": true
+      },
+      "applications": [
+        {
+          "ref": "W/26/02780/TDC5",
+          "location": "Land at (OS 0277 5140), Low Road, Church Lench",
+          "proposal": "Technical Details Consent for the erection of a single dwelling following grant of Permission in Principle (Ref. W/26/00734/PIP).",
+          "type": "Technical Details Consent (minor housing-led development)",
+          "date": "2026-12-01",
+          "parish": "South Lenches",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02780/TDC5",
+          "lat": 52.16091,
+          "lng": -1.96085,
+          "place": "grid"
+        }
+      ],
+      "decisions": [
+        {
+          "ref": "W/26/02358/GPDQ",
+          "location": "Land at (OS 0265 4891), Evesham Road, Church Lench",
+          "proposal": "Notification for Prior Approval for the proposed change of use of an Agricultural Building to 2 Dwellinghouses (Class C3), and for building operations reasonably necessary for the conversion.",
+          "type": "Prior approval (agricultural to dwelling)",
+          "date": "2026-12-02",
+          "parish": "South Lenches",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02358/GPDQ",
+          "decision": "Refusal",
+          "lat": 52.13853,
+          "lng": -1.96262,
+          "place": "grid"
+        }
+      ],
+      "appeals": []
+    },
     {
       "from": "2026-11-23",
       "to": "2026-11-27",
@@ -154,6 +193,21 @@
   ],
   "open": [
     {
+      "ref": "W/26/02780/TDC5",
+      "location": "Land at (OS 0277 5140), Low Road, Church Lench",
+      "proposal": "Technical Details Consent for the erection of a single dwelling following grant of Permission in Principle (Ref. W/26/00734/PIP).",
+      "type": "Technical Details Consent (minor housing-led development)",
+      "parish": "South Lenches",
+      "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02780/TDC5",
+      "valid": "2026-12-01",
+      "consultationEnd": "2026-12-22",
+      "homes": 1,
+      "homesLabel": "1 new home",
+      "lat": 52.16091,
+      "lng": -1.96085,
+      "place": "grid"
+    },
+    {
       "ref": "W/26/02669/PIP",
       "location": "Land at OS 0208 4905, Sheriffs Lench",
       "proposal": "Permission in principle for minimum of 1 and maximum of 1 dwelling",
@@ -209,6 +263,8 @@
       "consultationEnd": "2026-11-18",
       "homes": 1,
       "homesLabel": "1 new home",
+      "decision": "Approval",
+      "decisionDate": "2026-12-07",
       "lat": 52.16449,
       "lng": -1.98425,
       "place": "postcode"
