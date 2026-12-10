@@ -125,6 +125,18 @@
   ],
   "notices": [
     {
+      "id": "1a25f80a76e5eb15-1",
+      "title": "Harvington Community Support Group",
+      "body": "Harvington residents can get help from the Harvington Community Support Group, mostly with transport to appointments, and also with small jobs such as one-off shopping or minor DIY. To ask for help, contact the co-ordinators, Wendy and Konrad Monks.",
+      "village": "Harvington",
+      "expires": "2026-12-31",
+      "added": "2026-12-10",
+      "link": {
+        "text": "Email Wendy and Konrad",
+        "url": "mailto:wkmonks@hotmail.co.uk"
+      }
+    },
+    {
       "id": "1a257a9cbe238b9e-1",
       "title": "Christmas gift vouchers — The Lenches Amphitheatre",
       "body": "Looking for a Christmas present? The Lenches Amphitheatre has gift vouchers on sale online, ready for its 2027 season. They can be used for a show of your choice and are valid for up to two years.",
