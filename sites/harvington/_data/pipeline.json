@@ -1,18 +1,6 @@
 {
   "events": [
     {
-      "id": "1a1fe24eefebb56b-3",
-      "title": "Coffee Morning — Norton Village Hall",
-      "body": "Coffee morning at Norton Village Hall on Wednesday 9 December, 10am to 12 noon.",
-      "date": "2026-12-09",
-      "village": "Norton",
-      "expires": "2026-12-09",
-      "link": {
-        "text": "Email Caroline",
-        "url": "mailto:cj.norton@ymail.com"
-      }
-    },
-    {
       "id": "1a1fe24eefebb56b-4",
       "title": "Christmas Bingo — Norton Village Hall",
       "body": "Christmas bingo at Norton Village Hall on Friday 11 December, 7.30 for 8pm.",
@@ -405,19 +393,6 @@
       "link": {
         "text": "Details on one.network",
         "url": "https://one.network?GB153608168"
-      }
-    },
-    {
-      "id": "rss-3a47d4a3724bd234-1",
-      "title": "Neighbourhood Watch: winter burglary and scam advice",
-      "body": "Neighbourhood Watch says burglaries tend to rise as the evenings draw in, and asks residents to look out for vulnerable neighbours. With more Christmas parcels arriving, have deliveries left somewhere hidden, with a neighbour or at a collection point rather than on the doorstep.",
-      "village": "Lenches",
-      "expires": "2026-12-09",
-      "from": "lenches",
-      "added": "2026-11-18",
-      "link": {
-        "text": "Read more at Harvington PC",
-        "url": "https://harvington-pc.gov.uk/news/neighbourhood-watch-our-news-16-11-2026"
       }
     }
   ]
