@@ -477,6 +477,40 @@ async function sendAll({ key, targets, issue, fromName, runId, startedMs, waits 
   };
 }
 
+/* ------------------------------------------------- Resend failed rows -- */
+
+// RESEND_FAILED=true (Run workflow action "resend", 10 Dec, Jon): for a live issue already
+// "sent", tries again only the Sends rows marked "failed" whose address is still a recipient.
+// Sent and stuck rows are never touched. CONFIRM_COUNT must equal the number to resend.
+async function resendFailed({ row, issueDate, mode, settings, subscribers, dns, confirm, runId, startedMs }) {
+  if (mode !== 'live') throw new Error(`Resend needs newsletter_mode live, found ${mode}`);
+  const problems = [];
+  const issue = render(loadSnapshot(row));
+  if (issue.hash !== str(row.content_hash)) throw new Error('Snapshot renders differently from the sent copy: newsletter code changed; resend refused');
+  if (!linksEnabled()) throw new Error('APPROVAL_SIGNING_KEY or WORKER_URL is missing');
+  await assertSendAs();
+  const current = new Set(buildRecipients(subscribers, dns, problems).list);
+  const sHeaders = await headersOf('Sends');
+  const rows = (await g.readTable('Sends')).filter((r) => str(r.issue_id) === issueDate);
+  const failed = rows.filter((r) => lc(r.status) === 'failed' && current.has(lc(r.email)));
+  console.log(`Resend: ${failed.length} failed address(es) still on the list (${rows.filter((r) => lc(r.status) === 'sent').length} already sent, not touched).`);
+  if (!failed.length) { console.log('Nothing to resend.'); return; }
+  if (confirm !== String(failed.length)) throw new Error(`Confirm count: you entered "${confirm}", the number to resend is ${failed.length}: nothing sent`);
+  await writeRows('Sends', sHeaders, failed.map((r) => [r._row, { status: 'queued', started_at: '', notes: appendNote(r.notes, `resend ${stamp()}`) }]));
+  const targets = failed.map((r) => lc(r.email));
+  let sendIssue = issue;
+  if (countsOn() && await workerCounts()) sendIssue = trackIssue(issue, issueDate);
+  const res = await sendAll({ key: issueDate, targets, issue: sendIssue, fromName: g.fromNameFor(settings), runId, startedMs });
+  const done = res.sentThisRun;
+  const fresh = (await g.readTable('Issues')).find((r) => r._row === row._row) || row;
+  await g.updateRow('Issues', row._row, {
+    recipients: Number(fresh.recipients || 0) + done,
+    notes: appendNote(fresh.notes, `resend ${stamp()}: ${done} of ${targets.length} sent`),
+  });
+  console.log(`Resend: ${done} of ${targets.length} sent.`);
+  if (done < targets.length) throw new Error(`Resend: ${targets.length - done} still not sent: see the Sends tab notes`);
+}
+
 /* -------------------------------------------------------------- Main -- */
 
 async function main() {
@@ -487,6 +521,7 @@ async function main() {
   const runId = str(process.env.RUN_ID) || `local-${startedMs}`;
   const confirmIn = str(process.env.CONFIRM_COUNT);
   const autosend = /^true$/i.test(str(process.env.AUTOSEND));
+  const resend = /^true$/i.test(str(process.env.RESEND_FAILED));
   const expectHash = lc(process.env.EXPECT_HASH);
   const expectMode = lc(process.env.EXPECT_MODE);
 
@@ -518,6 +553,10 @@ async function main() {
   const status = lc(row.status);
   if (autosend && ['sent', 'sending'].includes(status)) { console.log(`Auto-send: issue is already ${status}. Nothing to do.`); return; }
 
+  if (status === 'sent' && resend) {
+    await resendFailed({ row, issueDate, mode, settings, subscribers, dns, confirm: confirmIn, runId, startedMs });
+    return;
+  }
   if (status === 'sent') {
     if (mode === 'live' && !str(row.counts_applied_at)) { await applyCounts(issueDate); return; }
     throw new Error(`Issue ${issueDate} has already been sent`);
