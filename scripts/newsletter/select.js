@@ -368,6 +368,8 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     .filter((s) => /one\.network/i.test(s.match))
     .map((s) => str(s.source).toLowerCase()));
   const isRoad = (row) => roadSources.has(str(row.source).toLowerCase()) || /one\.network/i.test(str(row.from));
+  const isRoadNews = (row) => /\broad\s*works\b|\b(?:closure|closed)\b/i.test(str(row.title))
+    && /\b(?:road|lane|street|hill)\b/i.test(str(row.title));
   const isRss = (row) => /^rss-/i.test(str(row.id)) || /^rss:/i.test(str(row.message_id));
 
   const events = [];
@@ -450,6 +452,13 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     if (local) {
       if (goneFromSite()) continue;
       if (isNew && base.link) notices.push({ ...base, meta: local, image: null });
+      continue;
+    }
+    // A feed's road closure or roadworks story (e.g. Harvington PC's "Leys Road closure for tree
+    // work") goes under Roads with its date and text, not as a bare link under Elsewhere
+    // (10 Dec 2026, Jon, from Rimmer's finding).
+    if (isRss(row) && isRoadNews(row)) {
+      if ((inWindow(date) && count < MAX_APPEARANCES) || isNew) roads.push(base);
       continue;
     }
     if (isRss(row)) {
