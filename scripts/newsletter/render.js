@@ -342,6 +342,21 @@ function storyBlock(it, titleSize, kind) {
     + `${moreLine(it)}${linkLine(it.link, it.link2)}${img}</td></tr>`;
 }
 
+// The cartoon's rows: the picture and its caption, with a rule above when it stands on its own.
+function cartoonRows(c, rule) {
+  const rows = [];
+  if (rule) {
+    rows.push(`<tr><td class="px" style="padding:28px 24px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
+      + `<td height="1" bgcolor="${C.line}" style="height:1px;background:${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>`);
+  }
+  rows.push(`<tr><td class="px" align="center" style="padding:${rule ? 24 : 16}px 24px 4px;text-align:center;">`
+    + `<img src="${esc(c.src)}" width="460" alt="${esc(c.alt)}" `
+    + `style="display:block;margin:0 auto;width:100%;max-width:460px;height:auto;border:1px solid ${C.line};outline:none;text-decoration:none;">`
+    + `<div style="font-family:${SERIF};font-size:16px;font-style:italic;line-height:1.45;color:${C.ink};padding:10px 16px 0;max-width:460px;margin:0 auto;">${esc(c.caption)}</div>`
+    + `</td></tr>`);
+  return rows;
+}
+
 // Bins first, in a box of their own (Jon, 28 Oct): one line per collection day, date in bold.
 function binsBox(m) {
   const b = m.bins || {};
@@ -435,19 +450,16 @@ function renderHtml(m, subject) {
   }
   // The week's cartoon (select.js cartoonFor; 11 Nov, Jon): no heading, just the picture and its
   // caption, just before Notices. A rule above it keeps it apart from the section before (Jon, 11 Nov:
-  // it read as part of Regular activities).
-  if (m.cartoon) {
-    rows.push(`<tr><td class="px" style="padding:28px 24px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
-      + `<td height="1" bgcolor="${C.line}" style="height:1px;background:${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>`);
-    rows.push(`<tr><td class="px" align="center" style="padding:24px 24px 4px;text-align:center;">`
-      + `<img src="${esc(m.cartoon.src)}" width="460" alt="${esc(m.cartoon.alt)}" `
-      + `style="display:block;margin:0 auto;width:100%;max-width:460px;height:auto;border:1px solid ${C.line};outline:none;text-decoration:none;">`
-      + `<div style="font-family:${SERIF};font-size:16px;font-style:italic;line-height:1.45;color:${C.ink};padding:10px 16px 0;max-width:460px;margin:0 auto;">${esc(m.cartoon.caption)}</div>`
-      + `</td></tr>`);
-  }
+  // it read as part of Regular activities). With `after` naming a notice in this issue, it sits just
+  // below that notice instead (Jon, 9 Dec); if that notice isn't in the issue, the usual place.
+  const toonAfter = m.cartoon && m.cartoon.after ? m.notices.findIndex((it) => it.title === m.cartoon.after) : -1;
+  if (m.cartoon && toonAfter < 0) rows.push(...cartoonRows(m.cartoon, true));
   if (m.notices.length) {
     rows.push(sectionHead('Notices'));
-    for (const it of m.notices) rows.push(storyBlock(it, 15, 'notice'));
+    m.notices.forEach((it, i) => {
+      rows.push(storyBlock(it, 15, 'notice'));
+      if (i === toonAfter) rows.push(...cartoonRows(m.cartoon, false));
+    });
   }
   if (m.planning) rows.push(planningBand(m.planning));
   rows.push(sectionHead(m.roads.length ? 'Bins and roads' : 'Bins'));
@@ -544,10 +556,15 @@ function renderText(m) {
     head('News');
     for (const it of m.news) item(it.title, it.meta, it.body, it.link);
   }
-  if (m.cartoon) out.push('', `This week's cartoon: ${m.cartoon.caption}`, `See it here: ${m.cartoon.src}`, '');
+  const toonText = m.cartoon ? ['', `This week's cartoon: ${m.cartoon.caption}`, `See it here: ${m.cartoon.src}`, ''] : [];
+  const toonAt = m.cartoon && m.cartoon.after ? m.notices.findIndex((it) => it.title === m.cartoon.after) : -1;
+  if (m.cartoon && toonAt < 0) out.push(...toonText);
   if (m.notices.length) {
     head('Notices');
-    for (const it of m.notices) item(it.title, it.meta, it.body, it.link, it.link2, it.more);
+    m.notices.forEach((it, i) => {
+      item(it.title, it.meta, it.body, it.link, it.link2, it.more);
+      if (i === toonAt) out.push(...toonText.slice(1));
+    });
   }
   if (m.planning) {
     head('Planning this week');

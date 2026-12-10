@@ -52,6 +52,17 @@ ok(!/>Cartoon</i.test(a.html), 'no heading');
 ok(a.text.includes("This week's cartoon:") && a.text.indexOf("This week's cartoon:") < a.text.indexOf('NOTICES'), 'text version before Notices');
 ok(!b.html.includes('/images/cartoons/') && !b.text.includes("cartoon"), 'none when no entry');
 
+// `after` (9 Dec): just below the named notice; an unknown title falls back to before Notices.
+const parking = { title: 'Free parking', body: 'An hour free.' };
+const afterBase = { ...base, whatson: { events: [], notices: [notice, parking, { title: 'Last one', body: 'x' }] } };
+const withAfter = (after) => select({ ...afterBase, issueDate: '2026-11-19', cartoons: { entries: { '2026-11-19': { ...data.entries['2026-11-19'], after } } } });
+const c = render(withAfter('Free parking'));
+const cImg = c.html.indexOf('2026-11-19-bric-a-brac-cat-signed.jpg');
+ok(c.html.indexOf('>Notices<') < c.html.indexOf('>Free parking<') && c.html.indexOf('>Free parking<') < cImg && cImg < c.html.indexOf('>Last one<'), 'after: below its notice');
+ok(c.text.indexOf('Free parking') < c.text.indexOf("This week's cartoon:") && c.text.indexOf("This week's cartoon:") < c.text.indexOf('Last one'), 'after: text version below its notice');
+const d = render(withAfter('No such notice'));
+ok(d.html.indexOf('2026-11-19-bric-a-brac-cat-signed.jpg') < d.html.indexOf('>Notices<'), 'after: unknown notice = usual place');
+
 const dir = process.argv[2];
 if (dir) {
   fs.mkdirSync(dir, { recursive: true });

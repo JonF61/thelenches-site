@@ -274,14 +274,17 @@ function onThisDayFor(onthisday, issueDate) {
 }
 
 // The issue's cartoon (sites/<site>/_data/cartoons.json, keyed YYYY-MM-DD): absolute image URL, alt and
-// caption, or null when there is none, its caption is blank or its image isn't in the repo.
+// caption, or null when there is none, its caption is blank or its image isn't in the repo. Optional
+// `after`: a notice's exact title; render.js then shows the cartoon just below that notice (Jon, 9 Dec).
 function cartoonFor(cartoons, issueDate, jpegFor) {
   const e = cartoons && cartoons.entries && cartoons.entries[issueDate];
   const image = str(e && e.image);
   const caption = str(e && e.caption);
   if (!image || !caption || !/^\/images\/[\w./-]+\.jpe?g$/i.test(image) || typeof jpegFor !== 'function') return null;
   const src = jpegFor(image);
-  return src ? { src, alt: str(e.alt) || 'Cartoon', caption } : null;
+  if (!src) return null;
+  const after = str(e.after);
+  return after ? { src, alt: str(e.alt) || 'Cartoon', caption, after } : { src, alt: str(e.alt) || 'Cartoon', caption };
 }
 
 // Short name for the subject line: the title before " — " / " – " / " - " (titles are "What — Where").
