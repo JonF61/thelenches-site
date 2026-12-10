@@ -30,7 +30,10 @@ const evDir = require('path').join(__dirname, '..', 'sites', 'lenches', 'items',
 const evFiles = require('fs').readdirSync(evDir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(require('fs').readFileSync(require('path').join(evDir, f), 'utf8')));
 const harvOnlyEvents = evFiles.filter((e) => !sitesFor(e, 'x').includes('lenches')).map((e) => e.title);
 ok(!L.events.some((e) => harvOnlyEvents.includes(e.title)), 'the Lenches leaves out the Harvington-only events');
-eq(H.events.length, L.events.length + H.events.filter((e) => harvOnlyEvents.includes(e.title)).length, 'Harvington shows the Lenches events');
+// Less any set to the Lenches only (e.g. the Lenches' Neighbourhood Plan referendum, added 10 Dec).
+const lenchesOnlyEvents = evFiles.filter((e) => !sitesFor(e, 'x').includes('harvington')).map((e) => e.title);
+ok(!H.events.some((e) => lenchesOnlyEvents.includes(e.title)), 'Harvington leaves out the Lenches-only events');
+eq(H.events.length, L.events.filter((e) => !lenchesOnlyEvents.includes(e.title)).length + H.events.filter((e) => harvOnlyEvents.includes(e.title)).length, 'Harvington shows the Lenches events');
 ok(H.events.every((e) => siteOf(e) === 'lenches' && !entryKeyOf(e)), 'other-site events: _site set, no _entry');
 eq(H.regularsPage.length, L.regularsPage.length, 'Harvington shows the Lenches regular activities');
 ok(H.regularsPage.every((r) => siteOf(r) === 'lenches' && !entryKeyOf(r)), 'other-site regulars marked');

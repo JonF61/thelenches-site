@@ -49,6 +49,11 @@ eq(render(andName).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz and p
 const cancelled = select({ ...base, whatson: { events: [ev('2026-11-13', 'Cancelled: Christmas Fayre — The Lenches Pre-School'), ev('2026-11-14', 'Christmas Bingo — Norton Village Hall')], notices: [] }, issueDate: '2026-11-12' });
 eq(cancelled.subjectTeaser.join('|'), 'Christmas Bingo', 'cancelled events never name the issue (10 Dec, Rimmer)');
 eq((render(cancelled).html.match(/>Google Calendar</g) || []).length, 1, 'calendar links on the Bingo only, not the cancelled Fayre');
+// A feed's road closure goes under Roads with its text; other feed stories stay under Elsewhere (10 Dec, Jon).
+const feed = (id, title) => ({ id, title, status: 'approved', category: 'notice', body: 'Text.', received: '2026-11-10', decided_at: '2026-11-10', event_date: '2027-01-13', link_text: 'Read more', link_url: 'https://example.org/x', from: 'Harvington PC' });
+const rssm = select({ ...base, pending: [feed('rss-a-1', 'Leys Road closure for tree work — Harvington'), feed('rss-b-1', 'Parish council meeting — Harvington')], whatson: { events: [], notices: [] }, issueDate: '2026-11-12' });
+eq(rssm.roads.map((r) => r.title).join('|'), 'Leys Road closure for tree work — Harvington', 'feed road closure under Roads');
+eq(rssm.elsewhere.map((r) => r.title).join('|'), 'Parish council meeting — Harvington', 'other feed stories under Elsewhere');
 ok(render(m).hash !== render(none).hash, 'subject is in the hash');
 
 // What the current files would give for 12 Nov (hand-written items only; Pending rows not included).

@@ -408,14 +408,11 @@
       "area": "Harvington and Norton",
       "where": "Village Street, Harvington",
       "type": "Pub",
-      "food": "Evening meals",
       "phone": "01386 304505",
       "website": {
         "text": "Facebook page",
         "url": "https://www.facebook.com/p/The-golden-cross-inn-61581420455473/"
       },
-      "garden": true,
-      "children": true,
       "lat": 52.14267,
       "lng": -1.92445,
       "image": {
