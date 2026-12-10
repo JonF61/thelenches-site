@@ -12,12 +12,11 @@ Run these quickly and cheaply, then give Jon **one short summary** (what was fou
 - For each: do it now if it is due and needs no decision from Jon; otherwise ask Jon, or leave it if it is dated for later (e.g. "after the 3 Dec issue"). Remove each one you finish from devtasks.json in that job's PR.
 
 ## 2. Rimmer findings sent to Kryten
-- With the `sheet-access` skill's helper (needs `KRYTEN_TOKEN`), list the rows whose `status` is `kryten` on both Sheets (`fix_note` is Jon's note):
+- Since 10 Dec (Jon) these are handled by the nightly scheduled task "Kryten: Rimmer fixes" (20:47 UK; `docs/kryten/rimmer-fixes.md`), so a session only counts them: rows with status `kryten` waiting, and `kryten_done` waiting for Jon's check in the panel:
   ```
-  K=.claude/skills/sheet-access/k.py; for s in lenches harvington; do python3 $K read Rimmer --site $s --where status=kryten; done
+  K=.claude/skills/sheet-access/k.py; for s in lenches harvington; do python3 $K read Rimmer --site $s --count status; done
   ```
-- Without the token (or a 403 from the proxy), use the Read Sheet tab workflow (`read-sheet-tab.yml`, tab Rimmer, range A1:M300).
-- Deal with each (fix in a PR, or explain), then ask Jon before setting its status to `fixed` or `dismissed` (`python3 $K set Rimmer <row> status fixed --expect kryten`; quote the undo id).
+- Mention the counts in the summary. Deal with one now only if Jon asks, following `docs/kryten/rimmer-fixes.md`.
 
 ## 3. Chrome jobs
 - Read the Plan doc's **Kryten and Holly** tab (https://claude.ai/artifact/Qo9N1MsFpUonnnQcb6ZX6S) with the Claude Docs connector: outline first, then only that tab. To keep it cheap, search the tab's body (node `be3e8150-7f47`) for "Chrome job" and view only the matching rows, rather than reading the whole tab. Look for Chrome job rows that Jon has answered (an answer in the row, Status not Done); act on them and set their Status to Done. If the connector isn't available, tell Jon.

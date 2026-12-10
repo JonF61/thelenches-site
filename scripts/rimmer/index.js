@@ -11,6 +11,10 @@
 // (fix_status "offered"), so the panel shows Apply / Discard straight away; Jon still applies it.
 // Each run marks the same scope's earlier open findings "replaced" and adds its own. Findings
 // Jon dismissed (last 120 days) are passed back so they are not raised again.
+// Straight to Kryten (10 Dec, Jon: he always sent them by hand): a finding Holly couldn't fix, or
+// with no entry she can change, is added with status "kryten" (sendToKryten), and the nightly
+// "Kryten: Rimmer fixes" session deals with it, leaving status "kryten_done" with kryten_change /
+// kryten_pr / kryten_at for Jon to check in the panel. Repo variable RIMMER_TO_KRYTEN = off stops it.
 // Logs print counts only (logs are public). rimmer.yml runs it; listings/site need _site built.
 'use strict';
 
@@ -21,9 +25,13 @@ const { callTool } = require('../ingest/toolcall');
 const ROOT = path.join(__dirname, '..', '..');
 const SITE_DIR = path.join(ROOT, '_site');
 const TAB = 'Rimmer';
-// status: open, dismissed, replaced, fixed, kryten (sent to Kryten). fix_*: Fix… (scripts/rimmer/fix.js).
+// status: open, dismissed, replaced, fixed, kryten (sent to Kryten), kryten_done (Kryten has dealt
+// with it; Jon checks it in the panel). fix_*: Fix… (scripts/rimmer/fix.js). kryten_*: what Kryten
+// changed (plain words, before -> after), the pull request (blank if nothing changed) and when.
 const HEADERS = ['id', 'created_at', 'scope', 'target', 'page', 'where', 'severity', 'problem', 'quote', 'suggestion', 'status',
-  'fix_status', 'fix_note', 'fix_source', 'fix_label', 'fix_field', 'fix_old', 'fix_new', 'fix_reason', 'fixed_at'];
+  'fix_status', 'fix_note', 'fix_source', 'fix_label', 'fix_field', 'fix_old', 'fix_new', 'fix_reason', 'fixed_at',
+  'kryten_change', 'kryten_pr', 'kryten_at'];
+const KRYTEN_COLUMNS = ['kryten_change', 'kryten_pr', 'kryten_at'];
 const SCOPES = ['newsletter', 'listings', 'site'];
 // The website pages the newsletter's sections come from: read beside it so Rimmer can check the
 // two agree (Jon, 10 Nov).
@@ -309,17 +317,35 @@ async function docsFor(scope, g) {
 function dismissedFor(rows, scope, nowMs) {
   const from = ukDate(nowMs - DISMISSED_DAYS * 86400000);
   const scopes = scope === 'site' ? ['site', 'listings'] : [scope];
-  return rows.filter((r) => ['dismissed', 'kryten'].includes(str(r.status)) && scopes.includes(str(r.scope)) && str(r.created_at).slice(0, 10) >= from)
+  return rows.filter((r) => ['dismissed', 'kryten', 'kryten_done'].includes(str(r.status)) && scopes.includes(str(r.scope)) && str(r.created_at).slice(0, 10) >= from)
     .slice(-40).map((r) => clip(`${r.page} · ${r.where}: ${r.problem}${r.quote ? ` ("${r.quote}")` : ''}`, 300));
 }
 
 function newRows(findings, { scope, target, nowMs }) {
   const stamp = ukStamp(nowMs);
   const base = `K${stamp.replace(/\D/g, '').slice(0, 12)}`;
-  return findings.map((f, i) => ({ id: `${base}-${scope[0]}${i + 1}`, created_at: stamp, scope, target, ...f, status: 'open' }));
+  return findings.map((f, i) => ({ id: `${base}-${scope[0]}${i + 1}`, created_at: stamp, scope, target, ...f, status: f.status || 'open' }));
 }
 
 const autofixOn = () => !/^(off|false|0|no)$/i.test(str(process.env.RIMMER_AUTOFIX));
+const toKrytenOn = () => !/^(off|false|0|no)$/i.test(str(process.env.RIMMER_TO_KRYTEN));
+
+// Findings Holly couldn't fix (fix_status cannot) or that hold no entry she can change (noEntry)
+// go to Kryten as they are added (10 Dec, Jon). Holly's reason goes in fix_note, where Jon's own
+// note goes when he sends one by hand. A finding whose draft failed stays open for Fix…. Returns
+// how many were sent.
+function sendToKryten(findings) {
+  let n = 0;
+  for (const f of findings) {
+    const cannot = str(f.fix_status) === 'cannot';
+    if (!cannot && !f.noEntry) continue;
+    f.status = 'kryten';
+    f.fix_note = clip(`Sent automatically: ${cannot ? `Holly couldn't fix it (${str(f.fix_reason)})` : 'no listing Holly can change holds these words'}`, 600);
+    n += 1;
+  }
+  for (const f of findings) delete f.noEntry;
+  return n;
+}
 
 // Holly drafts a fix for each finding Fix… could handle (its words are in a listing, regular
 // activity, website update or published submission), writing the fix_* cells onto the finding
@@ -332,6 +358,7 @@ async function draftFixes(findings, { g, client, nowMs }) {
   const todo = findings.filter((f) => {
     if (fix.candidates(f, all).length) return true;
     stats.skipped += 1;
+    f.noEntry = true;
     return false;
   });
   const one = async (f) => {
@@ -354,6 +381,7 @@ async function run(scope, { g, client, nowMs = Date.now() } = {}) {
   if (!SCOPES.includes(scope)) throw new Error(`Unknown scope "${scope}" (newsletter, listings or site)`);
   const { target, docs, issueDate } = await docsFor(scope, g);
   await g.ensureTab(TAB, HEADERS);
+  for (const c of KRYTEN_COLUMNS) await g.ensureColumn(TAB, c);
   const rows = await g.readTable(TAB);
   const req = buildRequest({ scope, docs, today: ukDate(nowMs), dismissed: dismissedFor(rows, scope, nowMs), issueDate });
   const { res, block } = await callTool(client, req, TOOL.name);
@@ -362,6 +390,8 @@ async function run(scope, { g, client, nowMs = Date.now() } = {}) {
   if (res.stop_reason === 'max_tokens') throw new Error('Claude ran out of room before finishing (max_tokens); nothing written');
   const findings = cleanFindings(block.input, scope, docs);
   const drafted = autofixOn() ? await draftFixes(findings, { g, client, nowMs }) : null;
+  const toKryten = drafted && toKrytenOn() ? sendToKryten(findings) : 0;
+  if (!toKryten) for (const f of findings) delete f.noEntry;
   // A finding with a fix on the way (asked, proposed, applying) is left for Jon to finish; one
   // Holly drafted in an earlier run ("offered") is replaced like any other.
   const old = rows.filter((r) => str(r.scope) === scope && str(r.status) === 'open' && !BUSY_FIX.includes(str(r.fix_status)));
@@ -375,6 +405,7 @@ async function run(scope, { g, client, nowMs = Date.now() } = {}) {
   if (drafted) {
     console.log(`Holly's fixes: ${drafted.offered} drafted, ${drafted.cannot} she couldn't, ${drafted.skipped} with no entry to change, ${drafted.failed} failed; `
       + `${drafted.calls} call(s), tokens in ${drafted.inTok}, out ${drafted.outTok}.`);
+    if (toKryten) console.log(`Sent straight to Kryten: ${toKryten}.`);
   }
   return add;
 }
@@ -395,5 +426,5 @@ if (require.main === module) {
 
 module.exports = { NEWSLETTER_SITE_PAGES, otherIssues, draftHtml,
   run, htmlToText, pageContent, sitePages, readPages, calendar, buildRequest, cleanFindings, dismissedFor, newRows,
-  TAB, HEADERS, SCOPES, LISTING_PAGES, SYSTEM, TOOL, BUSY_FIX, ukStamp, str, clip, draftFixes,
+  TAB, HEADERS, KRYTEN_COLUMNS, sendToKryten, SCOPES, LISTING_PAGES, SYSTEM, TOOL, BUSY_FIX, ukStamp, str, clip, draftFixes,
 };

@@ -45,6 +45,8 @@ const { loadWhatson } = require('../../lib/whatson');
 const { isRoad, guessRoad, parseCoords, coordsFromUrl } = require('../../lib/roads');
 const { updateRoadGeo } = require('./roadgeo');
 const { fetchImage } = require('../suggest/web');
+const changenotice = require('./changenotice');
+const { anchorUrl } = require('../../lib/anchors');
 
 const TZ = 'Europe/London';
 const ROOT = path.join(__dirname, '..', '..');
@@ -274,6 +276,8 @@ async function main() {
     }
   }
   const roadsWanted = [];
+  // This site's own emailed submissions as published now, for the change notes (changenotice.js).
+  const own = [];
 
   for (const row of byKey.values()) {
     const { date, start, list, expires, end, url, road } = windowFor(row, today);
@@ -311,6 +315,7 @@ async function main() {
       await ensureJpeg(img, row.id, failures);
     }
     out[list].push({ item, start });
+    if (!row._site) own.push({ row, item, kind: list === 'events' ? 'event' : 'notice', road: !!road });
   }
 
   out.events.sort((a, b) => a.item.date.localeCompare(b.item.date) || a.item.title.localeCompare(b.item.title));
@@ -341,7 +346,17 @@ async function main() {
 
   const json = `${JSON.stringify(data, null, 2)}\n`;
   const old = fs.existsSync(DATA_FILE) ? fs.readFileSync(DATA_FILE, 'utf8') : '';
-  if (json !== old) fs.writeFileSync(DATA_FILE, json);
+  if (json !== old) {
+    // Tell senders about changes to their published submissions (10 Dec, Jon), before the file moves on.
+    let before = null;
+    try { before = old ? JSON.parse(old) : null; } catch { before = null; }
+    if (before) {
+      const replies = require('../ingest/replies');
+      const live = require('../livenotice');
+      await changenotice.run({ g, own, old: before, replies, greetingFrom: live.greetingFrom, linkFor: anchorUrl, londonDateTime: live.londonDateTimeForTest });
+    }
+    fs.writeFileSync(DATA_FILE, json);
+  }
   if (others.length) console.log(`${others.length} live item(s) from the other site's Sheet.`);
   console.log(`${data.events.length} events, ${data.notices.length} notices`
     + `${json === old ? ' (unchanged)' : ' (updated)'}.`);

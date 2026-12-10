@@ -76,6 +76,7 @@ assert.equal(c.htmlToText('<table><tr><td>The Club</td><td></td><td>Lenches</td>
   let appended = [];
   const g = {
     ensureTab: async (tab, headers) => { assert.equal(tab, 'Rimmer'); assert.deepEqual(headers, c.HEADERS); },
+    ensureColumn: async (tab, name) => { assert.equal(tab, 'Rimmer'); assert.ok(c.KRYTEN_COLUMNS.includes(name)); return false; },
     readTable: async () => sheet,
     updateRow: async (tab, row, fields) => updates.push([row, fields]),
     appendRows: async (tab, objs) => { appended = objs; },
@@ -107,6 +108,21 @@ assert.equal(c.htmlToText('<table><tr><td>The Club</td><td></td><td>Lenches</td>
   assert.equal(appended[0].fix_status, 'offered');
   assert.match(appended[0].fix_new, / \(fixed\)$/);
   assert.equal(appended[0].status, 'open');
+  // Straight to Kryten (10 Dec, Jon): Holly couldn't fix it -> status kryten with her reason.
+  const realCreate = client.messages.create;
+  client.messages.create = async (r) => (r.tools[0].name === 'propose_fix'
+    ? { stop_reason: 'tool_use', usage: {}, content: [{ type: 'tool_use', name: 'propose_fix', input: { cannot: 'needs the organiser', reason: 'x' } }] }
+    : realCreate(r));
+  await c.run('listings', { g, client, nowMs: now });
+  assert.equal(appended[0].fix_status, 'cannot');
+  assert.equal(appended[0].status, 'kryten');
+  assert.match(appended[0].fix_note, /^Sent automatically: Holly couldn't fix it \(needs the organiser\)/);
+  process.env.RIMMER_TO_KRYTEN = 'off';
+  await c.run('listings', { g, client, nowMs: now });
+  delete process.env.RIMMER_TO_KRYTEN;
+  assert.equal(appended[0].status, 'open');
+  assert.equal(appended[0].noEntry, undefined);
+  client.messages.create = realCreate;
   // Turned off: no Holly call, the finding waits for Fix….
   process.env.RIMMER_AUTOFIX = 'off';
   updates.length = 0;
@@ -130,6 +146,17 @@ assert.equal(c.htmlToText('<table><tr><td>The Club</td><td></td><td>Lenches</td>
   assert.ok(sent.max_tokens >= 16000, 'room to think');
   console.log('rimmer: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// sendToKryten: cannot and no-entry findings go; ready fixes and failed drafts stay open.
+{
+  const fs4 = [{ fix_status: 'cannot', fix_reason: 'no number' }, { noEntry: true }, { fix_status: 'offered' }, {}];
+  assert.equal(c.sendToKryten(fs4), 2);
+  assert.deepEqual(fs4.map((f) => f.status || 'open'), ['kryten', 'kryten', 'open', 'open']);
+  assert.match(fs4[0].fix_note, /no number/);
+  assert.match(fs4[1].fix_note, /no listing Holly can change/);
+  assert.ok(fs4.every((f) => !('noEntry' in f)));
+  assert.ok(c.HEADERS.slice(-3).join() === 'kryten_change,kryten_pr,kryten_at');
+}
 
 // Newsletter check reads the website pages beside the issue and compares them (10 Nov).
 {

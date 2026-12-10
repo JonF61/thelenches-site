@@ -2,7 +2,7 @@
 // (admin/rimmer.js), and the rfix / rfix_ok decisions (core.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rimmerRows, planDismiss, planKryten, planFix, CHECK_SCOPES } from '../src/admin/rimmer.js';
+import { rimmerRows, planDismiss, planKryten, planReview, planFix, CHECK_SCOPES } from '../src/admin/rimmer.js';
 import { dispatchFor, validPayload, PANEL_ONLY } from '../src/core.js';
 
 const row = (id, scope, status, severity = 'check', created_at = '2026-11-01 18:37', extra = {}) => ({ id, scope, status, severity, created_at, problem: 'p', ...extra });
@@ -16,14 +16,29 @@ test('open findings only, newsletter first, problems before checks; Kryten list;
     row('K1-l1', 'listings', 'dismissed', 'problem', '2026-11-01 19:17'),
     row('K1-l2', 'listings', 'kryten', 'problem', '2026-11-01 19:17', { fix_note: 'layout' }),
     row('', 'listings', 'open'),
+    row('K1-l3', 'listings', 'kryten_done', 'problem', '2026-11-01 19:17', { kryten_change: 'Time now 7pm', kryten_pr: 'https://github.com/x/pull/1', kryten_at: '2026-11-01 20:50' }),
+    row('K1-l4', 'listings', 'kryten_done', 'problem', '2026-11-01 19:17', { kryten_change: 'Not changed: needs you', kryten_at: '2026-11-02 20:50' }),
   ] };
-  const { open, kryten, last } = rimmerRows(t);
+  const { open, kryten, review, last } = rimmerRows(t);
+  assert.deepEqual(review.map((f) => f.id), ['K1-l4', 'K1-l3']);
+  assert.equal(review[1].kryten_pr, 'https://github.com/x/pull/1');
   assert.deepEqual(open.map((f) => f.id), ['K2-n1', 'K2-n2', 'K2-s1']);
   assert.equal(open[1].fix_status, 'proposed');
   assert.equal(open[1].fix_new, 'x');
   assert.deepEqual(kryten.map((f) => [f.id, f.fix_note]), [['K1-l2', 'layout']]);
   assert.deepEqual(last, { site: '2026-11-01 20:13', newsletter: '2026-11-04 18:37', listings: '2026-11-01 19:17' });
-  assert.deepEqual(rimmerRows(null), { open: [], kryten: [], last: {} });
+  assert.deepEqual(rimmerRows(null), { open: [], kryten: [], review: [], last: {} });
+});
+
+test('Looks good / Not right… only on a change Kryten has made', () => {
+  const done = row('a', 'site', 'kryten_done', 'check', '', { kryten_pr: 'https://github.com/x/pull/1' });
+  assert.equal(planReview(undefined, 'ok').status, 404);
+  assert.equal(planReview(row('a', 'site', 'open'), 'ok').status, 409);
+  assert.deepEqual(planReview(done, 'ok'), { field: 'status', expected: 'kryten_done', value: 'fixed', say: 'review_ok' });
+  assert.equal(planReview(row('a', 'site', 'kryten_done'), 'ok').value, 'dismissed');
+  assert.equal(planReview(done, 'redo', '  ').status, 400);
+  assert.deepEqual(planReview(done, 'redo', 'undo\nit'), { field: 'status', expected: 'kryten_done', value: 'kryten', also: { fix_note: 'Jon: undo it' }, say: 'review_redo' });
+  assert.equal(planReview(done, 'bogus').status, 400);
 });
 
 test('Dismiss and Send to Kryten only an open finding', () => {

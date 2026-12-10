@@ -12,7 +12,12 @@
 //                   with one commit and one site build (planApplyMany)
 // A fix changes one text field, an event's date / endDate (its file renamed), a notice's
 // expires, a link or second link, or removes a whole entry (scripts/rimmer/fix.js).
-//   Send to Kryten  status -> kryten (with Jon's note): Kryten picks these up each session
+//   Send to Kryten  status -> kryten (with Jon's note). Since 10 Dec (Jon) a finding Holly
+//                   couldn't fix is sent by Rimmer's run itself; the nightly "Kryten: Rimmer
+//                   fixes" session deals with them and sets kryten_done, with kryten_change (what
+//                   he changed, or why not), kryten_pr and kryten_at.
+//   Looks good      kryten_done -> fixed (dismissed when Kryten changed nothing)
+//   Not right…      kryten_done -> kryten, with Jon's note: Kryten undoes or redoes it next evening
 //   Dismiss         status -> dismissed; dismissed findings are passed back to the next run
 // Each is one stale-checked write; Check now sends repository_dispatch "rimmer".
 
@@ -21,7 +26,7 @@ export const CHECK_SCOPES = ['newsletter', 'listings', 'site'];
 const SCOPE_ORDER = { newsletter: 0, listings: 1, site: 2 };
 // A fix ready for Apply: one Jon asked for, or one Holly drafted with Rimmer's run.
 const READY = ['proposed', 'offered'];
-const FIX_FIELDS = ['fix_status', 'fix_note', 'fix_label', 'fix_field', 'fix_old', 'fix_new', 'fix_reason'];
+const FIX_FIELDS = ['fix_status', 'fix_note', 'fix_label', 'fix_field', 'fix_old', 'fix_new', 'fix_reason', 'kryten_change', 'kryten_pr', 'kryten_at'];
 
 const s = (v) => String(v ?? '').trim();
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
@@ -35,8 +40,9 @@ function finding(r) {
   return f;
 }
 
-// { open, kryten, last }: open findings (newsletter first, problems before checks), those sent to
-// Kryten (newest first, up to 20) and each scope's latest run.
+// { open, kryten, review, last }: open findings (newsletter first, problems before checks), those
+// sent to Kryten (newest first, up to 20), those Kryten has dealt with for Jon to check (newest
+// first) and each scope's latest run.
 export function rimmerRows(table) {
   const rows = (table && table.rows) || [];
   const last = {};
@@ -50,7 +56,9 @@ export function rimmerRows(table) {
       || a.id.localeCompare(b.id));
   const kryten = rows.filter((r) => s(r.status) === 'kryten' && s(r.id)).map(finding)
     .sort((a, b) => b.id.localeCompare(a.id)).slice(0, 20);
-  return { open, kryten, last };
+  const review = rows.filter((r) => s(r.status) === 'kryten_done' && s(r.id)).map(finding)
+    .sort((a, b) => b.kryten_at.localeCompare(a.kryten_at) || b.id.localeCompare(a.id)).slice(0, 30);
+  return { open, kryten, review, last };
 }
 
 const notFound = { error: 'No such finding: reload the page', status: 404 };
@@ -69,6 +77,20 @@ export function planKryten(row, note) {
   if (s(row.status) !== 'open') return closed(row);
   if (['asked', 'applying'].includes(s(row.fix_status))) return { error: 'Holly is still working on this one: wait a minute', status: 409 };
   return { field: 'status', expected: 'open', value: 'kryten', also: { fix_note: clean(note, 600) } };
+}
+
+// Kryten's change checked by Jon (10 Dec): ok -> fixed (dismissed when Kryten changed nothing, so
+// Rimmer won't raise it again); redo -> back to Kryten with Jon's note (required: what's wrong).
+export function planReview(row, op, note) {
+  if (!row) return notFound;
+  if (s(row.status) !== 'kryten_done') return { error: `This finding is ${s(row.status) || 'closed'} now: reload`, status: 409 };
+  if (op === 'ok') return { field: 'status', expected: 'kryten_done', value: s(row.kryten_pr) ? 'fixed' : 'dismissed', say: 'review_ok' };
+  if (op === 'redo') {
+    const n = clean(note, 600);
+    if (!n) return { error: 'Say what is wrong (or "undo it") so Kryten knows what to do', status: 400 };
+    return { field: 'status', expected: 'kryten_done', value: 'kryten', also: { fix_note: `Jon: ${n}` }, say: 'review_redo' };
+  }
+  return { error: `Unknown operation "${op}"`, status: 400 };
 }
 
 // Fix… / Apply / Discard on one open finding. expected = the fix_status the panel showed.

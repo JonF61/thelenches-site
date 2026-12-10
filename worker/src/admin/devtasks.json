@@ -308,6 +308,11 @@
       "waiting": "next live newsletter send",
       "added": "2026-12-10",
       "kryten": true
+    },
+    {
+      "task": "Check the first nightly Kryten: Rimmer fixes runs (Rimmer tab gets kryten_change/kryten_pr/kryten_at columns on the next Rimmer run) and the first change note to a sender",
+      "added": "2026-12-10",
+      "kryten": true
     }
   ]
 }

@@ -71,6 +71,7 @@ jobs:
           NODE_OPTIONS: --require ./lib/claudeusage.js
           RIMMER_MODEL: ${{ vars.RIMMER_MODEL }}
           RIMMER_AUTOFIX: ${{ vars.RIMMER_AUTOFIX }}
+          RIMMER_TO_KRYTEN: ${{ vars.RIMMER_TO_KRYTEN }}
           HOLLY_MODEL: ${{ vars.HOLLY_MODEL }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}

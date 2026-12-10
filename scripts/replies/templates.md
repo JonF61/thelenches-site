@@ -61,6 +61,15 @@ It's already been in the newsletter.
 Good news: "{title}" is now on the website: {link}
 If you don't see it straight away, try refreshing the page.
 
+## changed_one
+We've made a small change to "{title}" on the website: {changes}. You can see it here: {link}
+If anything isn't right, just reply to this email.
+
+## changed_many
+We've made some small changes to your entries on the website:
+{list}
+If anything isn't right, just reply to this email.
+
 ## live_many
 Good news: these are now on the website:
 {titles}
