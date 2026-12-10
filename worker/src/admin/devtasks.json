@@ -302,6 +302,12 @@
       "waiting": "the next email asking to change an entry",
       "added": "2026-12-09",
       "kryten": true
+    },
+    {
+      "task": "Plan doc Build history entry for newsletter send retries and sent-with-warning (10 Dec); then check the next live send's log: any 5xx refusals retried, and a run missing 5 or fewer addresses ends green with a warning.",
+      "waiting": "next live newsletter send",
+      "added": "2026-12-10",
+      "kryten": true
     }
   ]
 }

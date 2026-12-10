@@ -47,6 +47,15 @@ const BATCH = 10;
 const GAP_MS = 1000;
 const FROM_CHECK_EVERY = 25;
 const MAX_CONSECUTIVE_FAILS = 5;
+// Retry (10 Dec, Jon): an address Gmail refused with a temporary error (5xx, 408) is tried
+// again at the end of the run, after each wait in RETRY_WAITS_MS. A permanent refusal (other
+// 4xx, e.g. a bad address) is not retried; hard bounces arrive later and the Daily
+// diagnostic moves them to Do Not Send. Rows already "sent" or "stuck" are never touched.
+const RETRY_WAITS_MS = [30 * 1000, 2 * 60 * 1000];
+// Sent with a warning (10 Dec, Jon): a live run that reaches everyone but a few addresses
+// finishes green (status sent, a warning in the log and Issues notes) instead of failing.
+const WARN_ONLY_MAX = 5; // failed + stuck at most this many…
+const WARN_ONLY_SHARE = 0.02; // …and at most this share of the recipients
 const TIME_BUDGET_MS = 50 * 60 * 1000; // workflow timeout is 60 min
 const CANARY_DOMAINS = [...new Set(['thelenches.org.uk', 'alphaquad.co.uk', String(siteConfig().domain || '')].filter(Boolean))];
 const MODES = ['off', 'shadow', 'canary', 'live'];
@@ -208,6 +217,19 @@ async function assertSendAs() {
   if (!allowed.includes(FROM)) throw new Error(`${FROM} is not a "Send mail as" address on ${process.env.GMAIL_USER}`);
 }
 
+// A Gmail refusal worth trying again later: server errors and timeouts, never quota (that
+// stops the run) or a 4xx about the message or address.
+function isTemporary(err) {
+  const status = err && err.response && Number(err.response.status);
+  return status >= 500 || status === 408;
+}
+
+// Whether a finished run's leftovers are few enough to count as sent with a warning.
+function warnOnly(res, total) {
+  const bad = (res.failed || 0) + (res.stuck || 0);
+  return bad > 0 && bad <= WARN_ONLY_MAX && bad <= Math.max(1, Math.floor(total * WARN_ONLY_SHARE));
+}
+
 function isQuota(err) {
   const status = err && err.response && err.response.status;
   return status === 429 || /quota|rate ?limit|limit exceeded|too many/i.test(errMsg(err));
@@ -319,7 +341,7 @@ async function applyCounts(issueDate) {
 
 /* -------------------------------------------------------- Send loop -- */
 
-async function sendAll({ key, targets, issue, fromName, runId, startedMs }) {
+async function sendAll({ key, targets, issue, fromName, runId, startedMs, waits = RETRY_WAITS_MS, gapMs = GAP_MS }) {
   const sHeaders = await headersOf('Sends');
   const target = new Set(targets);
   const mineOf = async () => (await g.readTable('Sends')).filter((r) => str(r.issue_id) === key);
@@ -363,6 +385,51 @@ async function sendAll({ key, targets, issue, fromName, runId, startedMs }) {
   let consecutive = [];
   let stop = '';
   let fromRewritten = '';
+  const retryable = []; // rows refused this run with a temporary error
+  // Sends one row; returns its Sends update. Sets stop / fromRewritten as before.
+  const sendOne = async (r, prefix = '') => {
+    const email = lc(r.email);
+    try {
+      // Each recipient gets their own unsubscribe link (footer + one-click header).
+      const mine = personalise(issue, email);
+      const id = await g.sendMail({
+        to: email, from: FROM, fromName, subject: issue.subject, html: mine.html, text: mine.text,
+        headers: {
+          ...mine.headers,
+          'Auto-Submitted': 'auto-generated',
+          Precedence: 'bulk',
+        },
+      });
+      sentThisRun += 1;
+      consecutive = [];
+      let note = prefix;
+      if (sentThisRun === 1 || sentThisRun % FROM_CHECK_EVERY === 0) {
+        const check = await g.getMessage(id);
+        if (check.fromAddress !== FROM) {
+          fromRewritten = `Gmail rewrote From to ${check.fromAddress} (message ${id})`;
+          stop = 'From rewritten';
+          note = appendNote(note, fromRewritten);
+        } else note = appendNote(note, 'From checked');
+      }
+      return { status: 'sent', sent_at: stamp(), gmail_id: id, notes: note };
+    } catch (err) {
+      if (!err || !err.response) {
+        // No answer from Gmail: it may have sent. Never retry.
+        stop = 'no response from Gmail';
+        return { status: 'stuck', notes: appendNote(prefix, `no response from Gmail, may have sent: ${errMsg(err)}`) };
+      }
+      if (isQuota(err)) {
+        stop = 'Gmail quota or rate limit';
+        return { status: 'queued', started_at: '', notes: appendNote(prefix, `quota: ${errMsg(err)}`) };
+      }
+      consecutive.push(r._row);
+      if (consecutive.length >= MAX_CONSECUTIVE_FAILS) stop = `${MAX_CONSECUTIVE_FAILS} failures in a row`;
+      const temp = isTemporary(err);
+      if (temp) retryable.push(r);
+      return { status: 'failed', notes: appendNote(prefix, `${temp ? '' : 'permanent: '}${errMsg(err)}`) };
+    }
+  };
+
   for (let i = 0; i < queue.length && !stop; i += BATCH) {
     if (Date.now() - startedMs > TIME_BUDGET_MS) { stop = 'time budget reached'; break; }
     const batch = queue.slice(i, i + BATCH);
@@ -371,45 +438,8 @@ async function sendAll({ key, targets, issue, fromName, runId, startedMs }) {
     for (const r of batch) {
       if (stop) { results.push([r._row, { status: 'queued', started_at: '', notes: `not attempted (${stop})` }]); continue; }
       const t0 = Date.now();
-      const email = lc(r.email);
-      try {
-        // Each recipient gets their own unsubscribe link (footer + one-click header).
-        const mine = personalise(issue, email);
-        const id = await g.sendMail({
-          to: email, from: FROM, fromName, subject: issue.subject, html: mine.html, text: mine.text,
-          headers: {
-            ...mine.headers,
-            'Auto-Submitted': 'auto-generated',
-            Precedence: 'bulk',
-          },
-        });
-        sentThisRun += 1;
-        consecutive = [];
-        let note = '';
-        if (sentThisRun === 1 || sentThisRun % FROM_CHECK_EVERY === 0) {
-          const check = await g.getMessage(id);
-          if (check.fromAddress !== FROM) {
-            fromRewritten = `Gmail rewrote From to ${check.fromAddress} (message ${id})`;
-            stop = 'From rewritten';
-            note = fromRewritten;
-          } else note = 'From checked';
-        }
-        results.push([r._row, { status: 'sent', sent_at: stamp(), gmail_id: id, notes: note }]);
-      } catch (err) {
-        if (!err || !err.response) {
-          // No answer from Gmail: it may have sent. Never retry.
-          results.push([r._row, { status: 'stuck', notes: `no response from Gmail, may have sent: ${errMsg(err)}` }]);
-          stop = 'no response from Gmail';
-        } else if (isQuota(err)) {
-          results.push([r._row, { status: 'queued', started_at: '', notes: `quota: ${errMsg(err)}` }]);
-          stop = 'Gmail quota or rate limit';
-        } else {
-          results.push([r._row, { status: 'failed', notes: errMsg(err) }]);
-          consecutive.push(r._row);
-          if (consecutive.length >= MAX_CONSECUTIVE_FAILS) stop = `${MAX_CONSECUTIVE_FAILS} failures in a row`;
-        }
-      }
-      await sleep(Math.max(0, GAP_MS - (Date.now() - t0)));
+      results.push([r._row, await sendOne(r)]);
+      await sleep(Math.max(0, gapMs - (Date.now() - t0)));
     }
     await writeRows('Sends', sHeaders, results);
     if (stop === `${MAX_CONSECUTIVE_FAILS} failures in a row`) {
@@ -418,10 +448,31 @@ async function sendAll({ key, targets, issue, fromName, runId, startedMs }) {
     }
   }
 
+  // 5. Retry: only rows refused this run with a temporary error, only if the run finished
+  // cleanly, each wait permitting the time budget. One row at a time, marked sending first.
+  let retried = 0;
+  for (let pass = 0; pass < waits.length && retryable.length && !stop; pass += 1) {
+    const wait = waits[pass];
+    if (Date.now() - startedMs + wait > TIME_BUDGET_MS) break;
+    console.log(`Retry ${pass + 1}: ${retryable.length} address(es) after ${Math.round(wait / 1000)}s.`);
+    await sleep(wait);
+    const todo = retryable.splice(0);
+    consecutive = [];
+    for (const r of todo) {
+      if (stop) break;
+      await writeRows('Sends', sHeaders, [[r._row, { status: 'sending', started_at: stamp(), run_id: runId }]]);
+      const prev = (await mineOf()).find((x) => x._row === r._row);
+      const upd = await sendOne(r, appendNote(prev && prev.notes, `retry ${pass + 1}`));
+      retried += 1;
+      await writeRows('Sends', sHeaders, [[r._row, upd]]);
+      await sleep(gapMs);
+    }
+  }
+
   const final = await mineOf();
   const count = (s) => final.filter((r) => lc(r.status) === s).length;
   return {
-    stop, fromRewritten, sentThisRun,
+    stop, fromRewritten, sentThisRun, retried,
     sent: count('sent'), queued: count('queued'), failed: count('failed'), stuck: count('stuck'),
   };
 }
@@ -554,7 +605,8 @@ async function main() {
     } else console.warn('Warning: the Worker\'s count image did not answer: sending with plain links (no counts).');
   }
   const res = await sendAll({ key, targets, issue: sendIssue, fromName, runId, startedMs });
-  const summary = `${mode}${autosend ? ' (auto)' : ''} ${stamp()}: ${res.sent} sent, ${res.failed} failed, ${res.stuck} stuck, ${res.queued} queued`;
+  const summary = `${mode}${autosend ? ' (auto)' : ''} ${stamp()}: ${res.sent} sent, ${res.failed} failed, ${res.stuck} stuck, ${res.queued} queued`
+    + (res.retried ? ` (${res.retried} retried)` : '');
   console.log(summary + (res.stop ? ` (stopped: ${res.stop})` : ''));
 
   if (res.fromRewritten) {
@@ -568,13 +620,23 @@ async function main() {
   if (mode === 'canary') {
     await g.updateRow('Issues', row._row, { notes: appendNote(check.notes, summary) });
   } else {
+    const warning = (res.failed || res.stuck) ? `; WARNING: ${res.failed + res.stuck} address(es) missed, see Sends` : '';
     await g.updateRow('Issues', row._row, {
       status: 'sent', sent_at: new Date().toISOString(), recipients: res.sent,
-      notes: appendNote(check.notes, summary),
+      notes: appendNote(check.notes, summary + warning),
     });
     await applyCounts(issueDate);
   }
-  if (res.stuck || res.failed) throw new Error(`Finished with ${res.failed} failed and ${res.stuck} stuck: see the Sends tab`);
+  if (res.stuck || res.failed) {
+    const msg = `Finished with ${res.failed} failed and ${res.stuck} stuck: see the Sends tab`;
+    if (mode === 'live' && warnOnly(res, targets.length)) {
+      // A few addresses missed: the issue went out, so the run is green with a warning.
+      console.log(`::warning title=Newsletter sent with a warning::${msg} (the issue is sent: do not press Send again)`);
+      console.log('Done, with a warning.');
+      return;
+    }
+    throw new Error(msg);
+  }
   console.log('Done.');
 }
 
@@ -585,4 +647,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildRecipients, canaryList, baseline, usedLast24h, otherSitesUsed, minuteKey, stamp, loadSnapshot, DAY_WARN, DAY_LIMIT };
+module.exports = { sendAll, isTemporary, warnOnly, WARN_ONLY_MAX, buildRecipients, canaryList, baseline, usedLast24h, otherSitesUsed, minuteKey, stamp, loadSnapshot, DAY_WARN, DAY_LIMIT };
