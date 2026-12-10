@@ -8,7 +8,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { anchorUrl, eventPageUrl, calendarUrl, googleCalendarLink } = require('../../lib/anchors');
+const { anchorUrl, eventPageUrl, calendarUrl, googleCalendarLink, isCancelled } = require('../../lib/anchors');
 const { siteConfig } = require('../../lib/site');
 const { mapUrl, daysLeftText } = require('../../lib/planning');
 
@@ -295,8 +295,9 @@ function linkLine(link, link2) {
 
 // The event's own link (if any) and "Add to calendar" on one line, as on the Events page.
 function eventLinks(ev) {
-  const cal = calendarUrl(ev);
-  const gcal = googleCalendarLink(ev);
+  // A cancelled event gets no calendar links (10 Dec 2026, Rimmer).
+  const cal = isCancelled(ev.title) ? '' : calendarUrl(ev);
+  const gcal = isCancelled(ev.title) ? '' : googleCalendarLink(ev);
   // Two calendar links (5 Nov 2026): Google's own page, and the .ics for Outlook / Apple.
   const parts = [ev.link ? fieldLink(a(ev.link.url, ev.link.text, C.accentText), 'link') : '', ev.link2 ? fieldLink(a(ev.link2.url, ev.link2.text, C.accentText), 'link2') : ''].filter(Boolean);
   // "Add to: Google Calendar · Other calendar" (Jon, 5 Nov).

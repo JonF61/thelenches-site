@@ -12,6 +12,8 @@ const { mapUrl } = require('../lib/planning');
 assert.equal(niceTime('16:00-18:00'), '4pm to 6pm');
 assert.equal(niceTime('10:00-12:00'), '10am to noon');
 assert.equal(niceTime('19:30'), '7.30pm');
+assert.equal(niceTime('19:00-23:59'), '7pm', '23:59 is no finish time (10 Dec, Rimmer)');
+assert.equal(niceTime('19:00-23:00'), '7pm to 11pm');
 assert.equal(niceTime('19:15-'), '7.15pm');
 assert.equal(niceTime('19:30-23:00'), '7.30pm to 11pm');
 assert.equal(niceTime('00:00'), 'midnight');

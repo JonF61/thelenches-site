@@ -374,12 +374,33 @@
       "id": "ellenden-farm-shop",
       "name": "Ellenden Farm Shop",
       "area": "Harvington and Norton",
-      "where": "Harvington",
+      "where": "Evesham Road, Harvington",
       "type": "Farm kitchen café",
+      "food": "Home-cooked meals made with local produce",
+      "phone": "01386 870296",
       "website": {
         "text": "ellendenfarmshop.co.uk",
         "url": "https://www.ellendenfarmshop.co.uk/"
-      }
+      },
+      "serves": [
+        "breakfast",
+        "lunch",
+        "afternoon-tea",
+        "coffee"
+      ],
+      "garden": true,
+      "dogs": true,
+      "fire": true,
+      "lat": 52.13964,
+      "lng": -1.92876,
+      "image": {
+        "url": "/images/eat/ellenden-farm-shop-cafe.jpg",
+        "alt": "Ellenden Farm Shop Café, Evesham Road, Harvington",
+        "credit": "Jeff Gogarty, CC BY-SA 2.0",
+        "creditUrl": "https://www.geograph.org.uk/photo/8401313"
+      },
+      "highlight": "Breakfast, lunch and a view of the Vale; wood burner on colder days",
+      "note": "Book afternoon tea at least 48 hours ahead"
     },
     {
       "id": "golden-cross",

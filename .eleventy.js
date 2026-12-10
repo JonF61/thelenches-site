@@ -362,6 +362,8 @@ module.exports = async function (eleventyConfig) {
   eleventyConfig.addFilter("inLenches", inLenches);
   const { placeLabel } = require("./lib/placelabel.js");
   eleventyConfig.addFilter("placeLabel", placeLabel);
+  // A cancelled or postponed event: no "Add to" calendar links (lib/anchors.js; 10 Dec 2026, Rimmer).
+  eleventyConfig.addFilter("isCancelled", (t) => require("./lib/anchors.js").isCancelled(t));
   // Prefilled Google Calendar page for an event (Events page, beside the .ics download; 5 Nov 2026).
   eleventyConfig.addFilter("googleCal", (e, siteUrl) => {
     const { googleCalendarUrl } = require("./lib/ics.js");
