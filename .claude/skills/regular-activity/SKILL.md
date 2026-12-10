@@ -50,5 +50,5 @@ All regulars live in one file, `sites/lenches/items/regulars.json` (`regulars` a
 ## 4. Finish
 - `node scripts/test-regulars.js && node scripts/test-regular.js`, plus an Eleventy build of both sites.
 - Commit with a plain subject ("Add Rangers (Harvington Guides) to regular activities"), then PR and merge (`finish-job` skill).
-- If it came in as an email submission, tell Jon to tap **Done already** on that submission in the panel.
+- If it came in as an email submission, tell Jon to tap **Added to Regular activities** (the regular-activity version of Done already) on that submission in the panel.
 - If it came from Holly's village hall email or a devtasks to-do, remove that to-do.
