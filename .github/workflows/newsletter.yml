@@ -7,19 +7,21 @@ name: Newsletter build and send
 #   send      scripts/newsletter/send.js, as Settings newsletter_mode says
 #   autosend  does nothing unless holiday mode is on AND newsletter_mode is live
 #   remind    emails the preview address if the issue still needs you
+#   resend    Run workflow only: a sent issue's failed addresses again (send.js RESEND_FAILED)
 on:
   repository_dispatch:
     types: [newsletter]
   workflow_dispatch:
     inputs:
       action:
-        description: "build / send / remind / autosend"
+        description: "build / send / remind / autosend / resend (failed addresses of a sent issue)"
         type: choice
         options:
           - build
           - send
           - remind
           - autosend
+          - resend
         default: build
       issue_date:
         description: "Issue date YYYY-MM-DD (build/remind: blank = default; send: required)"
@@ -30,7 +32,7 @@ on:
         type: boolean
         default: false
       confirm_count:
-        description: "Send only (canary/live): recipient count, must match exactly"
+        description: "Send/resend only: recipient count (resend: number of failed addresses), must match exactly"
         required: false
         default: ""
 
@@ -76,7 +78,7 @@ jobs:
           SHADOW: ${{ inputs.shadow }}
 
   send:
-    if: contains(fromJSON('["send","autosend"]'), github.event.client_payload.action || inputs.action || 'build')
+    if: contains(fromJSON('["send","autosend","resend"]'), github.event.client_payload.action || inputs.action || 'build')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
@@ -98,6 +100,7 @@ jobs:
           EXPECT_HASH: ${{ github.event.client_payload.expect_hash }}
           EXPECT_MODE: ${{ github.event.client_payload.expect_mode }}
           AUTOSEND: ${{ (github.event.client_payload.action || inputs.action) == 'autosend' }}
+          RESEND_FAILED: ${{ inputs.action == 'resend' }}
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
 
   remind:
