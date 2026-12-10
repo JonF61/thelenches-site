@@ -40,6 +40,7 @@ const reset = () => {
   posts = [];
   rimmer = {
     kryten: [],
+    review: [],
     last: { newsletter: '2026-11-01 18:37', listings: '2026-11-01 19:17' },
     open: [
       F('K1-n1', 'newsletter', 'problem', 'newsletter', 'Website update', 'The same two pages are announced twice.', { quote: 'There are two new pages', suggestion: 'Remove one of the two.' }),
@@ -69,6 +70,11 @@ const server = http.createServer(async (req, res) => {
       rimmer.open = rimmer.open.filter((x) => x.id !== body.id);
       rimmer.kryten.unshift({ ...f, fix_note: body.note });
       return send({ ok: true, message: 'Sent to Kryten' });
+    }
+    if (url.pathname === '/admin/api/rimmer-review') {
+      if (body.op === 'redo' && !String(body.note || '').trim()) return send({ ok: false, error: 'Say what is wrong' }, 'application/json', 400);
+      rimmer.review = rimmer.review.filter((x) => x.id !== body.id);
+      return send({ ok: true, message: body.op === 'ok' ? 'Thanks: marked as checked.' : 'Sent back to Kryten with your note' });
     }
     if (url.pathname === '/admin/api/rimmer-fix') {
       const f = rimmer.open.find((x) => x.id === body.id);
@@ -247,6 +253,42 @@ try {
     assert.match(asked, /Dismiss 2 findings\? Rimmer won't raise them again\./);
     await c2.locator('.finding').first().waitFor({ state: 'detached' });
     assert.deepEqual(posts.slice(-2), [['/admin/api/rimmer-dismiss', { id: 'K3-s1' }], ['/admin/api/rimmer-dismiss', { id: 'K3-s2' }]]);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  // Kryten's changes to check (10 Dec, Jon): Looks good, Not right… with a note.
+  for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+    reset();
+    rimmer.open = [];
+    rimmer.review = [
+      F('K4-l1', 'listings', 'problem', '/events/', 'Carol service — St Peter\'s', 'The poster says 6.30pm but the listing says 6pm.', { quote: 'from 6pm', kryten_change: 'Changed the start time in the event\'s text: "Carols from 6pm" → "Carols from 6.30pm" (as on the poster). The sender\'s note is waiting in Approvals.', kryten_pr: 'https://github.com/JonF61/thelenches-site/pull/999', kryten_at: '2026-12-10 20:52' }),
+      F('K4-s1', 'site', 'check', '/living-here/', 'Bus times', 'The 247 timetable link may be out of date.', { kryten_change: 'Not changed: the link still works and shows the current timetable (checked 10 Dec).', kryten_at: '2026-12-10 20:55' }),
+    ];
+    const page = await browser.newPage({ viewport });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/admin`);
+    const card = page.locator('.main .card.rimmer');
+    await card.locator('.finding.review').first().waitFor();
+    const text = await card.innerText();
+    assert.match(text, /Rimmer \(0\)/);
+    assert.match(text, /Kryten's changes to check \(2\)/);
+    assert.match(text, /Kryten changed it\s+\/events\/ · Carol service/);
+    assert.match(text, /Kryten didn't change it\s+\/living-here\/ · Bus times/);
+    const carol = card.locator('.finding.review', { hasText: 'Carol service' });
+    assert.equal(await carol.locator('a', { hasText: 'See exactly what changed' }).getAttribute('href'), 'https://github.com/JonF61/thelenches-site/pull/999');
+    assert.equal(await card.locator('.finding.review', { hasText: 'Bus times' }).locator('button', { hasText: 'OK' }).count(), 1);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(wide, false, 'no sideways scroll');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `rimmer-review-${name}.png`), fullPage: true });
+    await carol.locator('button', { hasText: 'Not right…' }).click();
+    await carol.locator('textarea').fill('Undo it: the poster was wrong');
+    await carol.locator('button', { hasText: 'Send back to Kryten' }).click();
+    await carol.waitFor({ state: 'detached' });
+    assert.deepEqual(posts.at(-1), ['/admin/api/rimmer-review', { id: 'K4-l1', op: 'redo', note: 'Undo it: the poster was wrong' }]);
+    await card.locator('.finding.review button', { hasText: 'OK' }).click();
+    await card.locator('.finding.review').first().waitFor({ state: 'detached' });
+    assert.deepEqual(posts.at(-1), ['/admin/api/rimmer-review', { id: 'K4-s1', op: 'ok', note: '' }]);
     assert.deepEqual(errors, []);
     await page.close();
   }

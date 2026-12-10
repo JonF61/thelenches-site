@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Record one scheduled-routine run in the Lenches Sheet's Routine runs tab (3 Dec 2026, Jon).
 
-Every scheduled Claude session (failed-runs, clear-down, planning, cartoon, review) calls this as
+Every scheduled Claude session (failed-runs, clear-down, planning, cartoon, review, rimmer-fixes) calls this as
 its LAST step, so the Daily diagnostic can tell a routine that never ran, or ran but failed, from
 one that worked (lib/freshness.js routineProblems). The scheduler's own "succeeded" only means the
 session ended, not that the job got done: on 2 Dec the planning routine "succeeded" without pushing.
 
   python3 .claude/skills/sheet-access/routine_run.py ROUTINE OUTCOME "short note"
 
-ROUTINE: failed-runs | clear-down | planning | cartoon | review
+ROUTINE: failed-runs | clear-down | planning | cartoon | review | rimmer-fixes
 OUTCOME: done (the job got done, nothing for Jon) | action (done, but Jon must do something) |
          failed (the job did not get done: a push refused, a page unreadable, a crash)
 The note is public-safe text only (no addresses, no personal details): it is what the panel and the
@@ -20,7 +20,7 @@ import os
 import subprocess
 import sys
 
-ROUTINES = {'failed-runs', 'clear-down', 'planning', 'cartoon', 'review'}
+ROUTINES = {'failed-runs', 'clear-down', 'planning', 'cartoon', 'review', 'rimmer-fixes'}
 OUTCOMES = {'done', 'action', 'failed'}
 
 

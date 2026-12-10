@@ -144,6 +144,8 @@
 //   POST /admin/api/rimmer-dismiss { id }: one stale-checked write of that finding's status
 //                                   (open -> dismissed); the next check is told not to raise it again
 //   POST /admin/api/rimmer-kryten { id, note }: open -> kryten (Send to Kryten), one stale-checked write
+//   POST /admin/api/rimmer-review  { id, op: ok|redo, note }: Jon checks a change Kryten made
+//                                   (kryten_done -> fixed/dismissed, or back to kryten with his note)
 //   POST /admin/api/rimmer-fix     { id, op: propose|apply|discard, note, expected }: Fix… (Holly
 //                                   proposes one change; decide() rfix), Apply (decide() rfix_ok),
 //                                   Discard; each one stale-checked write of fix_status first
@@ -217,7 +219,7 @@ import {
 import { ITEM_TAB, REPLY_TAB, autonomyStats, planIgnore } from './autonomy.js';
 import { SETTING as WINDOW_SETTING, EMAIL_SETTING as WINDOW_EMAILS, COLUMN as WINDOW_COLUMN, windowStatus, planAudit, isWindowTime } from './autowindow.mjs';
 import { submissionHistory } from './history.js';
-import { RIMMER_TAB, CHECK_SCOPES, rimmerRows, planDismiss, planKryten, planFix, planApplyMany, batchId } from './rimmer.js';
+import { RIMMER_TAB, CHECK_SCOPES, rimmerRows, planDismiss, planKryten, planReview, planFix, planApplyMany, batchId } from './rimmer.js';
 import { CLIENT_CSS } from './ui/css.js';
 import { CLIENT_JS, UI_VERSION } from './ui/client.js';
 import { PAGEEDIT_JS, PAGEEDIT_CSS, PAGEEDIT_VERSION } from './ui/pageedit.js';
@@ -1007,6 +1009,7 @@ async function doRimmer(env, body, what) {
   const row = matches[0];
   const plan = what === 'dismiss' ? planDismiss(row)
     : what === 'kryten' ? planKryten(row, body.note)
+      : what === 'review' ? planReview(row, String(body.op || ''), body.note)
       : planFix(row, { op: String(body.op || ''), note: body.note, expected: body.expected });
   if (plan.error) return json({ ok: false, ...plan }, plan.status);
   const r = await checkedWrite(env, { tab: RIMMER_TAB, keyCol: 'id', key: id, field: plan.field, expected: plan.expected, value: plan.value, also: plan.also || null });
@@ -1018,10 +1021,12 @@ async function doRimmer(env, body, what) {
   }
   const msg = {
     dismiss: 'Dismissed: Rimmer won\'t raise it again.',
-    kryten: 'Sent to Kryten: he picks these up at the start of each session.',
+    kryten: 'Sent to Kryten: he deals with these each evening (20:47).',
+    review_ok: 'Thanks: marked as checked.',
+    review_redo: 'Sent back to Kryten with your note: he looks at it this evening.',
     rfix: 'Holly is looking for the entry and drafting a fix…',
     rfix_ok: 'Applying the fix: the site rebuilds in a few minutes.',
-  }[plan.action || what] || 'Fix discarded.';
+  }[plan.say || plan.action || what] || 'Fix discarded.';
   return json({ ok: true, value: plan.value, message: msg });
 }
 
@@ -1320,6 +1325,7 @@ export async function handleAdmin(request, rawEnv) {
       }
       if (path === '/admin/api/rimmer-dismiss') return await doRimmer(env, body, 'dismiss');
       if (path === '/admin/api/rimmer-kryten') return await doRimmer(env, body, 'kryten');
+      if (path === '/admin/api/rimmer-review') return await doRimmer(env, body, 'review');
       if (path === '/admin/api/rimmer-fix') return await doRimmer(env, body, 'fix');
       if (path === '/admin/api/rimmer-apply-many') return await doRimmerMany(env, body);
       if (path === '/admin/api/rimmer-run') {

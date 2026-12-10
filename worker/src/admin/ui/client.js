@@ -4431,6 +4431,8 @@ export const CLIENT_JS = String.raw`
   }
   S.fixForm = S.fixForm || {};
   S.fixNote = S.fixNote || {};
+  S.reviewForm = S.reviewForm || {};
+  S.reviewNote = S.reviewNote || {};
   // Apply all ticked (5 Nov, Jon): the ready fixes Jon has ticked, by finding id.
   S.fixTick = S.fixTick || {};
   // Any finding not being worked on can be ticked (Send to Kryten / Dismiss); Apply takes the ready ones.
@@ -4642,6 +4644,37 @@ export const CLIENT_JS = String.raw`
         h('button', { class: 'btn link', title: 'For anything needing judgement or code', onclick: function () { krytenFinding(f); } }, 'Send to Kryten'),
         h('button', { class: 'btn link', title: 'Close this finding; Rimmer won\'t raise it again', onclick: function () { dismissFinding(f); } }, 'Dismiss')));
   }
+  // Kryten's changes to check (10 Dec, Jon): findings Kryten dealt with in his evening session.
+  // Looks good closes it; Not right… sends it back with Jon's note (undo, or what's wrong).
+  async function reviewOp(f, op) {
+    var note = op === 'redo' ? str(S.reviewNote[f.id]) : '';
+    var r = await api('/admin/api/rimmer-review', { id: f.id, op: op, note: note });
+    if (!r.ok) { toast(r.json.error || ('HTTP ' + r.status), true); if (r.status === 409) { S.rimmer = null; render(); } return; }
+    S.rimmer.review = (S.rimmer.review || []).filter(function (x) { return x.id !== f.id; });
+    if (op === 'redo') S.rimmer.kryten = [Object.assign({}, f, { fix_note: 'Jon: ' + note })].concat(S.rimmer.kryten || []);
+    delete S.reviewForm[f.id]; delete S.reviewNote[f.id];
+    toast(r.json.message || 'Done');
+    render();
+  }
+  function reviewEl(f) {
+    var changed = !!f.kryten_pr;
+    var form = S.reviewForm[f.id] ? h('div', { class: 'fix-form' },
+      h('textarea', { class: 'f', rows: 3, maxlength: 600, placeholder: 'What\'s wrong? e.g. "Undo it" or "The time is 7.30pm, not 7pm".',
+        'aria-label': 'What is wrong', oninput: function (e) { S.reviewNote[f.id] = e.target.value; } }, S.reviewNote[f.id] || ''),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', onclick: function () { reviewOp(f, 'redo'); } }, 'Send back to Kryten'),
+        h('button', { class: 'btn link', onclick: function () { delete S.reviewForm[f.id]; render(); } }, 'Cancel'))) : null;
+    return h('div', { class: 'finding review' },
+      h('div', null, h('span', { class: 'badge ' + (changed ? 'ok' : 'info') }, changed ? 'Kryten changed it' : 'Kryten didn\'t change it'), ' ',
+        h('b', null, [f.scope === 'newsletter' ? 'Newsletter' : f.page, f.where].filter(Boolean).join(' · '))),
+      h('div', { class: 'meta' }, 'Rimmer: ' + f.problem + (f.quote ? ' ("' + f.quote + '")' : '')),
+      h('div', { class: 'kryten-change' }, f.kryten_change || '(no note)'),
+      h('div', { class: 'meta' }, f.kryten_at ? when(f.kryten_at) : '',
+        changed ? [f.kryten_at ? ' · ' : '', h('a', { href: f.kryten_pr, target: '_blank', rel: 'noopener' }, 'See exactly what changed')] : null),
+      form ? form : h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', title: changed ? 'The change is right: close this finding' : 'Fine as it is: close this finding; Rimmer won\'t raise it again', onclick: function () { reviewOp(f, 'ok'); } }, changed ? 'Looks good' : 'OK'),
+        h('button', { class: 'btn', title: 'Tell Kryten what is wrong (or "undo it"); he deals with it this evening', onclick: function () { S.reviewForm[f.id] = true; render(); } }, changed ? 'Not right…' : 'Reply…')));
+  }
   function checkButton(scope, label) {
     return h('button', { class: 'btn', disabled: S.ckBusy ? true : null, title: 'Rimmer reads it now and lists any problems here; he changes nothing',
       onclick: function () { runCheck(scope); } }, S.ckBusy === scope ? 'Checking…' : label);
@@ -4660,7 +4693,8 @@ export const CLIENT_JS = String.raw`
         li('Discard fix', 'throws Holly\'s fix away but keeps the finding open.'),
         li('Fix… / Ask again…', 'type what it should say (a phone number, the right date, the web address) and Holly drafts again. She never adds details nobody gave her, and official statements only get typos corrected.'),
         li('Holly couldn\'t fix it', 'says why; usually she needs a detail from you, or it is something only Kryten can change.'),
-        li('Send to Kryten', 'for anything needing judgement or code; your note goes with it.'),
+        li('Send to Kryten', 'for anything needing judgement or code; your note goes with it. A finding Holly couldn\'t fix goes to Kryten by itself.'),
+        li('Kryten\'s changes to check', 'Kryten works through what was sent to him each evening at 20:47 and says here what he changed (or why he didn\'t). See exactly what changed opens the change on GitHub. Looks good (or OK) closes it; Not right… (or Reply…) sends it back with your note, and he undoes or redoes it the next evening. If he changed an emailed submission, the sender\'s note waits in Approvals for your Approve.'),
         li('Dismiss', 'closes the finding; Rimmer won\'t raise it again.')),
       h('p', { class: 'meta' }, 'Rimmer checks the newsletter on Wednesday evenings (and that it agrees with the website\'s Events, Notices, Roads and Regular activities pages), the listings pages on Sundays and the whole site on the 1st of each month; the Check buttons run him now. A newer check replaces findings you haven\'t acted on.'));
   }
@@ -4670,8 +4704,10 @@ export const CLIENT_JS = String.raw`
     var lastRun = c && c.last ? scopes.map(function (sc) { return c.last[sc] ? CHECK_LABELS[sc] + ' last checked ' + when(c.last[sc]) : ''; }).filter(Boolean).join(' · ') : '';
     var list = c && Array.isArray(c.open) ? c.open.filter(function (f) { return scopes.indexOf(f.scope) >= 0; }) : [];
     var kr = showKryten && c && Array.isArray(c.kryten) ? c.kryten : [];
+    var rv = c && Array.isArray(c.review) ? c.review.filter(function (f) { return scopes.indexOf(f.scope) >= 0; }) : [];
+    var reviewList = rv.length ? h('div', { class: 'kryten-list' }, h('h3', null, 'Kryten\'s changes to check (' + rv.length + ')'), rv.map(reviewEl)) : null;
     // Nothing to show (4 Nov, Jon): one short row, the intro left out, How this works still there.
-    if (c && !c.error && !list.length && !kr.length) {
+    if (c && !c.error && !list.length && !kr.length && !rv.length) {
       return h('div', { class: 'card rimmer compact' },
         h('div', { class: 'intro-row' },
           h('div', { class: 'intro-wrap' }, h('h2', null, title + ' (0)'),
@@ -4684,6 +4720,7 @@ export const CLIENT_JS = String.raw`
         h('div', { class: 'actions' }, buttons.map(function (b) { return checkButton(b[0], b[1]); }))),
       intro ? h('p', { class: 'meta' }, intro) : null,
       rimmerHelp(),
+      reviewList,
       !c ? h('p', { class: 'meta' }, 'Loading…') : c.error ? errorNote(c, 'The Rimmer tab')
         : list.length ? [batchBar(list), list.map(findingEl)] : h('p', { class: 'meta' }, lastRun ? 'Nothing found.' : 'Not checked yet.'),
       lastRun ? h('p', { class: 'meta' }, lastRun) : null,
@@ -4901,7 +4938,8 @@ export const CLIENT_JS = String.raw`
     // Rimmer's open findings (newsletter, listings, whole site).
     var ck = rimmerData();
     var ckOpen = ck && Array.isArray(ck.open) ? ck.open : [];
-    action('Rimmer', ckOpen.length, !!(ck && !ck.error), rimmerCard('Rimmer', ['newsletter', 'listings', 'site'], [['listings', 'Check listings'], ['site', 'Check whole site']], null, true));
+    var ckReview = ck && Array.isArray(ck.review) ? ck.review : [];
+    action('Rimmer', ckOpen.length + ckReview.length, !!(ck && !ck.error), rimmerCard('Rimmer', ['newsletter', 'listings', 'site'], [['listings', 'Check listings'], ['site', 'Check whole site']], null, true));
     if (clear.length) els.push(h('div', { class: 'card sum' }, h('p', { class: 'sum-clear' }, h('b', null, 'No action needed on: '), clear.join(' / '))));
 
     if (!all) {
