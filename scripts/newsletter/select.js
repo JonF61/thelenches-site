@@ -52,6 +52,7 @@ const inLenches = (x) => THIS_SITE === 'lenches' && inLenchesArea(x);
 const { bodyOf } = require('../../lib/wording');
 const { localSource } = require('../../lib/sources');
 const anchors = require('../../lib/anchors');
+const { isCancelled } = anchors;
 const { weekForIssue, closingSoon, atCommittee } = require('../../lib/planning');
 
 const WINDOW_DAYS = 14;
@@ -161,6 +162,8 @@ function recentRegulars(list, issueDate) {
 // A submission's time cell as the site writes times (26 Nov 2026, Jon, after Rimmer read
 // "16:00-18:00" in both issues): 24-hour "HH:MM", "HH:MM-HH:MM" or "HH:MM-" become "4pm",
 // "4pm to 6pm", "7.30pm"; noon and midnight by name. Anything else is shown as typed.
+// An end of 23:59 is a stand-in for "no finish time given", not a real one, so it is dropped
+// (10 Dec 2026, Rimmer: "7pm to 11.59pm" for a Tennis Doo whose text says only "from 7pm").
 function hm12(h, m) {
   const hh = Number(h); const mm = Number(m);
   if (!(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59)) return null;
@@ -173,7 +176,7 @@ function niceTime(t) {
   const m = /^\s*(\d{1,2})[:.](\d{2})\s*(?:(?:-|–|to)\s*(?:(\d{1,2})[:.](\d{2}))?)?\s*$/i.exec(String(t || ''));
   if (!m) return String(t || '').trim();
   const a = hm12(m[1], m[2]);
-  const b = m[3] ? hm12(m[3], m[4]) : '';
+  const b = m[3] && !(Number(m[3]) === 23 && Number(m[4]) === 59) ? hm12(m[3], m[4]) : '';
   if (!a || b === null) return String(t).trim();
   return b ? `${a} to ${b}` : a;
 }
@@ -294,9 +297,11 @@ function shortName(title) {
 const SUBJECT_MAX_NAMES = 2;
 const SUBJECT_NAME_MAX = 32; // longer names are left out, so the subject stays readable on a phone
 
+// A cancelled or postponed event never names the issue: "Cancelled: Christmas Fayre, Christmas Bingo
+// and more" read as if the Bingo were cancelled too (10 Dec 2026, Rimmer).
 function subjectTeaserFor(events, issueDate) {
   const weekEnd = addDays(issueDate, 6);
-  const ranked = events.filter((e) => e.date && e.date >= issueDate)
+  const ranked = events.filter((e) => e.date && e.date >= issueDate && !isCancelled(e.title))
     .map((e) => ({ e, name: shortName(e.title) }))
     .filter((x) => x.name && x.name.length <= SUBJECT_NAME_MAX)
     .sort((a, b) => (b.e.lenches ? 1 : 0) - (a.e.lenches ? 1 : 0)

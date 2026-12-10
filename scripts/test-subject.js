@@ -46,6 +46,9 @@ const dup = select({ ...base, whatson: { events: [ev('2026-11-13', 'Cash Bingo �
 eq(dup.subjectTeaser.join('|'), 'Cash Bingo', 'no repeats');
 const andName = select({ ...base, whatson: { events: [ev('2026-11-13', "Liz's Quiz and pub night — Rous Lench Village Hall"), ev('2026-11-14', 'Bingo — Norton Village Hall')], notices: whatson.notices }, issueDate: '2026-11-12' });
 eq(render(andName).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz and pub night, Bingo, and more", 'comma when a name has "and"');
+const cancelled = select({ ...base, whatson: { events: [ev('2026-11-13', 'Cancelled: Christmas Fayre — The Lenches Pre-School'), ev('2026-11-14', 'Christmas Bingo — Norton Village Hall')], notices: [] }, issueDate: '2026-11-12' });
+eq(cancelled.subjectTeaser.join('|'), 'Christmas Bingo', 'cancelled events never name the issue (10 Dec, Rimmer)');
+eq((render(cancelled).html.match(/>Google Calendar</g) || []).length, 1, 'calendar links on the Bingo only, not the cancelled Fayre');
 ok(render(m).hash !== render(none).hash, 'subject is in the hash');
 
 // What the current files would give for 12 Nov (hand-written items only; Pending rows not included).
