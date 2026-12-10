@@ -395,6 +395,18 @@
       "booking": "Contact Allyson through her website",
       "checked": "2026-12",
       "added": "2026-12-09"
+    },
+    {
+      "day": "Wednesday",
+      "time": "1.30-3.30pm",
+      "what": "Stitch and Chat",
+      "where": "Coach and Horses, Harvington",
+      "frequency": "Last Wednesday of the month (no December meeting)",
+      "about": "A friendly drop-in for a natter and some crafting in the event room (skittle alley). Bring any portable craft you're working on. 2-4pm in lighter months.",
+      "cost": "Free, all welcome",
+      "email": "craft@haynes.dev",
+      "checked": "2026-12",
+      "added": "2026-12-10"
     }
   ]
 }
