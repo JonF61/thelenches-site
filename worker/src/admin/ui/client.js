@@ -168,7 +168,7 @@ export const CLIENT_JS = String.raw`
       ['Publishes itself / Hold', 'the item is in its veto window (see Autonomy): it publishes at the time shown unless you tap Hold, Edit, Reject or Done already. Approve publishes it now. Held items wait for you as usual.'],
       ['Already listed', 'the site has this already; Add details puts any new facts into the existing entry.'],
       ['Replace with the organiser\'s version', 'for an Already listed item sent by the organiser, when the listed entry came from elsewhere (a feed, Facebook, typed in by hand, someone else): this item is published and the listed entry is taken off, keeping its picture if this one has none. Not offered for official entries.'],
-      ['Regular activity', 'a class, club or group that meets on a repeating pattern: it belongs on the Regular activities page, not Events. There is no Approve button: ask Kryten to add it, then tap Done already. "Publish as a one-off event…" asks first.'],
+      ['Regular activity', 'a class, club or group that meets on a repeating pattern: it belongs on the Regular activities page, not Events. There is no Approve button: ask Kryten to add it; he shows you the full entry for your OK before adding it. Then tap Added to Regular activities (the same as Done already: nothing else is published and no note is sent). "Publish as a one-off event…" asks first.'],
       ['Different sender', 'an Already listed update not from whoever sent the entry in (hand-written entries always show it): check it is genuine before adding details.'],
       ['Possible repeat', 'it may be something already sent in: check before approving.'],
       ['Official, own words', 'from a council or other official body: only typos may be corrected.'],
@@ -1122,7 +1122,7 @@ export const CLIENT_JS = String.raw`
 
   // Regular activity (extract.js holdRegular, 8 Nov): Holly held it because the pipeline has no
   // regulars category. 22 Nov (Jon, after the Harvington Guides groups were approved as
-  // one-off events): no Approve button; Kryten adds it to Regular activities, then Done already.
+  // one-off events): no Approve button; Kryten adds it to Regular activities, then Added to Regular activities.
   function regularOf(r) { return /Regular activity: add it to the Regular activities page/.test(str(r.notes)); }
 
   function itemActions(r, inDetail) {
@@ -1157,7 +1157,12 @@ export const CLIENT_JS = String.raw`
     if (!inDetail) a.push(h('button', { class: 'btn', onclick: function () { overlay('Edit item', itemForm(r)); } }, 'Edit'));
     a.push(h('button', { class: 'btn danger', onclick: function () { overlay('Reject item', itemRejectForm(r)); } }, 'Reject'));
     // Done already (1 Nov): dealt with another way; nothing publishes, no sorry note.
-    a.push(h('button', { class: 'btn' + (regular ? ' primary' : ''), title: 'Already on the site or dealt with another way: nothing is published and no note is sent', onclick: function () {
+    // Regular activity (10 Dec, Jon: "Done already" didn't say enough): the same done action,
+    // labelled and confirmed for what it means here.
+    if (regular) a.push(h('button', { class: 'btn primary', title: 'Tap once Kryten has added it to the Regular activities page with your OK: nothing else is published and no note is sent', onclick: function () {
+      if (window.confirm('Has "' + str(r.title) + '" been added to the Regular activities page?\n\nTap OK only once Kryten has shown you the entry and added it. This closes the submission: nothing else is published and no note goes to the sender. Their Contributions list shows it as done.')) act('pending', r.id, 'done', null, 'Added to Regular activities');
+    } }, 'Added to Regular activities'));
+    else a.push(h('button', { class: 'btn', title: 'Already on the site or dealt with another way: nothing is published and no note is sent', onclick: function () {
       if (window.confirm('Mark "' + str(r.title) + '" as done already?\n\nNothing is published and no note goes to the sender. Their Contributions list shows it as done.')) act('pending', r.id, 'done', null, 'Done already');
     } }, 'Done already'));
     if (r._trust && !listed && !regular) {
@@ -1170,7 +1175,7 @@ export const CLIENT_JS = String.raw`
     if (str(r.gmail_link)) a.push(h('a', { class: 'btn link', href: str(r.gmail_link), target: '_blank', rel: 'noopener' }, itemOrigin(r) === 'feed' ? 'Open source page' : 'Open in Gmail'));
     a.push(sheetLink('Pending', r._row));
     if (regular) {
-      var oneOff = h('p', { class: 'anyway' }, 'A regular activity: ask Kryten to add it to the Regular activities page, then tap Done already. Really a one-off? ',
+      var oneOff = h('p', { class: 'anyway' }, 'Holly thinks this is a regular activity, so it goes on the Regular activities page, not Events. To approve it, ask Kryten to add it: he shows you the full entry (day, time, place, what it is, contact) for your OK first. Once it is on the page, tap Added to Regular activities. Really a one-off? ',
         h('button', { class: 'btn link', type: 'button', disabled: blocked, title: why, onclick: function () {
           if (window.confirm('Holly thinks "' + str(r.title) + '" is a regular activity, which belongs on the Regular activities page.\n\nPublish it as a one-off event anyway?')) act('pending', r.id, r._offers ? 'approve_own' : 'approve', null, 'Approved');
         } }, 'Publish as a one-off event…'));
