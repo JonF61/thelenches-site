@@ -42,10 +42,6 @@
       "added": "2026-11-25"
     },
     {
-      "task": "Planning feed (built 25 Nov; fetched by the Wednesday 10:43 scheduled session since GitHub is blocked): check the first runs (25 Nov: probably no new list; 2 Dec: the 23-27 Nov week added through a merged PR, both sites rebuilt), that both 26 Nov issues show Planning this week and the planning website update, and that the Daily diagnostic has no 'Planning feed' problem",
-      "kryten": true
-    },
-    {
       "task": "Facebook app sign-ups: check on 28 Nov, then again over the next week. Two fixes went in on 27 Nov: PR 561 (an unknown Origin such as \"null\" is accepted when Turnstile names one of our sites) and PR 579 (an http:// origin such as http://harvingtonvillage.org.uk now counts as that site; it refused 11 Harvington sign-ups that day, and 9 were added by hand with the 'added' action). Check that both Form failures tabs show no new 'origin' rows, and that both Sign-ups tabs have no 'review' rows left and no rows stuck at 'sent' after 14:20 on 27 Nov, which would mean the confirm link failed in the Facebook browser.",
       "added": "2026-11-27",
       "kryten": true
