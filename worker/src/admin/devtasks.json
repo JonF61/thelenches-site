@@ -2,6 +2,11 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
+      "task": "Build history entry owed for the 14 Dec weekly review tidy (67 item files over 30 days past deleted; test-shared-items no longer needs a parish council notice on file): the Claude Docs connector wasn’t available in the routine session.",
+      "kryten": true,
+      "added": "2026-12-14"
+    },
+    {
       "task": "Build history entry owed for PR 656 (7 Dec weekly review: Abbots Morton church photo restored on the Lenches page, now in both sites' images/churches with \"dir\": \"churches\"): the Claude Docs connector wasn't available in the weekly review session.",
       "added": "2026-12-07",
       "kryten": true
@@ -286,7 +291,7 @@
       "kryten": true
     },
     {
-      "task": "Bins, Christmas 2026 (1 Dec): Wychavon's online calendar (api.eu.recollect.net, place lookups via address-suggest) had no festive changes yet; Rous Lench still showed Fri 25 Dec and Fri 1 Jan. Recheck around 10 Dec and put the revised dates for 21 and 28 Dec (and Rous Lench) into both sites' bins.json, replacing the 'not yet published' notes.",
+      "task": "Bins, Christmas 2026 (1 Dec): Wychavon's online calendar (api.eu.recollect.net, place lookups via address-suggest) had no festive changes yet; Rous Lench still showed Fri 25 Dec and Fri 1 Jan. Recheck around 10 Dec (14 Dec weekly review: Wychavon’s festive page and the calendar API could not be read from the cloud session; Jon asked to check the Bin Hub) and put the revised dates for 21 and 28 Dec (and Rous Lench) into both sites' bins.json, replacing the 'not yet published' notes.",
       "kryten": true
     },
     {
