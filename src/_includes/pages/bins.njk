@@ -61,7 +61,9 @@
     g.found = [];
     for (var i = 0; i < data.collections.length && g.found.length < 2; i++) {
       var c = data.collections[i];
-      var d = shift(toDate(c.date), g.offset);
+      // A council-moved date (Christmas) for this collection day, else the usual day
+      var mv = c.moved && c.moved[String(g.offset)];
+      var d = mv ? toDate(mv) : shift(toDate(c.date), g.offset);
       var cutoff = new Date(d); cutoff.setHours(10, 0, 0, 0);
       if (cutoff > now) g.found.push({ date: d, bins: c.bins, note: c.note });
     }

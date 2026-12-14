@@ -19,7 +19,8 @@
   groups.forEach(function (g) {
     for (var i = 0; i < data.collections.length; i++) {
       var c = data.collections[i];
-      var d = toDate(c.date); d.setDate(d.getDate() + g.offset);
+      var mv = c.moved && c.moved[String(g.offset)];
+      var d = toDate(mv || c.date); if (!mv) d.setDate(d.getDate() + g.offset);
       var cutoff = new Date(d); cutoff.setHours(10, 0, 0, 0);
       if (cutoff > now) {
         var label = g.villages.length > 2 ? g.villages[0] + ' & others' : g.villages.join(' & ');
