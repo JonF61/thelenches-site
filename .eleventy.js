@@ -260,8 +260,9 @@ module.exports = async function (eleventyConfig) {
     const out = [];
     for (const g of groups) {
       for (const c of sorted) {
-        const d = new Date(c.date + "T12:00:00Z");
-        d.setUTCDate(d.getUTCDate() + g.offset);
+        const mv = c.moved && c.moved[String(g.offset)]; // council-moved date (Christmas)
+        const d = new Date((mv || c.date) + "T12:00:00Z");
+        if (!mv) d.setUTCDate(d.getUTCDate() + g.offset);
         const date = d.toISOString().slice(0, 10);
         if (date >= now) {
           const label = g.villages.length > 2 ? `${g.villages[0]} & others` : g.villages.join(" & ");

@@ -5,7 +5,7 @@
   "putOutBy": "7am",
   "source": "Wychavon Bin Hub, checked 16 November 2026",
   "validTo": "2027-12-27",
-  "note": "Bank holiday collections as normal except Christmas and New Year. Dates to the end of 2027 from Wychavon's online calendar (checked 1 December 2026); the Christmas 2026 changes were not yet published.",
+  "note": "Bank holiday collections as normal except Christmas and New Year. Dates to the end of 2027 from Wychavon's online calendar (checked 1 December 2026); Christmas 2026 changes from Wychavon's leaflet (14 December 2026), in each collection's `moved` (collection-day offset to date).",
   "areas": [
     {
       "name": "Harvington, Norton and Lenchwick",
@@ -56,8 +56,8 @@
         "black"
       ]
     },
-    { "date": "2026-12-21", "bins": ["green"], "note": "Christmas and New Year changes not yet published by Wychavon: check the Bin Hub nearer the time" },
-    { "date": "2026-12-28", "bins": ["black"], "note": "Christmas and New Year changes not yet published by Wychavon: check the Bin Hub nearer the time" },
+    { "date": "2026-12-21", "bins": ["green"], "moved": { "0": "2026-12-19" }, "note": "Christmas change: Wychavon has moved this collection" },
+    { "date": "2026-12-28", "bins": ["black"] },
     { "date": "2027-01-04", "bins": ["green"] },
     { "date": "2027-01-11", "bins": ["black"] },
     { "date": "2027-01-18", "bins": ["green"] },

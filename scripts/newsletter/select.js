@@ -221,16 +221,18 @@ function link2Of(it) {
 function binsFor(bins, issueDate) {
   const lookup = WYCHAVON_LOOKUP;
   const collections = ((bins && bins.collections) || [])
-    .map((c) => ({ date: ymd(c.date), bins: (c.bins || []).map(str).filter(Boolean), note: str(c.note) }))
+    .map((c) => ({ date: ymd(c.date), bins: (c.bins || []).map(str).filter(Boolean), note: str(c.note), moved: (c.moved && typeof c.moved === 'object') ? c.moved : {} }))
     .filter((c) => c.date && c.bins.length)
     .sort((a, b) => cmp(a.date, b.date));
   const groups = [];
   for (const area of (bins && bins.areas) || []) {
     const offset = num(area.offset);
-    const c = collections.find((x) => addDays(x.date, offset) >= issueDate);
+    // A collection's `moved` map (offset -> date) holds the council's holiday dates (Christmas).
+    const dayOf = (x) => ymd(x.moved[String(offset)]) || addDays(x.date, offset);
+    const c = collections.find((x) => dayOf(x) >= issueDate);
     // Calendar run out (validTo passed): point to Wychavon instead of guessing.
     if (!c) return { groups: [], lookup, expired: true };
-    const date = addDays(c.date, offset);
+    const date = dayOf(c);
     const id = `${date}|${c.bins.join(',')}`;
     let grp = groups.find((x) => x.id === id);
     if (!grp) {
