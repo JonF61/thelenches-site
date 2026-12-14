@@ -1,6 +1,49 @@
 {
   "events": [
     {
+      "id": "1a27487b384f94af-2",
+      "title": "Home for Christmas — Rous Lench Village Hall",
+      "body": "Everyone is welcome to celebrate the start of the Christmas holidays at Rous Lench Village Hall on Friday 18 December from 6.30pm.",
+      "date": "2026-12-18",
+      "village": "Rous Lench",
+      "expires": "2026-12-18",
+      "from": "lenches",
+      "link": {
+        "text": "Email Tracy",
+        "url": "mailto:tawnyinamapletree@gmail.com"
+      }
+    },
+    {
+      "id": "1a27487b384f94af-3",
+      "title": "Children's Christmas Activity Morning — Rous Lench Village Hall",
+      "body": "Christmas games and crafts for children at Rous Lench Village Hall on Saturday 19 December, 10am to 11.30am. £1 per child, and parents stay with them. Please email Tracy with numbers. Parents can buy hot drinks at the coffee morning in the bar.",
+      "date": "2026-12-19",
+      "village": "Rous Lench",
+      "expires": "2026-12-19",
+      "from": "lenches",
+      "link": {
+        "text": "Numbers: email Tracy",
+        "url": "mailto:tawnyinamapletree@gmail.com"
+      },
+      "image": {
+        "url": "/images/items/1a27487b384f94af-3.webp",
+        "alt": "Poster for the Children's Christmas Activity Morning showing a smiling snowman in a top hat and tartan scarf"
+      }
+    },
+    {
+      "id": "1a27487b384f94af-4",
+      "title": "Coffee Morning — Rous Lench Village Hall",
+      "body": "Coffee morning in the bar at Rous Lench Village Hall on Saturday 19 December, 10am to 12pm. It runs at the same time as the children's Christmas activity morning.",
+      "date": "2026-12-19",
+      "village": "Rous Lench",
+      "expires": "2026-12-19",
+      "from": "lenches",
+      "link": {
+        "text": "Email Tracy",
+        "url": "mailto:tawnyinamapletree@gmail.com"
+      }
+    },
+    {
       "id": "1a25aacec2780417-2",
       "title": "Glo-Quiz — The Lenches Club",
       "body": "A glow-themed quiz night at The Lenches Club on Saturday 19 December, from 8pm to 11pm. For details, email the club.",
@@ -11,6 +54,19 @@
       "link": {
         "text": "Email The Lenches Club",
         "url": "mailto:lenchesclubmail@gmail.com"
+      }
+    },
+    {
+      "id": "1a27487b384f94af-5",
+      "title": "Candlelit Carol Service — St Peter's Church, Rous Lench",
+      "body": "Candlelit carol service at St Peter's Church, Rous Lench, on Sunday 20 December at 6.30pm. Wrap up warm.",
+      "date": "2026-12-20",
+      "village": "Rous Lench",
+      "expires": "2026-12-20",
+      "from": "lenches",
+      "link": {
+        "text": "Email Tracy",
+        "url": "mailto:tawnyinamapletree@gmail.com"
       }
     },
     {
