@@ -174,7 +174,7 @@
       "lng": -1.93959,
       "image": {
         "url": "/images/eat/the-bear.jpg",
-        "alt": "Front page of the The Bear website",
+        "alt": "Front page of The Bear website",
         "website": true
       }
     },
@@ -263,7 +263,7 @@
       "highlight": "600-year-old National Trust pub; Good Pub Guide Top Ten Country Pubs",
       "image": {
         "url": "/images/eat/the-fleece-inn.jpg",
-        "alt": "Front page of the The Fleece Inn website",
+        "alt": "Front page of The Fleece Inn website",
         "website": true
       },
       "lat": 52.09218,
@@ -350,7 +350,7 @@
       "lng": -1.942,
       "image": {
         "url": "/images/eat/the-mint-house.jpg",
-        "alt": "Front page of the The Mint House website",
+        "alt": "Front page of The Mint House website",
         "website": true
       }
     },
@@ -374,7 +374,7 @@
       "lng": -1.94629,
       "image": {
         "url": "/images/eat/the-old-swanne-inne.jpg",
-        "alt": "Front page of the The Old Swanne Inne website",
+        "alt": "Front page of The Old Swanne Inne website",
         "website": true
       },
       "children": true,
@@ -509,7 +509,7 @@
       "highlight": "Fleur de Lys restaurant by Glynn Purnell; afternoon tea overlooking the gardens",
       "image": {
         "url": "/images/eat/the-wood-norton.jpg",
-        "alt": "Front page of the The Wood Norton website",
+        "alt": "Front page of The Wood Norton website",
         "website": true
       },
       "lat": 52.12213,
@@ -544,7 +544,6 @@
       "area": "A short drive away",
       "where": "Bishampton",
       "type": "Village shop café",
-      "food": "Coffee and cake",
       "phone": "01386 462873",
       "website": {
         "text": "Facebook page",
@@ -681,7 +680,7 @@
       "highlight": "Village steakhouse with a vegetarian roast and children’s roast on Sundays",
       "image": {
         "url": "/images/eat/the-ounce-at-the-dolphin.jpg",
-        "alt": "Front page of the The Dolphin Steakhouse website",
+        "alt": "Front page of The Dolphin Steakhouse website",
         "website": true
       },
       "lat": 52.16138,
