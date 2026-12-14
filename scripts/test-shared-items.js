@@ -45,7 +45,8 @@ const dir = path.join(__dirname, '..', 'sites', 'lenches', 'items', 'notices');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 const lenchesOnly = files.filter((n) => !sitesFor(n, 'x').includes('harvington')).map((n) => n.title);
 const harvOnly = files.filter((n) => !sitesFor(n, 'x').includes('lenches')).map((n) => n.title);
-ok(lenchesOnly.some((t) => /South Lenches Parish Council/.test(t)), 'parish council notices are Lenches-only');
+// Every parish council notice on file (if any: expired files are tidied away) is Lenches-only.
+ok(files.filter((n) => /South Lenches Parish Council/.test(n.title)).every((n) => lenchesOnly.includes(n.title)), 'parish council notices are Lenches-only');
 ok(!H.notices.some((n) => lenchesOnly.includes(n.title)), 'Harvington leaves out the Lenches-only notices');
 ok(!L.notices.some((n) => harvOnly.includes(n.title)), 'the Lenches leaves out the Harvington-only notices');
 eq(H.notices.length, files.length - lenchesOnly.length, 'Harvington shows every other Lenches notice');
