@@ -7,6 +7,8 @@
 //               each at most 3 issues; a flyer image at most 2 issues, then text only.
 //               A whatson event with "saveTheDate": "YYYY-MM-DD" also appears early, once,
 //               in that one issue (after the in-window events, as its date is later).
+//               "promoteFrom": "YYYY-MM-DD" + "highlight": "<label>" (15 Dec 2026, Jon): in every
+//               issue from that date to the event's own, first in Coming up, outlined with the label.
 //   Notices     Pending: never shown and live since the day before the last issue, once.
 //               whatson notices: up to 3 issues. There is no News section (21 Oct 2026):
 //               Pending rows categorised "news" and any whatson "news" are notices, and a
@@ -490,11 +492,14 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     const date = ymd(ev.date);
     // Save the date: one early appearance in the named issue only.
     const early = ymd(ev.saveTheDate) === issueDate && date > windowEnd;
-    if ((!inWindow(date) && !early) || !str(ev.title)) continue;
+    // Highlighted (15 Dec 2026, Jon: the Neighbourhood Plan referendum): "promoteFrom" puts the event
+    // in every issue from that date to its own, past the 14-day window and the 3-issue limit.
+    const promoted = !!ymd(ev.promoteFrom) && issueDate >= ymd(ev.promoteFrom) && date >= issueDate;
+    if ((!inWindow(date) && !early && !promoted) || !str(ev.title)) continue;
     if (pendingEvents.has(`${normTitle(ev.title)}|${date}`)) continue;
     const key = whatsonKey('events', ev);
-    if ((shown.get(key) || 0) >= MAX_APPEARANCES) continue;
-    events.push({ key, title: str(ev.title), body: str(ev.body), meta: '', ...(ymd(ev.endDate) > date ? { endDate: ymd(ev.endDate) } : {}), link: linkOf(ev.link && ev.link.text, ev.link && ev.link.url), ...link2Of(ev), date, sortStart: '', lenches: inLenches(ev), image: whatsonImage(ev, key, true) });
+    if (!promoted && (shown.get(key) || 0) >= MAX_APPEARANCES) continue;
+    events.push({ key, title: str(ev.title), body: str(ev.body), meta: '', ...(ymd(ev.endDate) > date ? { endDate: ymd(ev.endDate) } : {}), link: linkOf(ev.link && ev.link.text, ev.link && ev.link.url), ...link2Of(ev), date, sortStart: '', lenches: inLenches(ev), image: whatsonImage(ev, key, true), ...(str(ev.highlight) ? { highlight: str(ev.highlight) } : {}) });
   }
   let pins = 0; // pinned notices keep the site's order (lib/whatson.js: "order", then file name)
   for (const it of [...(w.notices || []), ...(w.news || [])]) {
@@ -508,7 +513,8 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
   }
 
   // ---- Deterministic order.
-  events.sort((a, b) => cmp(a.date, b.date) || cmp(a.title, b.title) || cmp(a.key, b.key));
+  // Highlighted events lead Coming up (15 Dec 2026, Jon); the rest by date as before.
+  events.sort((a, b) => (b.highlight ? 1 : 0) - (a.highlight ? 1 : 0) || cmp(a.date, b.date) || cmp(a.title, b.title) || cmp(a.key, b.key));
   // Newest Pending items first, then whatson items in title order.
   const newestFirst = (a, b) => cmp(b.sortStart, a.sortStart) || cmp(a.title, b.title) || cmp(a.key, b.key);
   // A hand-written notice with "pinned": true leads the Notices section, as on the site (10 Nov).

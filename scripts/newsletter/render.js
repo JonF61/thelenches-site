@@ -327,8 +327,17 @@ function eventCard(ev) {
   const title = ev.lenches
     ? titleWithBadge(titleText, `${titleStyle}color:${C.ink};`)
     : `<div style="${titleStyle}">${titleText}</div>`;
+  // Highlighted event (15 Dec 2026, Jon): a red outline and a label bar across the top
+  // (site: .ev-highlight in src/_includes/event-card-css.njk). Table cells, for Outlook.
+  const hl = ev.highlight ? String(ev.highlight) : '';
+  const flag = hl
+    ? `<tr><td colspan="2" bgcolor="${C.red}" style="background:${C.red};color:#ffffff;font-family:${SANS};font-size:12px;font-weight:bold;`
+      + `letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;">${esc(hl)}</td></tr>`
+    : '';
+  const box = hl ? `background:#FFF6EC;border:2px solid ${C.red};` : `background:${C.card};`;
   return `<tr><td class="px" style="padding:10px 24px 0;">`
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.card};"${entryAttrs(ev, 'Event')}>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${box}"${entryAttrs(ev, 'Event')}>`
+    + flag
     + `<tr><td width="62" valign="top" style="padding:12px 0 12px 12px;">${tile}</td>`
     + `<td valign="top" style="padding:12px;font-family:${SERIF};font-size:14px;line-height:1.5;color:${C.ink};">`
     + `${title}${meta}${body}${moreLine(ev)}${eventLinks(ev)}</td></tr>${img}</table></td></tr>`;
@@ -524,7 +533,7 @@ function renderText(m) {
   if (m.events.length || oldRegs) {
     head('Coming up');
     for (const ev of m.events) {
-      item(`${dateParts(ev.date).short} · ${ev.title}${ev.lenches ? ' [Lenches]' : ''}`, ev.meta, ev.body, ev.link, ev.link2, ev.more);
+      item(`${ev.highlight ? `*** ${String(ev.highlight).toUpperCase()} *** ` : ''}${dateParts(ev.date).short} · ${ev.title}${ev.lenches ? ' [Lenches]' : ''}`, ev.meta, ev.body, ev.link, ev.link2, ev.more);
       const cal = calendarUrl(ev);
       if (cal) out.splice(out.length - 1, 0, `Add to calendar: ${cal}`);
     }

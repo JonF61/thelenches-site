@@ -13,6 +13,11 @@
   {% set upcomingEvents = whatson.events | merge(pipeline.events) | upcoming %}
   {#- Google event listings (lib/schema.js). -#}
   <script type="application/ld+json">{{ upcomingEvents | eventsLd(photos, site) | safe }}</script>
+  {#- Highlighted events (15 Dec 2026, Jon): one line each at the top, linking to the card below. -#}
+  {%- for e in upcomingEvents %}{% if e.highlight %}
+  {% set d = e.date | dateParts %}
+  <p class="ev-callout"><span class="ev-flag">{{ e.highlight | escape }}</span> {{ e.title | escape }}, {{ d.dow }} {{ d.day }} {{ d.mon }}. <a href="#{{ ('ev-' + e.date + '-' + e.title) | slugify }}">See the details below &darr;</a></p>
+  {%- endif %}{% endfor %}
   {% set groups = upcomingEvents | byMonth %}
   {% for g in groups %}
   <section class="month">
