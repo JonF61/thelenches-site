@@ -136,6 +136,40 @@
   ],
   "notices": [
     {
+      "id": "1a277e2c723dbfe7-2",
+      "title": "Temporary traffic lights: Gooms Hill — Abbots Morton",
+      "body": "Openreach is working on Gooms Hill, Abbots Morton, on Monday 15 December, with two-way temporary traffic lights in place. Some delays are possible.",
+      "date": "2026-12-15",
+      "village": "Abbots Morton",
+      "start": "2026-12-15",
+      "end": "2026-12-15",
+      "road": "Gooms Hill",
+      "expires": "2027-01-05",
+      "from": "lenches",
+      "added": "2026-12-15",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB154024469"
+      }
+    },
+    {
+      "id": "1a277e2c723dbfe7-3",
+      "title": "Temporary traffic lights: Radford Road — Flyford Flavell",
+      "body": "Openreach is working on Radford Road at Flyford Flavell from Wednesday 16 to Friday 18 December, with multi-way temporary traffic lights in place. Some delays are possible for anyone travelling between Radford and Flyford Flavell.",
+      "date": "2026-12-16",
+      "village": "Flyford Flavell",
+      "start": "2026-12-16",
+      "end": "2026-12-18",
+      "road": "Radford Road",
+      "expires": "2027-01-05",
+      "from": "lenches",
+      "added": "2026-12-15",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153109702"
+      }
+    },
+    {
       "id": "1a257a9cbe238b9e-1",
       "title": "Christmas gift vouchers — The Lenches Amphitheatre",
       "body": "Looking for a Christmas present? The Lenches Amphitheatre has gift vouchers on sale online, ready for its 2027 season. They can be used for a show of your choice and are valid for up to two years.",

@@ -731,6 +731,41 @@
       ]
     }
   },
+  "radford road|flyford flavell": {
+    "road": "Radford Road",
+    "village": "Flyford Flavell",
+    "looked_up": "2026-12-15",
+    "source": "nominatim",
+    "geometry": {
+      "type": "MultiLineString",
+      "coordinates": [
+        [
+          [
+            -2.02927,
+            52.19278
+          ],
+          [
+            -2.03067,
+            52.19286
+          ],
+          [
+            -2.03182,
+            52.1931
+          ]
+        ],
+        [
+          [
+            -2.03182,
+            52.1931
+          ],
+          [
+            -2.03204,
+            52.19315
+          ]
+        ]
+      ]
+    }
+  },
   "rectory close|harvington": {
     "road": "Rectory Close",
     "village": "Harvington",
