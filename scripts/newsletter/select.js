@@ -26,8 +26,8 @@
 //   Cartoon     sites/<site>/_data/cartoons.json: the entry keyed by the issue date, picture (its file
 //               must be in the repo) and caption, just before Notices; none = nothing (11 Nov 2026).
 //   Subject     (11 Nov 2026, Jon) subjectTeaser: the short names (title before " — ") of up to
-//               two lead events, Lenches ones first, those in the issue's first 7 days first, then
-//               by date; subjectMore when the issue has anything else. render.js puts them in the
+//               two lead events, the broadest appeal first (16 Dec, Jon: subjectAppeal; highlighted
+//               and own-village events up), then those in the issue's first 7 days, then by date; subjectMore when the issue has anything else. render.js puts them in the
 //               subject. Older snapshots have no subjectTeaser and keep the date-only subject.
 //   On this day sites/<site>/_data/onthisday.json: the entry keyed by the issue's MM-DD (any year),
 //               one italic line under the header; none = no line (28 Oct 2026).
@@ -301,6 +301,20 @@ function shortName(title) {
 const SUBJECT_MAX_NAMES = 2;
 const SUBJECT_NAME_MAX = 32; // longer names are left out, so the subject stays readable on a phone
 
+// Broad appeal (16 Dec 2026, Jon, after "Tennis Get together" led the 17 Dec subject): the subject
+// names the events that apply to the most people, never one for a small group when anything else is
+// on. Each short name scores its words: BROAD +2 (whole-village occasions), MILD +1 (open to all but
+// smaller), NICHE -2 (a club's members, a sport, a class or a meeting); +5 for a highlighted event, +3
+// for one in this site's own villages. Highest score first, then this week first, then by date.
+const BROAD = /\b(?:carols?|fairs?|fayres?|f[eê]tes?|festivals?|markets?|fireworks|bonfire|pantomimes?|panto|concerts?|part(?:y|ies)|celebrations?|re-?opening|opening|open days?|open gardens?|shows?|lights|switch-on|nativity|santa|referendum|elections?|remembrance|jubilee|safari supper|families|family|community|village)\b/gi;
+const MILD = /\b(?:quiz|christmas|coffee morning|film|cinema|brass band|music|lunch|supper|dance|ceilidh|plant sale|book sale|jumble|tea|afternoon tea|auction|race night|walk|breakfast|carnival|exhibition|talk)\b/gi;
+const NICHE = /\b(?:tennis|bowls|cricket|football|golf|darts|skittles|netball|rugby|badminton|yoga|pilates|zumba|circuits?|fitness|class(?:es)?|club night|members|agm|meetings?|committee|practice|rehearsals?|training|workshops?|stitch|knit(?:ting)?|sewing|crafts?|bridge|whist|toddlers?|baby|mums|u3a|wi|bingo|get[- ]together|group)\b/gi;
+const hits = (re, s) => (String(s).match(re) || []).length;
+function subjectAppeal(name) {
+  return 2 * hits(BROAD, name) + hits(MILD, name) - 2 * hits(NICHE, name);
+}
+const ownVillages = (e) => (THIS_SITE === 'lenches' ? !!e.lenches : new RegExp(`\\b${THIS_SITE}\\b`, 'i').test(`${e.title} ${e.village || ''}`));
+
 // A cancelled or postponed event never names the issue: "Cancelled: Christmas Fayre, Christmas Bingo
 // and more" read as if the Bingo were cancelled too (10 Dec 2026, Rimmer).
 function subjectTeaserFor(events, issueDate) {
@@ -308,7 +322,8 @@ function subjectTeaserFor(events, issueDate) {
   const ranked = events.filter((e) => e.date && e.date >= issueDate && !isCancelled(e.title))
     .map((e) => ({ e, name: shortName(e.title) }))
     .filter((x) => x.name && x.name.length <= SUBJECT_NAME_MAX)
-    .sort((a, b) => (b.e.lenches ? 1 : 0) - (a.e.lenches ? 1 : 0)
+    .map((x) => ({ ...x, score: subjectAppeal(x.name) + (x.e.highlight ? 5 : 0) + (ownVillages(x.e) ? 3 : 0) }))
+    .sort((a, b) => b.score - a.score
       || (a.e.date <= weekEnd ? 0 : 1) - (b.e.date <= weekEnd ? 0 : 1)
       || cmp(a.e.date, b.e.date) || cmp(a.name, b.name));
   const names = [];
@@ -579,4 +594,5 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
 }
 
 module.exports = {
+  subjectAppeal,
   niceTime, siteNoticeLastDay, forwardBandFor, shortenBody, LONG_BODY, shortName, select, whatsonKey, ymd, addDays, minuteKey, deadlineFor };
