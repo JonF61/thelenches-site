@@ -448,7 +448,12 @@ async function checkBounces() {
 
 /* ------------------------------------------------------------ RSS feeds -- */
 
-const RSS_DEFAULT_SILENT_DAYS = 14;   // Settings column D "silent_days" overrides per feed
+const RSS_DEFAULT_SILENT_DAYS = 14;   // Settings column D "silent_days" overrides per feed;
+// "never" (or "off") = never report the feed as quiet (Jon, 16 Dec 2026: South Lenches PC rarely posts).
+const silentDaysFor = (v) => {
+  if (/^\s*(never|off)\s*$/i.test(String(v ?? ''))) return Infinity;
+  return Number(v) > 0 ? Number(v) : RSS_DEFAULT_SILENT_DAYS;
+};
 const RSS_INGEST_GRACE_MS = DAY;      // ingestion reads feeds 3x daily, max 10 items per run
 const RSS_FETCH_TIMEOUT_MS = 20000;
 const rssMarkers = [];                // "RSS fetch failed: <source>", kept at the front of Health notes
@@ -482,7 +487,7 @@ async function checkRss(ctx, prevNotes) {
   let fetched = 0;
   for (const feed of feeds) {
     const row = settingsRows.find((r) => Object.values(r).some((v) => String(v).trim().toLowerCase() === feed.match));
-    const silentDays = Number(row && row.silent_days) > 0 ? Number(row.silent_days) : RSS_DEFAULT_SILENT_DAYS;
+    const silentDays = silentDaysFor(row && row.silent_days);
 
     let items = null;
     try {
@@ -510,7 +515,7 @@ async function checkRss(ctx, prevNotes) {
       }
     }
 
-    if (live) {
+    if (live && Number.isFinite(silentDays)) {
       const lastSeen = Math.max(startMs, newestFeed, newestLog[feed.source] ?? -Infinity);
       const quiet = Math.floor((Date.now() - lastSeen) / DAY);
       if (quiet >= silentDays) problem(`RSS ${feed.source}: no new items for ${silentDays}+ days`, `last seen ${quiet} days ago`);
