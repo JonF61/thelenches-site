@@ -152,6 +152,11 @@ try {
     const box = await main.locator('iframe.draft-frame').boundingBox();
     const above = await main.locator('.card.rimmer').boundingBox();
     assert.ok(above && above.y < box.y, 'Rimmer card above the draft');
+    // Subject line (16 Dec, Jon): between Rimmer's card and the draft, as draft.js made it.
+    const subj = await main.locator('.card.draft-subject').boundingBox();
+    assert.ok(subj && subj.y > above.y && subj.y < box.y, 'subject line just above the draft');
+    assert.equal(await main.locator('.draft-subject .subject').innerText(), draft.meta.subject);
+    assert.match(draft.meta.subject, /\S/);
     const text = await main.innerText();
     assert.match(text, /^The next newsletter as it would be built now/m);
     assert.match(text, /Draft for Thu 29 Oct/);
