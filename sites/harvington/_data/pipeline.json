@@ -370,61 +370,6 @@
         "url": "/images/items/1a217f4bde4ee806-1.webp",
         "alt": "Smiling group of women, many in pink, in a tennis clubhouse with courts visible through the windows"
       }
-    },
-    {
-      "id": "1a20bbf0a35f4b3b-1",
-      "title": "Road closure — Atch Lench Road, Church Lench",
-      "body": "Atch Lench Road in Church Lench will be closed between Atch Lench Road and Leys Road from Tuesday 1 December to Wednesday 9 December for Openreach works. A diversion will be signed and delays are likely. Allow extra time for journeys between the Lenches and Harvington.",
-      "date": "2026-12-01",
-      "village": "Church Lench",
-      "start": "2026-12-01",
-      "end": "2026-12-09",
-      "road": "Atch Lench Road",
-      "expires": "2026-12-15",
-      "from": "lenches",
-      "added": "2026-11-24",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153551749"
-      },
-      "link2": {
-        "text": "Closure details on one.network",
-        "url": "https://one.network?GBTMI46547303"
-      }
-    },
-    {
-      "id": "1a20bbf0a35f4b3b-3",
-      "title": "Roadworks — Leys Road, Harvington",
-      "body": "Severn Trent Water is working on Leys Road in Harvington from Monday 30 November to Wednesday 2 December. Traffic will be managed by give and take, and delays are possible.",
-      "date": "2026-11-30",
-      "village": "Harvington",
-      "start": "2026-11-30",
-      "end": "2026-12-02",
-      "road": "Leys Road",
-      "expires": "2026-12-15",
-      "from": "lenches",
-      "added": "2026-11-24",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153400707"
-      }
-    },
-    {
-      "id": "1a20bbf0a35f4b3b-4",
-      "title": "Roadworks — Kings Lane, Norton",
-      "body": "Severn Trent Water is working on Kings Lane in Norton on Thursday 26 November. Two-way temporary signals will be in place, and delays are possible.",
-      "date": "2026-11-26",
-      "village": "Harvington",
-      "start": "2026-11-26",
-      "end": "2026-11-26",
-      "road": "Kings Lane",
-      "expires": "2026-12-15",
-      "from": "lenches",
-      "added": "2026-11-24",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153608168"
-      }
     }
   ]
 }
