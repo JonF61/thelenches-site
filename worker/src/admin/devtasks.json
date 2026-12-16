@@ -229,12 +229,6 @@
       "kryten": true
     },
     {
-      "task": "First real Draw cartoon run (cartoon.yml) once OpenAI's ID check on Jon's API account clears: check the three versions look like the house style and the log/cost are as expected.",
-      "waiting": "OpenAI identity review",
-      "added": "2026-11-24",
-      "kryten": true
-    },
-    {
       "task": "After the next Already listed acknowledgement, check its Replies row has the new newsletter line (templates.md listed_nl_*) and the issues are right.",
       "added": "2026-11-24",
       "kryten": true
