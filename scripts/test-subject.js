@@ -26,14 +26,14 @@ const whatson = { notices: [{ title: 'Hall car park', body: 'Closed.' }], events
   ev('2026-11-14', 'Craft with Community — St James\'s Church, Harvington'),
 ] };
 const m = select({ ...base, whatson, issueDate: '2026-11-12' });
-eq(m.subjectTeaser.join('|'), "Liz's Quiz|Christmas Fayre", 'Lenches first, this week first');
-eq(render(m).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz, Christmas Fayre and more", 'subject with more');
+eq(m.subjectTeaser.join('|'), "Christmas Fayre|Liz's Quiz", 'broadest appeal first, Lenches before Harvington');
+eq(render(m).subject, "The Lenches Newsletter – 12 Nov: Christmas Fayre, Liz's Quiz and more", 'subject with more');
 
 const one = select({ ...base, whatson: { events: [ev('2026-11-13', "Liz's Quiz — Rous Lench Village Hall")], notices: [] }, issueDate: '2026-11-12' });
 eq(render(one).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz", 'one item, no "and more"');
 
 const two = select({ ...base, whatson: { events: [ev('2026-11-13', "Liz's Quiz — Rous Lench Village Hall"), ev('2026-11-21', 'Christmas Fayre — Church Lench Village Hall')], notices: [] }, issueDate: '2026-11-12' });
-eq(render(two).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz and Christmas Fayre", 'two items only');
+eq(render(two).subject, "The Lenches Newsletter – 12 Nov: Christmas Fayre and Liz's Quiz", 'two items only');
 
 const none = select({ ...base, whatson: { events: [], notices: whatson.notices }, issueDate: '2026-11-12' });
 eq(render(none).subject, 'The Lenches Newsletter – Thursday 12 November', 'no events = date only');
@@ -49,6 +49,20 @@ eq(render(andName).subject, "The Lenches Newsletter – 12 Nov: Liz's Quiz and p
 const cancelled = select({ ...base, whatson: { events: [ev('2026-11-13', 'Cancelled: Christmas Fayre — The Lenches Pre-School'), ev('2026-11-14', 'Christmas Bingo — Norton Village Hall')], notices: [] }, issueDate: '2026-11-12' });
 eq(cancelled.subjectTeaser.join('|'), 'Christmas Bingo', 'cancelled events never name the issue (10 Dec, Rimmer)');
 eq((render(cancelled).html.match(/>Google Calendar</g) || []).length, 1, 'calendar links on the Bingo only, not the cancelled Fayre');
+// Broad appeal (16 Dec, Jon): a small group's event never leads when anything broader is on.
+const { subjectAppeal } = require('./newsletter/select');
+ok(subjectAppeal('Tennis Get together') < 0 && subjectAppeal('Stitch and Chat') < 0 && subjectAppeal('Parish Council meeting') < 0, 'niche names score below zero');
+ok(subjectAppeal('Carols with Avonbank Brass Band') > subjectAppeal('Glo-Quiz'), 'carols above a quiz');
+const wk = (date, title) => ({ date, title, body: '' });
+const dec = [wk('2026-12-17', 'Tennis Get together — The Lenches Club'), wk('2026-12-18', 'Home for Christmas — Rous Lench Village Hall'), wk('2026-12-19', 'Glo-Quiz — The Lenches Club'),
+  wk('2026-12-20', "Candlelit Carol Service — St Peter's Church, Rous Lench"), wk('2026-12-21', 'Carols with Avonbank Brass Band — The Lenches Club'), wk('2026-12-23', 'Christmas Prize Bingo — The Lenches Club'),
+  wk('2026-12-18', 'Golden Cross reopening party — Golden Cross, Harvington')];
+const d17 = select({ ...base, whatson: { events: dec, notices: [] }, issueDate: '2026-12-17' });
+eq(d17.subjectTeaser.join('|'), 'Carols with Avonbank Brass Band|Candlelit Carol Service', '17 Dec: carols, not tennis, and Lenches before a Harvington pub');
+const hl = select({ ...base, whatson: { events: [...dec, { ...wk('2027-01-28', 'Neighbourhood Plan referendum — Lenches'), highlight: 'Vote', promoteFrom: '2026-12-10' }], notices: [] }, issueDate: '2026-12-17' });
+eq(hl.subjectTeaser[0], 'Neighbourhood Plan referendum', 'a highlighted event leads');
+const small = select({ ...base, whatson: { events: [wk('2026-12-17', 'Tennis Get together — The Lenches Club')], notices: [] }, issueDate: '2026-12-17' });
+eq(small.subjectTeaser.join('|'), 'Tennis Get together', 'still named when it is the only event');
 // A feed's road closure goes under Roads with its text; other feed stories stay under Elsewhere (10 Dec, Jon).
 const feed = (id, title) => ({ id, title, status: 'approved', category: 'notice', body: 'Text.', received: '2026-11-10', decided_at: '2026-11-10', event_date: '2027-01-13', link_text: 'Read more', link_url: 'https://example.org/x', from: 'Harvington PC' });
 const rssm = select({ ...base, pending: [feed('rss-a-1', 'Leys Road closure for tree work — Harvington'), feed('rss-b-1', 'Parish council meeting — Harvington')], whatson: { events: [], notices: [] }, issueDate: '2026-11-12' });
