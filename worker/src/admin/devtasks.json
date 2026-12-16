@@ -2,6 +2,11 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
+      "task": "After 18 Dec: change the Golden Cross Where to eat highlight (both sites' eat.json) from \"Reopens on Friday 18 December after refurbishment\" to a normal description, checking its Facebook page for opening hours or food.",
+      "kryten": true,
+      "added": "2026-12-16"
+    },
+    {
       "task": "Build history entry owed for the 14 Dec weekly review tidy (67 item files over 30 days past deleted; test-shared-items no longer needs a parish council notice on file): the Claude Docs connector wasn’t available in the routine session.",
       "kryten": true,
       "added": "2026-12-14"
