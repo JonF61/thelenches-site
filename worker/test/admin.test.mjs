@@ -114,7 +114,8 @@ function fakeWorld(tables) {
           calls.writes.push(d);
           const [, tab, col, row] = d.range.match(/^'(.+)'!([A-Z]+)(\d+)$/);
           const grid = tab === 'Settings' ? tables.SettingsKV : tables[tab];
-          const c = tab === 'Settings' ? 1 : colIndex(col);
+          const c = tab === 'Settings' ? (col === 'E' ? 0 : 1) : colIndex(col);
+          grid[row - 1] = grid[row - 1] || [];
           grid[row - 1][c] = d.values[0][0];
         }
         return Response.json({});
@@ -387,6 +388,24 @@ test('Edit: holiday mode is found by key in Settings E:F and stale-checked', asy
   assert.equal(r.status, 400);
   r = await editCell(env(), { tab: 'Settings', field: 'holiday_mode', expected: 'TRUE', value: 'maybe' });
   assert.equal(r.status, 400);
+});
+
+test('Edit: newsletter_subject (16 Dec) is added at the end of Settings E:F when missing, then stale-checked', async () => {
+  const tables = tablesFor();
+  const calls = fakeWorld(tables);
+  let r = await editCell(env(), { tab: 'Settings', field: 'newsletter_subject', expected: 'x', value: '2026-12-17|Carols and more' });
+  assert.equal(r.status, 409);
+  r = await editCell(env(), { tab: 'Settings', field: 'newsletter_subject', expected: '', value: '2026-12-17|  Carols   and more ' });
+  assert.equal(r.ok, true);
+  assert.equal(r.value, '2026-12-17|Carols and more');
+  assert.deepEqual(calls.writes, [{ range: "'Settings'!E4", values: [['newsletter_subject']] }, { range: "'Settings'!F4", values: [['2026-12-17|Carols and more']] }]);
+  r = await editCell(env(), { tab: 'Settings', field: 'newsletter_subject', expected: '2026-12-17|Carols and more', value: '' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(calls.writes.at(-1), { range: "'Settings'!F4", values: [['']] });
+  for (const bad of ['Carols', '2026-12-17|', `2026-12-17|${'x'.repeat(121)}`]) {
+    r = await editCell(env(), { tab: 'Settings', field: 'newsletter_subject', expected: '', value: bad });
+    assert.equal(r.status, 400, bad);
+  }
 });
 
 /* ------------------------------------------------------ action mapping -- */

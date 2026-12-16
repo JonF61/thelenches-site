@@ -22,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { select, deadlineFor, whatsonKey } = require('./select');
-const { render } = require('./render');
+const { render, subjectStart, subjectOptions, teaserText } = require('./render');
 const { forPreview } = require('./unsub');
 const { buildRecipients, canaryList } = require('./send');
 
@@ -74,6 +74,11 @@ function buildDraft(inputs) {
   const issue = forPreview(render(tagged.model, { entries: tagged.entries }));
   const meta = {
     issue_date: issueDate, mode, status, subject: issue.subject,
+    // The Subject line card (16 Dec, Jon): the fixed start, Jon's own words if set, the automatic
+    // words and up to 3 others to pick from (JSON).
+    subject_start: subjectStart(issueDate), subject_own: str(model.subjectOverride),
+    subject_auto: teaserText((model.subjectTeaser || []).filter(Boolean), model.subjectMore),
+    subject_options: JSON.stringify(subjectOptions(model)),
     items: (model.keys || []).length, events: (model.events || []).length, notices: (model.notices || []).length,
     roads: (model.roads || []).length, elsewhere: (model.elsewhere || []).length,
     held: model.held || 0, cutoff: str(model.cutoff),

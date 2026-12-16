@@ -89,7 +89,17 @@ export const SETTINGS_EDITS = {
   // Veto window (autowindow.mjs): the kinds switched on ('' = off), and its heads-up email.
   auto_window: (v) => settingFor(String(v ?? '').split(',')),
   auto_window_emails: oneOf('TRUE', 'FALSE'),
+  // Jon's own subject for one issue (16 Dec, the Newsletter draft's Subject line card):
+  // "YYYY-MM-DD|words after the date" (one line, at most 120 characters), or '' = automatic.
+  newsletter_subject: (v) => {
+    const t = String(v ?? '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    const m = /^(\d{4}-\d{2}-\d{2})\|(.{1,120})$/.exec(t);
+    return m && m[2].trim() ? `${m[1]}|${m[2].trim()}` : null;
+  },
 };
+// Settings keys the panel may add when the Sheet has no row for them yet (a new row at the end of E:F).
+const SETTINGS_ADDABLE = new Set(['newsletter_subject']);
 
 export function colLetter(index) {
   let n = index + 1;
@@ -136,7 +146,14 @@ export async function editCell(env, { tab, key, field, expected, value }) {
     if (!clean) return fail(400, `${field} can't be changed here`);
     const v = clean(value);
     if (v === null) return fail(400, `Not a valid value for ${field}`);
-    const pairs = (await readSettingsPairs(env)).filter((p) => p.key === field);
+    const all = await readSettingsPairs(env);
+    const pairs = all.filter((p) => p.key === field);
+    if (!pairs.length && SETTINGS_ADDABLE.has(field)) {
+      if (String(expected ?? '') !== '') return fail(409, 'Changed in the Sheet since you loaded the page', { current: '' });
+      const row = Math.max(1, ...all.map((p) => p._row)) + 1;
+      await writeCells(env, [{ range: `${quoteTab('Settings')}!E${row}`, values: [[field]] }, { range: `${quoteTab('Settings')}!F${row}`, values: [[v]] }]);
+      return { ok: true, value: v };
+    }
     if (pairs.length !== 1) return fail(404, `Settings has ${pairs.length} "${field}" rows (needs exactly one)`);
     const [pair] = pairs;
     if (pair.value !== String(expected ?? '')) {

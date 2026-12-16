@@ -618,15 +618,42 @@ function renderText(m) {
 // more" from select.js subjectTeaser; snapshots from before it (no subjectTeaser) or an issue with no
 // events keep "The Lenches Newsletter – Thursday 12 November".
 
-function subjectFor(model) {
-  const p = dateParts(model.issueDate);
-  const names = Array.isArray(model.subjectTeaser) ? model.subjectTeaser.filter(Boolean) : [];
-  if (!names.length) return `${NAME} – ${p.subject}`;
+// The words after the date: "A, B and more" / "A and B" / "A".
+function teaserText(names, more) {
   // A name with its own "and" (e.g. "Liz's Quiz and pub night") gets a comma before the next "and".
   const hasAnd = names.some((n) => /\sand\s/i.test(n));
-  const list = model.subjectMore ? `${names.join(', ')}${hasAnd ? ',' : ''} and more`
-    : names.join(hasAnd ? ', ' : ' and ');
-  return `${NAME} – ${p.date} ${p.mon}: ${list}`;
+  return more ? `${names.join(', ')}${hasAnd ? ',' : ''} and more` : names.join(hasAnd ? ', ' : ' and ');
+}
+
+// The start "The Lenches Newsletter – 17 Dec: " always stays (the panel's Messages filter matches it);
+// Jon's own words (subjectOverride, 16 Dec) replace only what follows.
+function subjectStart(issueDate) {
+  const p = dateParts(issueDate);
+  return `${NAME} – ${p.date} ${p.mon}: `;
+}
+
+function subjectFor(model) {
+  const p = dateParts(model.issueDate);
+  const own = String(model.subjectOverride || '').trim();
+  if (own) return `${subjectStart(model.issueDate)}${own}`;
+  const names = Array.isArray(model.subjectTeaser) ? model.subjectTeaser.filter(Boolean) : [];
+  if (!names.length) return `${NAME} – ${p.subject}`;
+  return `${subjectStart(model.issueDate)}${teaserText(names, model.subjectMore)}`;
+}
+
+// Up to 3 other subjects for the panel (16 Dec, Jon): other pairs from the top few names.
+function subjectOptions(model) {
+  const c = Array.isArray(model.subjectChoices) ? model.subjectChoices.filter(Boolean) : [];
+  const auto = teaserText((model.subjectTeaser || []).filter(Boolean), model.subjectMore);
+  const pairs = [[0, 2], [1, 2], [0, 3], [2, 3], [1, 3], [0, 4]];
+  const out = [];
+  for (const idx of pairs) {
+    if (out.length >= 3) break;
+    if (idx.some((i) => i >= c.length)) continue;
+    const t = teaserText(idx.map((i) => c[i]), true);
+    if (t && t !== auto && !out.includes(t)) out.push(t);
+  }
+  return out;
 }
 
 function render(model, { entries = null } = {}) {
@@ -699,4 +726,4 @@ function wrapPreview(rendered, info) {
   };
 }
 
-module.exports = { subjectFor, render, wrapPreview, actionsBlock, dateParts, UNSUB_MARK };
+module.exports = { subjectFor, subjectStart, subjectOptions, teaserText, render, wrapPreview, actionsBlock, dateParts, UNSUB_MARK };

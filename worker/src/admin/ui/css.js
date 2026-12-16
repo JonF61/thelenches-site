@@ -96,7 +96,7 @@ span.sum-h{color:inherit;cursor:default}
 .nlstats tr.sel td{background:var(--panel2);font-weight:600}
 .draft-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
 .draft-bar .actions{margin:0}
-.draft-subject{display:flex;flex-direction:column;gap:2px;padding:10px 14px}.draft-subject .label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#666)}.draft-subject .subject{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.draft-subject{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 14px}.draft-subject .subject-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 300px}.subject-picks{display:flex;flex-direction:column;gap:8px;align-items:stretch}.subject-pick{text-align:left;white-space:normal}.subject-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}.subject-start{color:var(--muted)}.subject-input{flex:1 1 260px;min-width:0;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px}.draft-subject .label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#666)}.draft-subject .subject{font-size:17px;font-weight:600;overflow-wrap:anywhere}
 .draft-frame{display:block;flex:none;width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff}
 .sum-hol{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .change-box{border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px;margin:10px 0}

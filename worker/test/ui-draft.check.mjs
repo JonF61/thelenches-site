@@ -53,6 +53,7 @@ const PROGRESS = [
 ];
 let signedOut = false;
 const entrySaves = [];
+const subjectEdits = [];
 let entryChecks = 0;
 
 const stateData = () => ({
@@ -92,6 +93,13 @@ const server = http.createServer(async (req, res) => {
     if (body.action === 'rebuild') rows = draftRows({ ...draft.meta, mode: 'frozen', status: 'built', built_at: SEND.built_at, hash: SEND.hash, send_mode: 'live', send_count: 2 }, draft.html, '2026-10-28T13:20:00.000Z');
     if (body.action === 'test') rows = draftRows({ ...draft.meta, mode: 'frozen', status: 'tested', ...SEND }, draft.html, '2026-10-28T13:31:00.000Z');
     return send({ ok: true, message: { rebuild: 'Rebuilding: nothing is sent.', test: 'Test send started.', send: 'Send started.' }[body.action] });
+  }
+  if (url.pathname === '/admin/api/edit' && req.method === 'POST') {
+    let b = '';
+    for await (const c of req) b += c;
+    const body = JSON.parse(b);
+    subjectEdits.push(body);
+    return send({ ok: true, value: body.value });
   }
   if (url.pathname === '/admin/api/rimmer') return send({ open: [], kryten: [], last: { newsletter: '2026-10-28T11:00:00.000Z' } });
   if (url.pathname === '/admin/draft-edit') {
@@ -273,6 +281,34 @@ try {
     await main.locator('.note', { hasText: 'signed out of Cloudflare' }).waitFor();
     assert.equal(await main.locator('iframe.draft-frame').count(), 0);
     signedOut = false;
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  // Subject line Edit (16 Dec, Jon), on a fresh page at each size.
+  for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+    rows = liveRows;
+    const page = await browser.newPage({ viewport });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/admin`);
+    await page.locator('nav.side button', { hasText: 'Newsletter draft' }).click();
+    const main = page.locator('.main');
+    await main.locator('.card.draft-subject').waitFor();
+    // Edit (16 Dec, Jon): own words after the fixed start, saved to Settings newsletter_subject, then the live draft refreshes.
+    const editsBefore = subjectEdits.length;
+    const refreshesBefore = refreshed;
+    await main.locator('.draft-subject button', { hasText: 'Edit' }).click();
+    const sov = page.locator('.overlay');
+    await sov.waitFor();
+    assert.match(await sov.locator('.subject-start').innerText(), /^The Lenches Newsletter – 29 Oct:/);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `draft-subject-edit-${name}.png`) });
+    await sov.locator('input.subject-input').fill('Halloween   fun and more');
+    await sov.locator('button', { hasText: 'Save' }).click();
+    await page.waitForFunction((n) => !document.querySelector('.overlay'), null);
+    await page.waitForTimeout(200);
+    assert.equal(subjectEdits.length, editsBefore + 1);
+    assert.deepEqual(subjectEdits.at(-1), { tab: 'Settings', key: '', field: 'newsletter_subject', expected: '', value: '2026-10-29|Halloween fun and more' });
+    assert.equal(refreshed, refreshesBefore + 1, 'live draft refreshed after the save');
     assert.deepEqual(errors, []);
     await page.close();
   }

@@ -28,7 +28,7 @@
 // Written without backticks or dollar-brace so it can live inside String.raw below.
 
 // Bump when the script or stylesheet changes, so browsers fetch the new one.
-export const UI_VERSION = '61';
+export const UI_VERSION = '62';
 
 export const CLIENT_JS = String.raw`
 (function () {
@@ -143,7 +143,8 @@ export const CLIENT_JS = String.raw`
       ['Test send', 'emails the preview of the built issue to you only.'],
       ['Edit text', 'outlines each event, notice, regular activity and submission in the draft in blue: click one to change its wording or links, then Save and publish. It changes the website too (Saving → Building → Live ✓). Titles, dates and official statements stay with Kryten. If the issue is already built it is rebuilt with the change, so Test send again before Send to all.'],
       ['Send to all', 'sends the built issue to every subscriber, once it has had a Test send. It first shows when it was last rebuilt and tested and when Rimmer last checked it, and asks you to confirm. Once it starts, the button goes and a bar shows how many have been sent, until it says Sent ✓. After a Rebuild, Test send again before sending. The preview email\'s Send button still works too.'],
-      ['Subject line', 'the email\'s subject as subscribers will see it in their inbox, just above the draft. It is made from the issue\'s events, so it changes when they do; once the issue is built it is the one that will go out.'],
+      ['Subject line', 'the email\'s subject as subscribers will see it in their inbox, just above the draft. It names the issue\'s events with the broadest appeal, so it changes when they do; once the issue is built it is the one that will go out.'],
+      ['Edit / Other options', 'on the Subject line card: pick another pair of events, or write your own words after the date ("The Lenches Newsletter – 17 Dec: " always stays). It applies to this issue only. A built issue is rebuilt with it (nothing is sent), so Test send again; Back to automatic undoes it.'],
       ['Rimmer', 'his notes on the issue sit above the draft (open How this works on his card).']],
     stats: [
       ['Sent', 'how many addresses the issue went to.'],
@@ -4367,15 +4368,71 @@ export const CLIENT_JS = String.raw`
     els.push(rimmerCard('Rimmer', ['newsletter'], [['newsletter', 'Check']],
       'Rimmer reads the issue as a villager would and lists anything wrong. He runs on Wednesday evening after the deadline; Check runs him now.'));
     // The subject line just above the issue (16 Dec, Jon: so he sees how the email opens before it goes).
-    if (m && str(m.subject)) {
-      els.push(h('div', { class: 'card draft-subject' }, h('span', { class: 'label' }, 'Subject line'), h('div', { class: 'subject' }, str(m.subject))));
-    }
+    if (m && str(m.subject)) els.push(subjectCard(m));
     // The draft at its full height (3 Nov, Jon): the page scrolls as one, Rimmer's notes above it.
     els.push(S.draftAuth === 'ok'
       ? h('iframe', { class: 'draft-frame', src: withSite((S.draftEdit ? '/admin/draft-edit?v=' : '/admin/draft?v=') + encodeURIComponent(m ? str(m.as_of) : '0')),
         title: S.draftEdit ? 'Newsletter draft (editing)' : 'Newsletter draft', scrolling: 'no', onload: fitFrame })
       : h('p', { class: 'loading' }, 'Loading the draft…'));
     return els;
+  }
+
+  // Subject line card (16 Dec, Jon): the subject, plus Edit and Other options. A choice is saved to
+  // Settings newsletter_subject ("issue date|words after the date", stale-checked) and the issue is
+  // rebuilt (a built one, through the same Rebuild decision) or the draft refreshed (a live one).
+  function subjectOptionsOf(m) {
+    try { var o = JSON.parse(str(m.subject_options) || '[]'); return Array.isArray(o) ? o.filter(function (x) { return str(x); }) : []; } catch (e) { return []; }
+  }
+  function subjectCard(m) {
+    var own = str(m.subject_own);
+    var opts = subjectOptionsOf(m);
+    var canEdit = !!str(m.subject_start);
+    return h('div', { class: 'card draft-subject' },
+      h('div', { class: 'subject-main' },
+        h('span', { class: 'label' }, 'Subject line' + (own ? ' (your own words)' : '')),
+        h('div', { class: 'subject' }, str(m.subject))),
+      canEdit ? h('div', { class: 'actions' },
+        h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Write your own words after the date', onclick: function () { subjectEditor(m, 'edit'); } }, 'Edit'),
+        opts.length ? h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Pick another pair of events', onclick: function () { subjectEditor(m, 'pick'); } }, 'Other options') : null) : null);
+  }
+  function subjectEditor(m, mode) {
+    var start = str(m.subject_start);
+    var auto = str(m.subject_auto);
+    var own = str(m.subject_own);
+    var input = h('input', { type: 'text', class: 'subject-input', maxlength: '120', value: own || auto, 'aria-label': 'Words after the date', 'data-nofocus': mode === 'pick' ? '1' : null });
+    var status = h('p', { class: 'meta' });
+    async function save(words) {
+      var value = words ? m.issue_date + '|' + words : '';
+      status.textContent = 'Saving…';
+      var r = await api('/admin/api/edit', { tab: 'Settings', key: '', field: 'newsletter_subject', expected: S.data.nlSubject || '', value: value });
+      if (!r.ok) { status.textContent = ''; toast((r.json && r.json.error) || ('HTTP ' + r.status), true); return; }
+      S.data.nlSubject = r.json.value;
+      closeOverlay();
+      var before = str((draftMetaOf(S.data) || {}).as_of);
+      if (m.mode === 'frozen') {
+        var b = await api('/admin/api/newsletter', { action: 'rebuild', issue_date: m.issue_date });
+        if (!b.ok) { toast('Saved, but the Rebuild did not start: ' + ((b.json && b.json.error) || ('HTTP ' + b.status)) + '. Tap Rebuild.', true); return; }
+        toast('Subject saved: rebuilding the issue (nothing is sent)');
+        pollDraft(before, 'Rebuilding…', 40);
+      } else {
+        var f = await api('/admin/api/draft-refresh', {});
+        if (!f.ok) { toast('Saved: tap Refresh to see it in the draft', true); return; }
+        toast('Subject saved: refreshing the draft');
+        pollDraft(before, 'Refreshing…');
+      }
+    }
+    var pick = function (words) { return h('button', { class: 'btn subject-pick', type: 'button', onclick: function () { save(words === auto ? '' : words); } }, start + ' ' + words + (words === auto ? ' (automatic)' : '')); };
+    var opts = subjectOptionsOf(m);
+    overlay('Subject line', h('div', { class: 'subject-editor' },
+      h('p', null, 'Pick one, or write your own words after the date. ' + (m.mode === 'frozen' ? 'The issue is rebuilt with it (nothing is sent), so Test send again before Send to all.' : 'The draft is refreshed with it.')),
+      h('h3', null, 'Pick'),
+      h('div', { class: 'subject-picks' }, auto ? pick(auto) : null, opts.map(pick)),
+      h('h3', null, 'Your own words'),
+      h('form', { onsubmit: function (e) { e.preventDefault(); var w = str(input.value).replace(/\s+/g, ' '); if (!w) { toast('Type some words, or pick one above', true); return; } save(w === auto ? '' : w); } },
+        h('div', { class: 'subject-row' }, h('span', { class: 'subject-start' }, start), input),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Save'),
+          own ? h('button', { class: 'btn', type: 'button', onclick: function () { save(''); } }, 'Back to automatic') : null)),
+      status));
   }
 
   // Sizes the draft frame to its content (the frame has no scripts; the panel reads its height,
