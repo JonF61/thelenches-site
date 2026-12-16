@@ -485,6 +485,9 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
       continue;
     }
     if (isRoad(row)) {
+      // Works whose end_date is before the issue are over: left out even when new (16 Dec 2026,
+      // from Rimmer's finding: one-day Gooms Hill lights on 15 Dec reached the 17 Dec draft).
+      if (ymd(row.end_date) && ymd(row.end_date) < issueDate) continue;
       if ((inWindow(date) && count < MAX_APPEARANCES) || isNew) roads.push(base);
       continue;
     }

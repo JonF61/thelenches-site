@@ -71,4 +71,12 @@ const m = select({ issueDate: '2026-12-03', issues: [{ issue_date: '2026-11-26',
   whatson: { events: [], notices: [] }, bins: {}, siteupdates: { entries: [] }, onthisday: { entries: {} }, jpegFor: () => '' });
 const titles = m.notices.map((n) => n.title);
 assert.deepStrictEqual(titles, ['Notice fresh'], `newsletter notices: ${titles}`);
+
+// Roadworks whose end_date is before the issue stay out, even when new (16 Dec 2026, Gooms Hill).
+const road = (id, extra) => row(id, { source: 'one.network', from: 'noreply@one.network', title: `Lights ${id}`, received: '2026-12-01 04:00', ...extra });
+const mr = select({ issueDate: '2026-12-03', issues: [{ issue_date: '2026-11-26', status: 'sent' }], settings: {}, sources: [],
+  pending: [road('over', { event_date: '2026-12-01', end_date: '2026-12-01' }), road('today', { event_date: '2026-12-03', end_date: '2026-12-03' }),
+    road('open', { event_date: '2026-12-01' })],
+  whatson: { events: [], notices: [] }, bins: {}, siteupdates: { entries: [] }, onthisday: { entries: {} }, jpegFor: () => '' });
+assert.deepStrictEqual(mr.roads.map((n) => n.title).sort(), ['Lights open', 'Lights today'], `roads: ${mr.roads.map((n) => n.title)}`);
 console.log('newsletter matches the site ok');
