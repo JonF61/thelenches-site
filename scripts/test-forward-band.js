@@ -1,4 +1,4 @@
-// Offline test for the newsletter's "forward this" band (24 Nov 2026, Jon: Harvington only): select.js
+// Offline test for the newsletter's "forward this" band (24 Nov 2026; dropped from both sites 16 Dec): select.js
 // puts site.json forwardBand in the model as `forward`; render.js shows it just above Coming up (HTML
 // and text); a site without it, and an older snapshot without `forward`, render exactly as before.
 // Usage: node scripts/test-forward-band.js   and   SITE=harvington node scripts/test-forward-band.js
@@ -17,19 +17,22 @@ const band = siteConfig().forwardBand;
 assert.strictEqual(forwardBandFor({}), null);
 assert.strictEqual(forwardBandFor({ forwardBand: { heading: 'x' } }), null, 'needs a body');
 
-// Both sites carry the band (Harvington 24 Nov; the Lenches from 6 Dec 2026).
 const host = SITE === 'harvington' ? 'harvingtonvillage\\.org\\.uk' : 'thelenches\\.org\\.uk';
 const plainHost = SITE === 'harvington' ? 'harvingtonvillage.org.uk' : 'thelenches.org.uk';
+// Both sites dropped the band from the 17 Dec 2026 issue (Jon, 16 Dec): no forwardBand, no `forward`.
 {
-  assert.ok(band, `${SITE} has forwardBand`);
-  assert.deepStrictEqual(m.forward, { heading: band.heading, body: band.body, line: band.line, url: band.url });
-  const out = render(m);
-  const at = out.html.indexOf(band.heading);
+  assert.strictEqual(band, undefined, `${SITE} has no forwardBand`);
+  assert.ok(!('forward' in m), 'no forward in the model');
+  assert.ok(!render(m).html.includes('Help us reach more'), 'no band in the email');
+}
+// A band, when configured, still renders above Coming up (older snapshots keep theirs).
+{
+  const f = { heading: 'Help us reach more of the Lenches', body: 'Please forward this.', line: 'Forwarded? Just [click here] to get your own copy.', url: '/newsletter/' };
+  const out = render({ ...m, forward: f });
+  const at = out.html.indexOf(f.heading);
   assert.ok(at > 0 && at < out.html.indexOf('Coming up'), 'band above Coming up');
   assert.ok(new RegExp('href="https://' + host + '/newsletter/" style="[^"]*font-weight:bold;text-decoration:underline;">click here</a> to get your own copy\\.').test(out.html), 'click here: bold, underlined link');
-  assert.ok(!out.html.includes('&rarr;</a></td>'), 'no button');
-  assert.ok(out.text.indexOf(band.heading.toUpperCase()) < out.text.indexOf('COMING UP') || !/COMING UP/.test(out.text), 'text version');
-  assert.ok(out.text.includes(`just click here to get your own copy.\nhttps://${plainHost}/newsletter/`), 'text version link');
+  assert.ok(out.text.includes(`Just click here to get your own copy.\nhttps://${plainHost}/newsletter/`), 'text version link');
 }
 // An older snapshot (no `forward`) renders the same as before the band existed.
 const old = { ...m }; delete old.forward;
