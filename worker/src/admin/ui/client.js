@@ -143,6 +143,7 @@ export const CLIENT_JS = String.raw`
       ['Test send', 'emails the preview of the built issue to you only.'],
       ['Edit text', 'outlines each event, notice, regular activity and submission in the draft in blue: click one to change its wording or links, then Save and publish. It changes the website too (Saving → Building → Live ✓). Titles, dates and official statements stay with Kryten. If the issue is already built it is rebuilt with the change, so Test send again before Send to all.'],
       ['Send to all', 'sends the built issue to every subscriber, once it has had a Test send. It first shows when it was last rebuilt and tested and when Rimmer last checked it, and asks you to confirm. Once it starts, the button goes and a bar shows how many have been sent, until it says Sent ✓. After a Rebuild, Test send again before sending. The preview email\'s Send button still works too.'],
+      ['Subject line', 'the email\'s subject as subscribers will see it in their inbox, just above the draft. It is made from the issue\'s events, so it changes when they do; once the issue is built it is the one that will go out.'],
       ['Rimmer', 'his notes on the issue sit above the draft (open How this works on his card).']],
     stats: [
       ['Sent', 'how many addresses the issue went to.'],
@@ -4365,6 +4366,10 @@ export const CLIENT_JS = String.raw`
     }
     els.push(rimmerCard('Rimmer', ['newsletter'], [['newsletter', 'Check']],
       'Rimmer reads the issue as a villager would and lists anything wrong. He runs on Wednesday evening after the deadline; Check runs him now.'));
+    // The subject line just above the issue (16 Dec, Jon: so he sees how the email opens before it goes).
+    if (m && str(m.subject)) {
+      els.push(h('div', { class: 'card draft-subject' }, h('span', { class: 'label' }, 'Subject line'), h('div', { class: 'subject' }, str(m.subject))));
+    }
     // The draft at its full height (3 Nov, Jon): the page scrolls as one, Rimmer's notes above it.
     els.push(S.draftAuth === 'ok'
       ? h('iframe', { class: 'draft-frame', src: withSite((S.draftEdit ? '/admin/draft-edit?v=' : '/admin/draft?v=') + encodeURIComponent(m ? str(m.as_of) : '0')),

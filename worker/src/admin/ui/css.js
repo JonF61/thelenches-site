@@ -96,6 +96,7 @@ span.sum-h{color:inherit;cursor:default}
 .nlstats tr.sel td{background:var(--panel2);font-weight:600}
 .draft-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
 .draft-bar .actions{margin:0}
+.draft-subject{display:flex;flex-direction:column;gap:2px;padding:10px 14px}.draft-subject .label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#666)}.draft-subject .subject{font-size:17px;font-weight:600;overflow-wrap:anywhere}
 .draft-frame{display:block;flex:none;width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff}
 .sum-hol{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .change-box{border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px;margin:10px 0}
