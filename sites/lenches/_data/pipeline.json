@@ -95,7 +95,7 @@
     {
       "id": "1a1c605c25d4b905-6",
       "title": "Christmas Prize Bingo — The Lenches Club",
-      "body": "Festive prize bingo for all the family at The Lenches Club on Wednesday 23 December. Tickets go on sale at 7.15pm and eyes down is at 8pm. There are prizes on the book and flyer, and a cash flyer for over-18s at the end of the evening.",
+      "body": "Festive prize bingo for all the family at The Lenches Club on Wednesday 23 December. Tickets go on sale at 7.15pm and eyes down is at 8pm, finishing at 11pm. There are prizes on the book and flyer, and a cash flyer for over-18s at the end of the evening.",
       "date": "2026-12-23",
       "village": "Lenches",
       "expires": "2026-12-23",
@@ -126,6 +126,19 @@
     }
   ],
   "notices": [
+    {
+      "id": "rss-a983a7ec5527949f-1",
+      "title": "Get ready for the digital phone switchover",
+      "body": "Worcestershire County Council is asking residents to make sure they are ready for changes to landline phone services, with the UK's switch to digital phone lines due to finish in January 2027.",
+      "village": "Worcestershire",
+      "expires": "2027-01-06",
+      "added": "2026-12-16",
+      "source": "Worcestershire County Council",
+      "link": {
+        "text": "Read more at Worcestershire County Council",
+        "url": "https://www.worcestershire.gov.uk/news/residents-urged-prepare-digital-phone-switchover-deadline-approaches"
+      }
+    },
     {
       "id": "1a277e2c723dbfe7-2",
       "title": "Temporary traffic lights: Gooms Hill — Abbots Morton",
