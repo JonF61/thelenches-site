@@ -2,10 +2,21 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-09",
+    "at": "2026-12-17",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-12-07",
+      "to": "2026-12-11",
+      "lists": {
+        "applications": true,
+        "appeals": true
+      },
+      "applications": [],
+      "decisions": [],
+      "appeals": []
+    },
     {
       "from": "2026-11-30",
       "to": "2026-12-04",
@@ -233,6 +244,8 @@
       "consultationEnd": "2026-11-30",
       "homes": 5,
       "homesLabel": "Up to 5 new homes",
+      "decision": "Refusal",
+      "decisionDate": "2026-12-14",
       "lat": 52.16395,
       "lng": -1.96182,
       "place": "postcode"
@@ -245,7 +258,7 @@
       "parish": "South Lenches",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02632/FUL",
       "valid": "2026-11-09",
-      "consultationEnd": "2026-12-02",
+      "consultationEnd": "2027-01-05",
       "homes": 1,
       "homesLabel": "1 new home",
       "lat": 52.16505,
@@ -336,6 +349,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02320/HP",
       "valid": "2026-11-04",
       "consultationEnd": "2026-11-25",
+      "decision": "Approval",
+      "decisionDate": "2026-12-15",
       "lat": 52.15286,
       "lng": -1.9638,
       "place": "postcode"
@@ -349,6 +364,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01984/FUL",
       "valid": "2026-10-22",
       "consultationEnd": "2026-12-07",
+      "decision": "Approval",
+      "decisionDate": "2026-12-16",
       "place": "none"
     },
     {
@@ -378,12 +395,14 @@
     {
       "ref": "W/26/02318/FUL",
       "location": "The Annexe At, Radford Mill, Mill Lane, Radford",
-      "proposal": "Change of use of existing annexe to holiday let (retrospective)",
+      "proposal": "Change of use of outbuilding to holiday let with garage associated with the main dwelling (retrospective)",
       "type": "Full planning permission",
       "parish": "Rous Lench",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02318/FUL",
       "valid": "2026-10-08",
       "consultationEnd": "2026-12-02",
+      "decision": "Approval",
+      "decisionDate": "2026-12-16",
       "lat": 52.19223,
       "lng": -1.98849,
       "place": "postcode"
@@ -397,6 +416,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02287/CCO",
       "valid": "2026-09-29",
       "consultationEnd": "2026-10-21",
+      "decision": "Approval",
+      "decisionDate": "2026-12-10",
       "lat": 52.13787,
       "lng": -1.9774,
       "place": "postcode"

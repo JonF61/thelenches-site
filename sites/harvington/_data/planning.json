@@ -2,10 +2,21 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-09",
+    "at": "2026-12-17",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-12-07",
+      "to": "2026-12-11",
+      "lists": {
+        "applications": true,
+        "appeals": true
+      },
+      "applications": [],
+      "decisions": [],
+      "appeals": []
+    },
     {
       "from": "2026-11-30",
       "to": "2026-12-04",
@@ -321,6 +332,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02039/HP",
       "valid": "2026-10-06",
       "consultationEnd": "2026-11-12",
+      "decision": "Approval",
+      "decisionDate": "2026-12-16",
       "lat": 52.14337,
       "lng": -1.92997,
       "place": "postcode"
@@ -333,7 +346,7 @@
       "parish": "Harvington",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01930/FUL",
       "valid": "2026-09-14",
-      "consultationEnd": "2026-12-22",
+      "consultationEnd": "2026-12-31",
       "lat": 52.14694,
       "lng": -1.93782,
       "place": "postcode"
@@ -361,7 +374,7 @@
       "parish": "Norton and Lenchwick",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/25/02787/FUL",
       "valid": "2026-07-08",
-      "consultationEnd": "2026-09-14",
+      "consultationEnd": "2027-01-04",
       "lat": 52.1182,
       "lng": -1.93796,
       "place": "grid"
