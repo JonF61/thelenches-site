@@ -29,6 +29,8 @@
 //               two lead events, the broadest appeal first (16 Dec, Jon: subjectAppeal; highlighted
 //               and own-village events up), then those in the issue's first 7 days, then by date; subjectMore when the issue has anything else. render.js puts them in the
 //               subject. Older snapshots have no subjectTeaser and keep the date-only subject.
+//               subjectOverride (16 Dec, Jon): Settings newsletter_subject for this issue, set from
+//               the panel's Subject line card, replaces the names (render.js subjectFor).
 //   On this day sites/<site>/_data/onthisday.json: the entry keyed by the issue's MM-DD (any year),
 //               one italic line under the header; none = no line (28 Oct 2026).
 //   Images      Pending and whatson items: the JPEG copy of an /images/items/*.webp
@@ -328,10 +330,18 @@ function subjectTeaserFor(events, issueDate) {
       || cmp(a.e.date, b.e.date) || cmp(a.name, b.name));
   const names = [];
   for (const x of ranked) {
-    if (names.length >= SUBJECT_MAX_NAMES) break;
+    if (names.length >= SUBJECT_CHOICES) break;
     if (!names.some((n) => n.toLowerCase() === x.name.toLowerCase())) names.push(x.name);
   }
   return names;
+}
+const SUBJECT_CHOICES = 5; // the panel's Other options are made from the top few (16 Dec, Jon)
+
+// Jon's own subject for one issue (16 Dec 2026, panel Subject line card): Settings newsletter_subject
+// "YYYY-MM-DD|words after the date"; another issue's (or none) = the automatic subject.
+function subjectOverrideFor(settings, issueDate) {
+  const m = /^(\d{4}-\d{2}-\d{2})\|(.+)$/s.exec(str(settings && settings.newsletter_subject));
+  return m && m[1] === issueDate ? str(m[2]).replace(/\s+/g, ' ') : '';
 }
 
 // Planning this week (25 Nov, Jon): the week's applications, decisions and appeals for the site's
@@ -551,11 +561,16 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     return rest;
   };
 
-  const subjectTeaser = subjectTeaserFor(events, issueDate);
+  const subjectChoices = subjectTeaserFor(events, issueDate);
+  const subjectTeaser = subjectChoices.slice(0, SUBJECT_MAX_NAMES);
+  const subjectOverride = subjectOverrideFor(settings, issueDate);
   return {
     issueDate,
     subjectTeaser,
     subjectMore: all.length > subjectTeaser.length,
+    // The next few names in order, for the panel's Other options (not used by render.js).
+    subjectChoices,
+    ...(subjectOverride ? { subjectOverride } : {}),
     holiday,
     siteUpdates,
     // Each website update links to its own page (25 Nov, Jon: the planning entry linked the home

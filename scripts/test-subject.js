@@ -63,6 +63,18 @@ const hl = select({ ...base, whatson: { events: [...dec, { ...wk('2027-01-28', '
 eq(hl.subjectTeaser[0], 'Neighbourhood Plan referendum', 'a highlighted event leads');
 const small = select({ ...base, whatson: { events: [wk('2026-12-17', 'Tennis Get together — The Lenches Club')], notices: [] }, issueDate: '2026-12-17' });
 eq(small.subjectTeaser.join('|'), 'Tennis Get together', 'still named when it is the only event');
+// Jon's own words (16 Dec, the panel's Subject line card): Settings newsletter_subject for this issue only.
+const { subjectOptions, subjectStart } = require('./newsletter/render');
+const own = select({ ...base, settings: { newsletter_subject: '2026-12-17|Carols, a quiz and a reopening party' }, whatson: { events: dec, notices: [] }, issueDate: '2026-12-17' });
+eq(render(own).subject, 'The Lenches Newsletter – 17 Dec: Carols, a quiz and a reopening party', 'own words after the date');
+const other = select({ ...base, settings: { newsletter_subject: '2026-12-10|Old words' }, whatson: { events: dec, notices: [] }, issueDate: '2026-12-17' });
+eq(render(other).subject, render(d17).subject, "another issue's words are ignored");
+ok(render(own).hash !== render(d17).hash, 'own words change the hash');
+eq(subjectStart('2026-12-17'), 'The Lenches Newsletter – 17 Dec: ', 'fixed start');
+const opts = subjectOptions(d17);
+ok(opts.length === 3 && opts.every((o) => / and more$/.test(o)) && !opts.includes('Carols with Avonbank Brass Band, Candlelit Carol Service and more'), 'three other options, not the automatic one');
+eq(opts[0], 'Carols with Avonbank Brass Band, Golden Cross reopening party and more', 'first option: top name with the third');
+eq(subjectOptions(small).length, 0, 'no options with one event');
 // A feed's road closure goes under Roads with its text; other feed stories stay under Elsewhere (10 Dec, Jon).
 const feed = (id, title) => ({ id, title, status: 'approved', category: 'notice', body: 'Text.', received: '2026-11-10', decided_at: '2026-11-10', event_date: '2027-01-13', link_text: 'Read more', link_url: 'https://example.org/x', from: 'Harvington PC' });
 const rssm = select({ ...base, pending: [feed('rss-a-1', 'Leys Road closure for tree work — Harvington'), feed('rss-b-1', 'Parish council meeting — Harvington')], whatson: { events: [], notices: [] }, issueDate: '2026-11-12' });

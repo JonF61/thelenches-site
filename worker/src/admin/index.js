@@ -407,6 +407,8 @@ async function state(env, email, lenv = env) {
     gids: gids.error ? {} : gids,
     holiday: holiday.error ? holiday : { value: holiday.value, on: String(holiday.value).trim().toUpperCase() === 'TRUE' },
     // Settings newsletter_mode (4c-2): "off" = this site has no newsletter yet (Harvington until stage 5).
+    // Settings newsletter_subject as it stands (the Subject line card's stale check; 16 Dec).
+    nlSubject: settings.error ? null : String((settings.find((p) => p.key === 'newsletter_subject') || {}).value || ''),
     newsletterMode: settings.error ? '' : String((settings.find((p) => p.key === 'newsletter_mode') || {}).value || '').trim().toLowerCase(),
     newsletter,
     // The top bar's Subscribers chip: who a send now would reach (a count only).
