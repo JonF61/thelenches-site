@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -88,21 +89,21 @@ try {
     page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
     await page.goto(`${base}/admin`);
     // Menu order and labels, and each page's reminder line (agreed 26 Oct).
-    // Expected labels come from VIEWS itself; each button's count badge (a number or "!") is stripped.
-    const views = [...CLIENT_JS.match(/var VIEWS = \[(.*?)\];/)[1].matchAll(/\['[a-z]+', '([^']+)'\]/g)].map((m) => m[1]);
-    assert.ok(views.length >= 10 && views[0] === 'Summary', 'VIEWS labels read from client.js');
+    // Expected labels come from MENU itself; each button's count badge (a number or "!") is stripped.
+    const views = [...CLIENT_JS.match(/var MENU = \[([\s\S]*?)\];/)[1].matchAll(/\['[a-z]+', '([A-Z][^']*)'/g)].map((m) => m[1]);
+    assert.ok(views.length >= 8 && views[0] === 'Summary', 'MENU labels read from client.js');
     const menu = (await page.locator('nav.side button').allInnerTexts()).map((t) => t.replace(/\s*(\d+|!)$/, '').trim());
     assert.deepEqual(menu, views);
     assert.match(await page.locator('.intro').innerText(), /^What needs you now/);
-    await page.locator('nav.side button', { hasText: 'Submissions' }).click();
+    await openScreen(page, 'Submissions');
     assert.match(await page.locator('.intro').innerText(), /^Events and notices sent in by email/);
     // Health: opened from the top bar's Diagnostic (no menu entry since 28 Oct).
     await page.locator('.top .chip button', { hasText: 'Diagnostic' }).click();
     assert.match(await page.locator('.intro').innerText(), /^The daily diagnostic/);
     await page.locator('.top .chip button', { hasText: 'Watchdog' }).click();
     assert.match(await page.locator('.intro').innerText(), /^The daily diagnostic/);
-    for (const [label, start] of [['Owed', /^Emails that got a holding reply/], ['Photos', /^Photos in the Lenches Photos folders/]]) {
-      await page.locator('nav.side button', { hasText: label }).click();
+    for (const [label, start] of [['Photos', /^Photos in the Lenches Photos folders/]]) {
+      await openScreen(page, label);
       assert.match(await page.locator('.intro').innerText(), start, label);
     }
     await page.locator('nav.side button', { hasText: 'Contacts' }).click();
@@ -153,7 +154,7 @@ try {
     assert.equal(await main.getByRole('button', { name: 'Snooze 3 months' }).count(), 3);
     // Replies screen: their email on the left, Holly's reply on the right (desktop); on a phone,
     // their email folded above the reply in one card.
-    await page.locator('nav.side button', { hasText: 'Replies' }).click();
+    await openScreen(page, 'Replies');
     const draftCard = page.locator('.list .card', { hasText: 'Re: Hall hire' });
     await draftCard.getByText('How do I book the hall').waitFor({ state: 'attached' });
     if (name === 'desktop') {
@@ -187,7 +188,7 @@ try {
     assert.deepEqual(posts.pop(), { path: '/admin/api/action', kind: 'reply', id: 'm8-own', action: 'reject' });
 
     // Replies screen: Sent history of every type, searchable.
-    await page.locator('nav.side button', { hasText: 'Replies' }).click();
+    await openScreen(page, 'Replies');
     await page.getByRole('button', { name: 'Show sent' }).click();
     await page.getByText('Re: Quiz night').waitFor();
     await page.getByText('Re: Quiz night').click();

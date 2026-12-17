@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -58,7 +59,7 @@ try {
     const dialogs = [];
     page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
     await page.goto(`${base}/admin`);
-    await page.locator('nav.side button', { hasText: 'Holly lessons' }).click();
+    await openScreen(page, 'Lessons');
     const main = page.locator('.main');
     await main.getByText('Keep replies to clerks formal.').waitFor();
     const text = await main.innerText();
@@ -66,7 +67,7 @@ try {
     assert.match(text, /SUGGESTED \(1\)[\s\S]*IN USE \(2\)[\s\S]*Avoid naming a past month[\s\S]*Sign off warmly[\s\S]*NOT IN USE \(1\)/i);
     await main.locator('.card', { hasText: 'Avoid naming a past month' }).locator('.note.warn', { hasText: 'Check: overlaps another lesson in use.' }).waitFor();
     // Menu count (24 Nov): one suggestion waiting + one lesson in use with a Check note.
-    assert.equal((await page.locator('nav.side button', { hasText: 'Holly lessons' }).locator('.n').textContent()).trim(), '2');
+    assert.equal((await tabOf(page, 'Lessons').locator('.n').textContent()).trim(), '2');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `lessons-${name}.png`), fullPage: true });
 
     // Add.

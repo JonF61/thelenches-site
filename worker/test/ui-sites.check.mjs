@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
 import { siteList, SITES } from '../src/sites.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 // Harvington before launch (it has its analytics beacon since stage 7b): checks the panel's
 // "counted from launch" notes for a site without one.
@@ -99,15 +100,15 @@ try {
     if (name === 'desktop') {
       const items = await menu();
       assert.ok(!items.some((t) => t.startsWith('Photos')), 'Photos is the Lenches\' alone');
-      for (const v of ['Newsletter draft', 'Newsletter stats', 'Site visitors', 'Submissions']) assert.ok(items.some((t) => t.startsWith(v)), v);
+      for (const v of ['Newsletter draft', 'Stats', 'Inbox']) assert.ok(items.some((t) => t.startsWith(v)), v);
       await page.locator('nav.side button', { hasText: 'Newsletter draft' }).click();
       await page.locator('.main .note', { hasText: 'Harvington has no newsletter yet' }).waitFor();
-      await page.locator('nav.side button', { hasText: 'Site visitors' }).click();
+      await openScreen(page, 'Website');
       await page.locator('.main .note', { hasText: 'Visitor counts for Harvington start when the website launches' }).waitFor();
       await page.locator('nav.side button', { hasText: 'Summary' }).click();
       await page.getByText('All websites this month: $4.75 (The Lenches $4.50 · Harvington $0.25)').waitFor();
       await page.getByText('Counted from launch').waitFor();
-      await page.locator('nav.side button', { hasText: 'Submissions' }).click();
+      await openScreen(page, 'Submissions');
       await page.getByText('A harvington event').first().waitFor();
     }
     assert.equal(await page.locator('.chip button', { hasText: 'Draft' }).count(), 0, 'no newsletter draft link for Harvington');

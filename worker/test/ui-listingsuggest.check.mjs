@@ -18,6 +18,7 @@ import { CLIENT_CSS } from '../src/admin/ui/css.js';
 import { panelRows } from '../src/admin/suggestions.mjs';
 import tradesData from '../../sites/lenches/_data/trades.json' with { type: 'json' };
 import eatData from '../../sites/lenches/_data/eat.json' with { type: 'json' };
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -131,10 +132,10 @@ try {
     const panel = await browser.newPage({ viewport });
     panel.on('dialog', (d) => d.accept());
     await panel.goto(`${base}/admin`);
-    await panel.locator('nav.side button', { hasText: 'Suggestions' }).waitFor();
+    await panel.locator('nav.side button', { hasText: 'Inbox' }).waitFor();
     assert.ok((await panel.locator('.main').textContent()).includes('Suggestions (2)'), 'Summary line');
-    assert.equal(await panel.locator('nav.side button', { hasText: 'Suggestions' }).locator('.n').innerText(), '2');
-    await panel.locator('nav.side button', { hasText: 'Suggestions' }).click();
+    await openScreen(panel, 'Suggestions');
+    assert.equal(await tabOf(panel, 'Suggestions').locator('.n').innerText(), '2');
     const text = await panel.locator('.main').textContent();
     assert.ok(text.includes('Waiting (2)'));
     assert.ok(!text.includes('Not yet'), 'unconfirmed rows not shown');
@@ -176,7 +177,7 @@ try {
     const p2 = await browser.newPage({ viewport });
     p2.on('dialog', (d) => d.accept());
     await p2.goto(`${base}/admin`);
-    await p2.locator('nav.side button', { hasText: 'Suggestions' }).click();
+    await openScreen(p2, 'Suggestions');
     await p2.locator('.main .card', { hasText: 'Smith Electrical' }).getByRole('button', { name: 'Approve' }).click();
     await p2.waitForFunction(() => document.querySelectorAll('.main .card.sg-card').length === 1);
     assert.deepEqual(posts.filter((p) => p.path === '/admin/api/action').map((p) => [p.kind, p.id, p.action]), [['suggestion', 'sg-20261103-aaaaaa', 'approve']]);
