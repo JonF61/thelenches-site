@@ -36,6 +36,12 @@ header.top .site-row h1{margin:0}
 .site-btn.on{color:#fff;font-weight:600;cursor:default}
 .site-dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px #fff}
 .strip{display:flex;flex-wrap:wrap;gap:8px}
+.runbar{display:block;width:100%;margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit;font-size:.88rem;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.runbar.on{background:rgba(70,130,200,.12);border-color:rgba(70,130,200,.55)}
+.runbar .run-fail{color:#c0392b;font-weight:600}
+.runbar.bad{border-color:rgba(192,57,43,.6)}
+.group-tabs{gap:2px;margin-top:0;margin-bottom:6px}.group-tabs .btn{padding:5px 9px;min-height:34px;font-size:.92rem}.group-tabs .btn.link{padding:5px 5px}
+.group-tabs .n{margin-left:5px;font-size:.8em;background:var(--line);border-radius:9px;padding:0 6px;text-decoration:none}
 .chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.9rem}
 .chip b{font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}

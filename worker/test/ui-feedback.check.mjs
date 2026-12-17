@@ -12,6 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -76,13 +77,13 @@ try {
     const page = await browser.newPage({ viewport });
     page.on('dialog', (d) => d.accept());
     await page.goto(`${base}/admin`);
-    // The top bar's Feedback chip gave way to the Newsletter draft link (28 Oct): the menu count stays.
-    await page.locator('nav.side button', { hasText: 'Feedback' }).waitFor();
+    // The top bar's Feedback chip gave way to the Newsletter draft link (28 Oct): the count is on
+    // Inbox's Feedback tab, and Inbox's menu count is flagged while feedback waits (17 Dec).
+    await page.locator('nav.side button', { hasText: 'Inbox' }).waitFor();
     assert.equal(await page.locator('button.chip', { hasText: 'Feedback' }).count(), 0);
-    const navN = page.locator('nav.side button', { hasText: 'Feedback' }).locator('.n');
-    assert.equal(await navN.innerText(), '5', 'waiting plus reply drafts');
-    assert.match(await navN.getAttribute('class'), /attn/);
-    await page.locator('nav.side button', { hasText: 'Feedback' }).click();
+    assert.match(await page.locator('nav.side button', { hasText: 'Inbox' }).locator('.n').getAttribute('class'), /attn/);
+    await openScreen(page, 'Feedback');
+    assert.equal(await tabOf(page, 'Feedback').locator('.n').innerText(), '5', 'waiting plus reply drafts');
     const text = await page.locator('.main').textContent();
     for (const s of ['Waiting (3)', 'Reply drafts (2)', 'Approved, awaiting build (1)', 'Postponed (1)', 'History (2)']) assert.ok(text.includes(s), s);
     assert.ok(!text.includes('bin day is wrong'), 'history hidden until shown');
@@ -139,7 +140,7 @@ try {
     ]);
     const note = posts.find((p) => p.path === '/admin/api/feedback-note');
     assert.deepEqual([note.id, note.expected, note.note], ['fb-1', '', 'Rang the hall']);
-    assert.match(await page.locator('nav.side').innerText(), /Feedback\s*1/, 'the reader who wrote back still waits');
+    assert.match(await tabOf(page, 'Feedback').innerText(), /Feedback\s*1/, 'the reader who wrote back still waits');
     await page.close();
   }
   console.log('ui-feedback: all checks passed');

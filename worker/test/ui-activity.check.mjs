@@ -73,12 +73,17 @@ try {
     await page.clock.runFor(16000);
     await page.waitForTimeout(300);
     assert.ok(calls > before, 'refreshed after 15 seconds');
-    // Leaving the screen stops the refresh.
+    // Running now bar (17 Dec): on every screen, naming what runs and the recent failure; while
+    // something runs it keeps refreshing every 15 seconds on other screens too.
     await page.locator('.top .chip button', { hasText: 'Diagnostic' }).click();
+    const bar = page.locator('header.top .runbar');
+    assert.match(await bar.innerText(), /Running now: Build site/);
     const left = calls;
-    await page.clock.runFor(31000);
+    await page.clock.runFor(16000);
     await page.waitForTimeout(300);
-    assert.equal(calls, left, 'no refresh on other screens');
+    assert.ok(calls > left, 'the bar refreshes while a job runs');
+    await bar.click();
+    await main.locator('table.runs').waitFor();
     assert.deepEqual(errors, []);
     await page.close();
   }

@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -104,7 +105,7 @@ async function check(viewport, tag) {
   page.on('pageerror', (e) => { throw e; });
   page.on('request', (r) => { if (!r.url().startsWith(BASE) && !r.url().startsWith('data:')) outside.push(r.url()); });
   await page.goto(`${BASE}/admin`);
-  await page.locator('nav.side button', { hasText: 'Submissions' }).click();
+  await openScreen(page, 'Submissions');
   const strip = page.locator('section.suggest').first();
   await strip.waitFor();
   await strip.scrollIntoViewIfNeeded();

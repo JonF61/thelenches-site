@@ -34,7 +34,7 @@ export const CLIENT_JS = String.raw`
 (function () {
   'use strict';
 
-  var S = { data: null, csrf: '', view: 'summary', filter: 'all', sel: {}, done: {}, imgs: {}, pf: '', files: {}, open: {},
+  var S = { data: null, csrf: '', view: 'summary', filter: 'all', sel: {}, lastTab: {}, done: {}, imgs: {}, pf: '', files: {}, open: {},
     picked: {}, ff: '', openF: {}, drag: null, busy: false, order: {}, shown: '' };
   var wideQ = window.matchMedia('(min-width: 900px)');
   var wide = function () { return wideQ.matches; };
@@ -76,7 +76,16 @@ export const CLIENT_JS = String.raw`
     return '';
   }
   var withSite = function (path) { return path + (path.indexOf('?') < 0 ? '?' : '&') + 'site=' + encodeURIComponent(SITE); };
-  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter stats'], ['visitors', 'Site visitors'], ['seo', 'SEO'], ['queue', 'Submissions'], ['suggestions', 'Suggestions'], ['replies', 'Replies'], ['owed', 'Owed'], ['feedback', 'Feedback'], ['lessons', 'Holly lessons'], ['autonomy', 'Autonomy'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
+  // Every screen (each has an intro and How this works). Owed has no screen of its own since 17 Dec:
+  // Replies lists it under "Still owed a reply", and anything that opened Owed opens Replies.
+  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter'], ['visitors', 'Website'], ['seo', 'SEO'], ['queue', 'Submissions'], ['replies', 'Replies'], ['feedback', 'Feedback'], ['suggestions', 'Suggestions'], ['autonomy', 'Autonomy'], ['lessons', 'Lessons'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
+  // The menu (Jon, 17 Dec: fewer items): a group is one menu entry whose screens are tabs at its top.
+  // Inbox opens on its first tab with something waiting; Stats and Holly on the tab used last.
+  var MENU = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['statsg', 'Stats', ['stats', 'visitors']], ['seo', 'SEO'],
+    ['inbox', 'Inbox', ['queue', 'replies', 'feedback', 'suggestions']], ['holly', 'Holly', ['autonomy', 'lessons']],
+    ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
+  var viewLabel = function (v) { for (var i = 0; i < VIEWS.length; i += 1) if (VIEWS[i][0] === v) return VIEWS[i][1]; return v; };
+  var groupOf = function (v) { for (var i = 0; i < MENU.length; i += 1) if (MENU[i][2] && MENU[i][2].indexOf(v) >= 0) return MENU[i]; return null; };
   // Health has no menu entry (28 Oct): the top bar's Diagnostic and Watchdog open it, as does Summary's Site health.
   // A reminder of what each page holds, shown at its top (wording agreed with Jon 26 Oct).
   var INTROS = {
@@ -88,7 +97,6 @@ export const CLIENT_JS = String.raw`
     autonomy: 'Progress towards Holly acting on her own, kind by kind, and the veto window: emailed write-ups of a kind you switch on publish themselves after a few hours unless you stop them. Ignore a decision (a test or a slip) to leave it out of the counts and of Holly\'s learning.',
     queue: 'Events and notices sent in by email or picked up from feeds, waiting for you to approve or reject. Approved items go on the website and into Thursday\'s newsletter.',
     replies: 'Holly\'s draft emails waiting for you to Approve, Edit, Redraft or Reject. Below them: emails still owed a reply, and everything already sent.',
-    owed: 'Emails that got a holding reply over 2 days ago but no real answer yet. Redraft one, reply yourself, or close it.',
     suggestions: 'New Local trades and Where to eat entries suggested by readers through the forms on those pages, already confirmed by email. Approve adds the entry to the page as shown; Edit lets you change it first.',
     feedback: 'Comments and corrections from readers via the website\'s feedback form, to approve, reject or postpone, with Holly\'s replies to them.',
     lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit or delete any lesson, or add your own (yours count as approved).',
@@ -121,6 +129,8 @@ export const CLIENT_JS = String.raw`
     summary: [
       'Each box is one screen in short. Tap its heading to open that screen.',
       ['Sign-ups that didn\'t go through', 'someone typed an address in the newsletter sign-up form but it was refused or failed in their browser (why and which browser are shown). You get an email straight away too. Check the address, then add them to Subscribers by hand, reply to them, or ask Kryten to send them a confirmation link; tap Reviewed when done. One that later went through by itself drops off the list.'],
+      ['Running now (top bar)', 'the website\'s automatic jobs on GitHub (checking email, publishing, building, sending) that are running or waiting this minute, else the last one to finish. A job whose latest run in the past 6 hours failed shows in red. It checks every 15 seconds while something runs, otherwise every minute; tap it to open Activity.'],
+      ['Menu', 'Stats, Inbox and Holly each hold two or more screens as tabs along their top. Inbox (Submissions, Replies, Feedback, Suggestions) opens on the first tab with something waiting; its number is their total. Emails still owed a reply are under Replies.'],
       ['Subscribers (top bar)', 'how many people this website\'s newsletter would go to if it were sent now: active subscribers, each address once, leaving out anyone on Do Not Send. Updates each time the panel loads or you tap Reload.'],
       ['Website buttons (top bar)', 'which website the panel is showing: its name and colour. Everything you see and every tap is for that website alone (its own Sheet, submissions, replies and contacts); Holly lessons are shared. The panel remembers your choice; each browser tab keeps the website it opened with.'],
       ['No action needed on…', 'the screens with nothing waiting for you.'],
@@ -186,6 +196,7 @@ export const CLIENT_JS = String.raw`
       ['Never-list', 'a business we must never list again (lib/neverlist.json, e.g. closed): Approve refuses it, so Reject it.'],
       'Nothing is ever sent back to the person who suggested it.'],
     replies: [
+      ['Still owed a reply', 'people who got the holding reply over 2 days ago and nothing since. Redraft has Holly write a proper answer for you to check here; or answer in Gmail yourself, then close it.'],
       ['Approve', 'sends Holly\'s draft as it is; Edit lets you change it, then send.'],
       ['Redraft', 'Holly writes it again; What to say tells her the gist ("Write the reply afresh, saying: …").'],
       ['Reject', 'drops the draft; Replied in Gmail closes it when you answered yourself (not counted or learned from).'],
@@ -194,10 +205,6 @@ export const CLIENT_JS = String.raw`
       ['Own thread', 'you wrote by hand earlier in this conversation, so Holly drafts nothing: Reply in Gmail, then Done.'],
       ['Rimmer: …', 'in a draft\'s notes: Rimmer read Holly\'s draft against the email, the thread and the entry before you saw it, and found a problem (a detail already given, the wrong name, "on its way" when it\'s already listed, something already done, a fact that differs, the question not answered). "Holly redrafted" means what you see is her second go; "left for you to check" means it is unchanged. No note: he found nothing.'],
       'Your edits and reasons teach Holly (see Holly lessons).'],
-    owed: [
-      'These people got the holding reply over 2 days ago and nothing since.',
-      ['Redraft', 'Holly writes a proper answer for you to check in Replies.'],
-      ['Reply in Gmail', 'answer it yourself, then close it here.']],
     feedback: [
       ['Suggested update / Correction / Other feedback', 'what the reader sent through the website\'s form.'],
       ['Rating', 'Holly\'s score of how useful it is, 1 to 5.'],
@@ -245,7 +252,20 @@ export const CLIENT_JS = String.raw`
   }
   function intro(view) {
     var p = h('p', { class: 'meta intro' }, INTROS[view]);
-    return HELP[view] ? h('div', { class: 'intro-wrap' }, p, helpBox(HELP[view])) : p;
+    var el = HELP[view] ? h('div', { class: 'intro-wrap' }, p, helpBox(HELP[view])) : p;
+    var g = groupOf(view);
+    return g ? h('div', { class: 'group-top' }, groupTabs(g, view), el) : el;
+  }
+  // The tabs of a grouped screen (Stats, Inbox, Holly), each with its own count where it has one.
+  function groupTabs(g, view) {
+    var c = S.data ? counts(S.data) : {};
+    return h('div', { class: 'actions seo-tabs group-tabs', role: 'tablist' }, g[2].filter(shownHere).map(function (v) {
+      var on = v === view;
+      var n = c[v];
+      return h('button', { class: 'btn' + (on ? '' : ' link'), role: 'tab', 'aria-selected': on ? 'true' : 'false',
+        onclick: on ? null : function () { S.view = v; closeOverlay(); render(); window.scrollTo(0, 0); } },
+        viewLabel(v), n === null || n === undefined || n === 0 ? null : h('span', { class: 'n' }, String(n)));
+    }));
   }
   var FLAG_LABELS = {
     own_wording: 'Asked for own wording', too_early: 'Too early', after_deadline: 'After deadline',
@@ -486,11 +506,15 @@ export const CLIENT_JS = String.raw`
 
   function render() {
     var d = S.data;
+    if (S.view === 'owed') S.view = 'replies';
     if (!shownHere(S.view)) S.view = 'summary';
+    var grp = groupOf(S.view);
+    if (grp) S.lastTab[grp[0]] = S.view;
     var view = S.view + '|' + S.pf + '|' + (wide() ? 'w' : 'n');
     var same = S.shown === view;
     var keep = same ? saveScroll() : null;
     var app = h('div', { class: 'app' }, top(d), nav(d), h('div', { class: 'main' }, body(d)));
+    if (!S.runs && !S.rLoading) loadRuns();
     var oldList = document.querySelector('.main > .list');
     var newList = app.querySelector('.main > .list');
     if (same && oldList && newList) reuseCards(oldList, newList);
@@ -574,7 +598,8 @@ export const CLIENT_JS = String.raw`
           hl && hs !== 'OK' && hs !== 'CLEARED' ? h('button', { class: 'btn link', title: 'Mark this run\'s problems as dealt with', onclick: clearDiagnostic }, 'Clear') : null),
         h('div', { class: 'chip' }, h('span', { class: 'dot ' + (dog.error ? 'warn' : dog.open ? 'bad' : 'ok') }),
           h('button', { class: 'btn link chip-link', title: 'Open the Health page', onclick: go('health') }, h('b', null, 'Watchdog')), dog.error ? 'not readable' : dog.open ? 'alert since ' + when(dog.since) : 'clear'),
-        h('button', { class: 'btn', onclick: function () { load(); } }, 'Reload')));
+        h('button', { class: 'btn', onclick: function () { load(); } }, 'Reload')),
+      runBar());
   }
 
   // The site switcher (4c-1): each site's name with its colour; choosing one reopens the panel
@@ -657,12 +682,31 @@ export const CLIENT_JS = String.raw`
 
   function nav(d) {
     var c = counts(d);
-    return h('nav', { class: 'side', 'aria-label': 'Sections' }, VIEWS.filter(function (v) { return shownHere(v[0]); }).map(function (v) {
+    // A group's count: the sum of its tabs' counts that could be read ('!' only if none could;
+    // none if its tabs have no counts). A tab that could not be read shows its own '!'.
+    var groupCount = function (g) {
+      var vals = g[2].filter(shownHere).map(function (v) { return c[v]; }).filter(function (n) { return n !== null && n !== undefined; });
+      if (!vals.length) return null;
+      var nums = vals.filter(function (n) { return typeof n === 'number'; });
+      return nums.length ? nums.reduce(function (a, b) { return a + b; }, 0) : '!';
+    };
+    // Inbox opens on its first tab with something waiting, else the last one used (else the first).
+    var openGroup = function (g) {
+      if (g[0] === 'inbox') {
+        var busy = g[2].filter(function (v) { return shownHere(v) && typeof c[v] === 'number' && c[v] > 0; })[0];
+        if (busy) return busy;
+      }
+      return S.lastTab[g[0]] || g[2][0];
+    };
+    return h('nav', { class: 'side', 'aria-label': 'Sections' }, MENU.filter(function (v) { return shownHere(v[0]); }).map(function (v) {
+      var here = v[2] ? v[2].indexOf(S.view) >= 0 : S.view === v[0];
+      var n = v[2] ? groupCount(v) : c[v[0]];
+      var attn = v[0] === 'inbox' ? c.feedback > 0 : v[0] === 'feedback' && c.feedback > 0;
       var b = h('button', {
-        'aria-current': S.view === v[0] ? 'page' : null,
-        onclick: function () { S.view = v[0]; closeOverlay(); render(); window.scrollTo(0, 0); }
-      }, v[1], c[v[0]] === null ? null : h('span', { class: v[0] === 'feedback' && c.feedback > 0 ? 'n attn' : 'n',
-        title: v[0] === 'feedback' && c.feedback > 0 ? 'Needs your attention' : null }, String(c[v[0]])));
+        'aria-current': here ? 'page' : null,
+        onclick: function () { S.view = v[2] ? openGroup(v) : v[0]; closeOverlay(); render(); window.scrollTo(0, 0); }
+      }, v[1], n === null || n === undefined ? null : h('span', { class: attn ? 'n attn' : 'n',
+        title: attn ? 'Needs your attention' : null }, String(n)));
       // Photos: its Drive folders listed below it on desktop (a dropdown on phones).
       return v[0] === 'photos' && S.view === 'photos' && wide() ? [b, folderTree(d, {})] : b;
     }));
@@ -672,7 +716,6 @@ export const CLIENT_JS = String.raw`
     var top = intro(S.view);
     var withIntro = function (list) { list.els = [top].concat(list.els); return list; };
     if (S.view === 'replies') return split(withIntro(repliesList(d)), 'reply');
-    if (S.view === 'owed') return [h('div', { class: 'list wide' }, top, owedList(d))];
     if (S.view === 'photos') return split(withIntro(photosList(d)), 'photo');
     if (S.view === 'health') return [h('div', { class: 'list wide' }, top, healthView(d))];
     if (S.view === 'feedback') return [h('div', { class: 'list wide' }, top, feedbackView(d))];
@@ -4966,7 +5009,7 @@ export const CLIENT_JS = String.raw`
 
     // 3. Owed.
     var owed = Array.isArray(d.owed) ? d.owed.filter(function (o) { return !S.done['reply:' + o.holding.reply_id]; }) : [];
-    action('Owed', owed.length, Array.isArray(d.owed), sumCard('Owed a reply (' + owed.length + ')', go('owed'), owed.map(function (o) {
+    action('Owed', owed.length, Array.isArray(d.owed), sumCard('Owed a reply (' + owed.length + ')', go('replies'), owed.map(function (o) {
       return line(str(o.holding.to) + ' · ' + (str(o.holding.subject) || '(no subject)'), age(o.holding.sent_at) ? 'holding reply ' + age(o.holding.sent_at) + ' ago' : '',
         [o.draft && o.draft.status === 'awaiting' ? ['Draft waiting', 'warn'] : null]);
     }), { max: 6, top: Array.isArray(d.owed) ? null : errorNote(d.owed, 'Replies') }));
@@ -5130,10 +5173,57 @@ export const CLIENT_JS = String.raw`
     S.runs = r.ok ? r.json : { error: r.json.error || ('HTTP ' + r.status) };
     S.runsAt = Date.now();
     if (S.view === 'activity') render();
+    else {
+      var bar = document.querySelector('.runbar');
+      if (bar) bar.replaceWith(runBar());
+    }
   }
+  var runningNow = function () { return S.runs && !S.runs.error ? (S.runs.runs || []).filter(function (r) { return r.status !== 'completed'; }) : []; };
+  // Every 15 seconds while a job runs or Activity is open, else once a minute (the Running now bar).
   setInterval(function () {
-    if (S.view === 'activity' && !document.hidden && !S.rLoading) loadRuns();
+    if (document.hidden || S.rLoading || !S.data) return;
+    if (S.view === 'activity' || runningNow().length || !S.runsAt || Date.now() - S.runsAt > 55000) loadRuns();
   }, 15000);
+
+  // Running now (Jon, 17 Dec: see what is happening behind the scenes without opening GitHub):
+  // a bar under the top strip on every screen, from the same runs as Activity. Shows what is
+  // running or waiting, else the last job to finish, plus any job whose latest run in the past
+  // 6 hours failed. Tap it to open Activity.
+  var BAD = { failure: 1, timed_out: 1, startup_failure: 1 };
+  function runBar() {
+    var t = S.runs;
+    var parts = [];
+    var cls = 'runbar';
+    if (!t) parts.push(h('span', { class: 'meta' }, 'Checking what is running…'));
+    else if (t.error) { parts.push(h('span', { class: 'meta' }, 'Running now: could not read GitHub (' + t.error + ')')); cls += ' warn'; }
+    else {
+      var runs = t.runs || [];
+      var on = runningNow();
+      if (on.length) {
+        cls += ' on';
+        parts.push(h('b', null, '⟳ Running now: '), on.map(function (r) {
+          return str(r.name) + (r.status === 'in_progress' ? ' (' + mins(Date.now() - Date.parse(r.started)) + ')' : ' (waiting)');
+        }).join(' · '));
+      } else {
+        var last = runs[0];
+        parts.push(h('b', null, '✓ Nothing running'), last ? ' · last: ' + str(last.name) + ' ' +
+          (BAD[last.conclusion] ? 'failed' : last.conclusion === 'success' ? 'done' : str(last.conclusion).replace(/_/g, ' ')) + ' ' + hhmm(last.updated) : '');
+      }
+      // Failed in the past 6 hours, and that job hasn't since run cleanly.
+      var seen = {};
+      var failed = [];
+      runs.forEach(function (r) {
+        if (seen[r.name] || r.status !== 'completed') return;
+        seen[r.name] = 1;
+        if (BAD[r.conclusion] && Date.now() - Date.parse(r.updated) < 6 * 3600000) failed.push(r);
+      });
+      if (failed.length) {
+        cls += ' bad';
+        parts.push(h('span', { class: 'run-fail' }, ' · ✗ Failed: ' + failed.map(function (r) { return str(r.name) + ' ' + hhmm(r.updated); }).join(', ')));
+      }
+    }
+    return h('button', { class: cls, title: 'Open Activity: every recent job, with links to GitHub', onclick: go('activity') }, parts);
+  }
 
   function mins(ms) {
     var s = Math.max(0, Math.round(ms / 1000));

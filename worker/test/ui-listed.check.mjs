@@ -10,6 +10,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -59,9 +60,7 @@ try {
     const dialogs = [];
     page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
     await page.goto(`${base}/admin`);
-    const navBtn = page.locator('nav.side button', { hasText: 'Submissions' });
-    if (!(await navBtn.isVisible())) await page.locator('button[aria-label*="enu"]').first().click().catch(() => {});
-    await navBtn.click();
+    await openScreen(page, 'Submissions');
     // Check email now (3 Nov): starts the ingest run, then reloads when the Ingest run finishes.
     await page.getByRole('button', { name: 'Check email now' }).click();
     await page.getByRole('button', { name: /Checking email/ }).waitFor();

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -58,7 +59,7 @@ try {
     redrafted = false;
     const page = await browser.newPage({ viewport });
     await page.goto(`${base}/admin`);
-    await page.locator('nav.side button', { hasText: 'Replies' }).click();
+    await openScreen(page, 'Replies');
     const box = page.locator('form.wts textarea').first();
     await box.waitFor();
     await box.fill('hi');

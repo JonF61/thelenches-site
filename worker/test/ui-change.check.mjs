@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -59,7 +60,7 @@ try {
     const page = await browser.newPage({ viewport, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
     page.on('dialog', (d) => d.accept());
     await page.goto(`${base}/admin`);
-    await page.locator('nav.side button', { hasText: 'Replies' }).click().catch(async () => {
+    await openScreen(page, 'Replies').catch(async () => {
       await page.locator('button', { hasText: 'Replies' }).first().click();
     });
     if (viewport.width < 800) await page.locator('.entry', { hasText: 'Cardio' }).first().click().catch(() => {});

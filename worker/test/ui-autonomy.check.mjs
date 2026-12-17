@@ -20,6 +20,7 @@ const SHOTS = process.env.SHOTS || '';
 
 import { autonomyStats } from '../src/admin/autonomy.js';
 import { windowStatus } from '../src/admin/autowindow.mjs';
+import { openScreen, tabOf } from './ui-nav.mjs';
 const WAITING = { id: 'w1-1', title: 'Carols on the Green', status: 'pending', category: 'event', summary: 'Carols at 6pm.', source: 'website', message_id: 'w1', received: '2026-11-02T10:00:00Z', auto_at: '2026-11-02 14:17' };
 const selfPublished = (n, title) => ({ item_id: 's' + n + '-1', type: 'event', source_kind: 'email', flags: '', outcome: 'window', decided_at: '2026-11-0' + n + ' 12:00', draft: JSON.stringify({ title }) });
 const it = (n, outcome, extra = {}) => ({ item_id: 'm' + n + '-1', created_at: '2026-11-02 09:00', decided_at: '2026-11-03 1' + (n % 10) + ':00', type: 'event', source_kind: 'email', flags: '', outcome, changed: '', ...extra });
@@ -62,9 +63,7 @@ try {
     const dialogs = [];
     page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
     await page.goto(`${base}/admin`);
-    const navBtn = page.locator('nav.side button', { hasText: 'Autonomy' });
-    if (!(await navBtn.isVisible())) await page.locator('button[aria-label*="enu"]').first().click().catch(() => {});
-    await navBtn.click();
+    await openScreen(page, 'Autonomy');
     await page.locator('h2.section', { hasText: 'Submissions' }).waitFor();
     for (const t of ['Replies', 'If it had been on', 'Never automatic']) assert.ok(await page.locator('h2.section', { hasText: t }).count(), `${name}: ${t} section`);
     assert.ok(await page.locator('.au-card', { hasText: 'Event · email' }).count(), `${name}: event card`);
@@ -102,9 +101,7 @@ try {
     p = posts.find((x) => x.path === '/admin/api/autonomy-ignore' && x.op === 'restore');
     assert.deepEqual([p.id, p.expected], ['m1-1', 'ignored:edited'], `${name}: count again`);
     // Submissions: the item in its window shows when it publishes itself, and Hold stops it.
-    const subBtn = page.locator('nav.side button', { hasText: 'Submissions' });
-    if (!(await subBtn.isVisible())) await page.locator('button[aria-label*="enu"]').first().click().catch(() => {});
-    await subBtn.click();
+    await openScreen(page, 'Submissions');
     await page.locator('section[aria-label="Veto window"]').first().waitFor();
     assert.ok(await page.locator('.badge', { hasText: 'Publishes itself' }).count(), `${name}: badge`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `window-item-${name}.png`) });

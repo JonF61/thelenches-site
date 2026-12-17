@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { CLIENT_JS } from '../src/admin/ui/client.js';
 import { CLIENT_CSS } from '../src/admin/ui/css.js';
 import { submissionHistory } from '../src/admin/history.js';
+import { openScreen, tabOf } from './ui-nav.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -65,9 +66,7 @@ try {
     posts.length = 0;
     const page = await browser.newPage({ viewport });
     await page.goto(`${base}/admin`);
-    const navBtn = page.locator('nav.side button', { hasText: 'Submissions' });
-    if (!(await navBtn.isVisible())) await page.locator('button[aria-label*="enu"]').first().click().catch(() => {});
-    await navBtn.click();
+    await openScreen(page, 'Submissions');
     // Reject with a reason.
     await page.getByRole('button', { name: 'Reject', exact: true }).first().click();
     await page.locator('#irj').fill('Not in the Lenches');
