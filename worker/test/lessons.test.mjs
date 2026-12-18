@@ -3,7 +3,7 @@
 // Run: node --test worker/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessonRows, lessonNeedsYou, cleanLesson, nextId, newLessonRow, planLessonDecision, planLessonStatus, LESSON_HEADERS } from '../src/admin/lessons.js';
+import { lessonRows, lessonNeedsYou, cleanLesson, nextId, newLessonRow, planLessonDecision, planLessonStatus, planLessonAccept, splitCheck, LESSON_HEADERS } from '../src/admin/lessons.js';
 import { dispatchFor } from '../src/core.js';
 
 test('lessonRows: newest first, blank rows dropped', () => {
@@ -56,4 +56,20 @@ test('Retire / Use again: approved <-> retired, stale-checked on the status load
   assert.equal(planLessonStatus({ action: 'restore', expected: 'approved' }, { status: 'approved' }).status, 409);
   assert.equal(planLessonStatus({ action: 'retire', expected: 'approved' }, null).status, 404);
   assert.equal(planLessonStatus({ action: 'zap', expected: 'approved' }, { status: 'approved' }).status, 400);
+});
+
+test('splitCheck: the issue and the suggested rewording', () => {
+  assert.deepEqual(splitCheck('Check: Could add a second thanks. Suggested: Keep replies warm, with one thanks at most.'),
+    { check: 'Check: Could add a second thanks.', suggested: 'Keep replies warm, with one thanks at most.' });
+  assert.deepEqual(splitCheck('Check: Overlaps another lesson.'), { check: 'Check: Overlaps another lesson.', suggested: '' });
+  assert.deepEqual(splitCheck('added in the panel'), { check: '', suggested: '' });
+});
+
+test('Accept: the suggestion becomes the lesson, stale-checked on lesson and notes', () => {
+  const row = { lesson: 'Keep replies warm.', notes: 'Check: Two thanks. Suggested: Keep replies warm, one thanks at most.' };
+  assert.deepEqual(planLessonAccept({ expected: row.lesson, expectedNotes: row.notes }, row), { value: 'Keep replies warm, one thanks at most.' });
+  assert.equal(planLessonAccept({ expected: 'Old text', expectedNotes: row.notes }, row).status, 409);
+  assert.equal(planLessonAccept({ expected: row.lesson, expectedNotes: 'Check: Two thanks.' }, row).status, 409);
+  assert.equal(planLessonAccept({ expected: 'A', expectedNotes: 'Check: x' }, { lesson: 'A', notes: 'Check: x' }).status, 409);
+  assert.equal(planLessonAccept({ expected: 'A', expectedNotes: '' }, null).status, 404);
 });

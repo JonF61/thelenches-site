@@ -7,6 +7,8 @@
 //   Edit: one stale-checked write of the lesson cell (expected = the text the page loaded).
 //   Add: a new row, status approved, notes "added in the panel".
 //   Delete: removes the row, refused if its text changed since the page loaded.
+//   Accept (18 Dec, Jon): replaces the lesson with the Monday check's suggested rewording (in its
+//     notes after "Suggested:") and clears the note; stale-checked on lesson and notes.
 //   Retire / Use again (18 Dec, Jon: never edit the Sheet by hand): one stale-checked write of
 //     the status cell, approved -> retired (Holly stops using it, the row is kept) or a lesson
 //     not in use (retired / rejected) -> approved; decided_at is set to now.
@@ -69,6 +71,26 @@ export function planLessonDecision({ action, id }, row) {
   const a = { approve: 'lesson_ok', reject: 'lesson_no' }[action];
   if (!a) return refuse(400, `Unknown action "${action}"`);
   return { p: { a, i: str(row.id) } };
+}
+
+// A notes cell split into the Monday check's issue and its suggested rewording (18 Dec, Jon;
+// scripts/lessons checkNote writes "Check: <issue> Suggested: <rewording>").
+// { check: 'Check: <issue>' or '', suggested: '<rewording>' or '' }.
+export function splitCheck(notes) {
+  const t = str(notes);
+  if (!/^Check:/.test(t)) return { check: '', suggested: '' };
+  const m = t.match(/^([\s\S]*?)\s+Suggested:\s+([\s\S]+)$/);
+  return m ? { check: m[1].trim(), suggested: m[2].trim() } : { check: t, suggested: '' };
+}
+
+// Accept from the panel: { value } (the new lesson text) or { error, status }. The page sends
+// the lesson and notes it loaded, so a change made meanwhile is never overwritten.
+export function planLessonAccept({ expected, expectedNotes }, row) {
+  if (!row) return refuse(404, 'No such lesson: reload the page');
+  if (str(row.lesson) !== str(expected) || str(row.notes) !== str(expectedNotes)) return refuse(409, 'Changed in the Sheet since you loaded the page');
+  const { suggested } = splitCheck(row.notes);
+  if (!suggested) return refuse(409, 'This lesson has no suggested wording');
+  return cleanLesson(suggested);
 }
 
 // Retire / Use again from the panel: { value } (the new status) or { error, status }.
