@@ -454,7 +454,11 @@ const silentDaysFor = (v) => {
   if (/^\s*(never|off)\s*$/i.test(String(v ?? ''))) return Infinity;
   return Number(v) > 0 ? Number(v) : RSS_DEFAULT_SILENT_DAYS;
 };
-const RSS_INGEST_GRACE_MS = DAY;      // ingestion reads feeds 3x daily, max 10 items per run
+// Ingestion reads feeds 3x daily (06:00, 14:00, 20:00 UK), max 10 items per run. Some feeds
+// (Worcestershire County Council) date items at midnight, so one posted after the 20:00 run
+// is first read at 06:00 next day and already looks ~29h old at the 05:17 diagnostic
+// (18 Dec 2026 false alarm). 36h keeps that quiet; a real break still shows a day later.
+const RSS_INGEST_GRACE_MS = 36 * 60 * 60 * 1000;
 const RSS_FETCH_TIMEOUT_MS = 20000;
 const rssMarkers = [];                // "RSS fetch failed: <source>", kept at the front of Health notes
 
