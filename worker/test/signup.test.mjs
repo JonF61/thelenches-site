@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 
 import { handleSignup, validateSignup, reviewAddress, SIGNUP_HEADERS, SIGNUP_THANKS } from '../src/signup.js';
-import { resetMemoryLimit } from '../src/feedback.js';
+import { resetMemoryLimit } from '../src/forms.js';
 import { FAIL_TAB, FAIL_HEADERS, browserOf } from '../src/formfail.js';
 import { resetTokenCache } from '../src/admin/google.js';
 import worker from '../src/index.js';

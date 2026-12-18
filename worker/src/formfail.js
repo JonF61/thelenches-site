@@ -12,7 +12,7 @@
 // such as the Facebook app sends. A site address, never anything about the reader.
 import { getValues, appendValues, sheetGids, addTab, writeCells } from './admin/google.js';
 import { tableFrom } from './admin/sheet.js';
-import { londonStamp } from './feedback.js';
+import { londonStamp } from './forms.js';
 
 export const FAIL_TAB = 'Form failures';
 export const FAIL_HEADERS = ['at', 'site', 'form', 'stage', 'reason', 'browser', 'origin'];

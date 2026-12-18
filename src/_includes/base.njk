@@ -73,10 +73,10 @@
         of search results; a page with "search: false" in its front matter is left out altogether. -#}
     {#- data-src: the page's own template, for the team's Edit page tool (only text written there can be edited). -#}
     <div{% if search !== false %} data-pagefind-body{% endif %} data-src="{{ page.inputPath }}">{{ content | safe }}</div>
-    {#- Home page places its own sign-up card (near the top) and feedback form (below the
-        map); every other page gets both at the bottom, the form above the sign-up band
-        (which links to /newsletter/, so that page has the feedback form only). -#}
-    {% if page.url != "/" %}<div class="container signup-foot">{% if feedback !== false %}{% include "feedback.njk" %}{% endif %}{% if page.url != "/newsletter/" and signup !== false %}{% include "signup.njk" %}{% endif %}</div>{% endif %}
+    {#- Home page places its own sign-up card (near the top); every other page gets the
+        sign-up band at the bottom, except /newsletter/ (the band links there). The reader
+        feedback form that sat above it was retired on 18 Dec 2026 (readers email us). -#}
+    {% if page.url != "/" and page.url != "/newsletter/" and signup !== false %}<div class="container signup-foot">{% include "signup.njk" %}</div>{% endif %}
   </div>
 
   <footer class="site-footer">

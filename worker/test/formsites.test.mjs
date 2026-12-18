@@ -14,7 +14,7 @@ import worker from '../src/index.js';
 import { siteFromRequest, siteWords, publicEnv, ownDomains } from '../src/sites.js';
 import { listedEntry } from '../src/recommend.js';
 import { validateSignup } from '../src/signup.js';
-import { resetMemoryLimit } from '../src/feedback.js';
+import { resetMemoryLimit } from '../src/forms.js';
 import { resetTokenCache } from '../src/admin/google.js';
 import harvington from '../../sites/harvington/_data/site.json' with { type: 'json' };
 
@@ -163,12 +163,13 @@ test('Suggest a listing and Suggest an update from Harvington use its Sheet', as
   assert.equal(calls.appends[0].sheet, harvington.sheetId);
   assert.equal(calls.dispatches[0].client_payload.site, 'harvington');
 
+  // The retired Suggest an update form (18 Dec 2026): a page offering the site's own address, nothing saved.
   res = await worker.fetch(post('/f', {
     type: 'correction', message: 'The hall phone number has changed.', email: '', page_url: `${HARV}/events/`, page_title: 'Events',
   }, HARV), env());
-  assert.equal(res.status, 200, await res.clone().text());
-  assert.equal(calls.appends[1].sheet, harvington.sheetId);
-  assert.equal(calls.appends[1].tab, 'Feedback');
+  assert.equal(res.status, 410);
+  assert.match(await res.text(), /website@harvingtonvillage\.org\.uk/);
+  assert.equal(calls.appends.length, 1, 'nothing appended');
 });
 
 test('signed links carry their site: Harvington wording, page and run', async () => {
@@ -253,13 +254,6 @@ test('Facebook app ("null" origin): Turnstile\'s hostname picks the site, checke
   assert.equal(calls.verifies, 1, 'a Turnstile token is used once');
   assert.equal(calls.appends[0].sheet, harvington.sheetId);
   assert.equal(calls.dispatches[0].client_payload.site, 'harvington');
-
-  res = await worker.fetch(post('/f', {
-    type: 'correction', message: 'The hall phone number has changed.', email: '', page_url: `${HARV}/events/`, page_title: 'Events',
-  }, 'null'), env());
-  assert.equal(res.status, 200, await res.clone().text());
-  assert.equal(calls.appends.at(-1).tab, 'Feedback');
-  assert.equal(calls.appends.at(-1).sheet, harvington.sheetId);
 
   res = await worker.fetch(post('/sg', {
     kind: 'trades', name: 'A Builder', trade: 'Builders', contact: '01386 000000', area: 'Harvington', why: '', email: 's@example.org',

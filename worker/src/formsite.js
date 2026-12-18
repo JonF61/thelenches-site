@@ -9,7 +9,7 @@
 // told the check is already done (a Turnstile token works only once). A post whose check
 // fails, or names another host, goes on to the handler as before and is refused there.
 import { SITES, siteIds, siteFromRequest, publicEnv } from './sites.js';
-import { TURNSTILE_VERIFY } from './feedback.js';
+import { TURNSTILE_VERIFY } from './forms.js';
 
 const hostOf = (u) => { try { return new URL(String(u || '')).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
 

@@ -15,7 +15,6 @@
 //                                   pipeline; the browser never loads anything from outside)
 //                                   photoFolders: [{ id, parent, names }] live from Drive,
 //                                   for the Photos menu and the drop/Move to… targets
-//                                   feedback: Feedback rows still needing Jon (feedback.js)
 //                                   listingSuggestions: confirmed Local trades / Where to eat
 //                                   suggestions (suggestions.mjs; no addresses)
 //   GET  /admin/api/mail-images?m=  every image in one email (for a Pending item)
@@ -29,12 +28,8 @@
 //                                   the same path as the signed email links
 //   POST /admin/api/action          kind pending, action merge (Add details, 3 Nov): fields = the
 //                                   details for the already-listed entry (actions.js mergeBody)
-//   POST /admin/api/action          kind feedback: approve, reject (reason?), postpone (date), done
-//                                   (Mark implemented), send, edit (body), skip: also decide()
 //   POST /admin/api/action          kind suggestion: approve, edit (fields: the entry as edited),
 //                                   reject (reason?): decide() sug_ok / sug_no -> listing-suggest.yml
-//   POST /admin/api/feedback-note   { id, expected, note }: a timestamped note appended to
-//                                   the Feedback row's notes (stale-checked, never overwrites)
 //   POST /admin/api/suggest         { id, sid, expected }: Choose a suggested image (sid = an
 //                                   Image suggestions id) or "None of these" (sid "none") for a
 //                                   Pending event with no image: a stale-checked image_choice
@@ -173,8 +168,7 @@
 // The newsletter reaches subscribers from here only by Send to all (4 Nov, Jon): the same nlsend
 // decision as the preview email's Send button, after a confirm. Nothing here changes repository code, except Edit page's
 // wording edits to page templates (src/*.njk, pageedit.js). Otherwise the only GitHub call
-// is decide(), for the item and reply actions listed in actions.js, the Feedback
-// actions in feedback.js, outreach's nudge (a draft only; it never sends) and approving or
+// is decide(), for the item and reply actions listed in actions.js, outreach's nudge (a draft only; it never sends) and approving or
 // rejecting a proposed Holly lesson, Fix… and Apply on Rimmer's findings (rfix / rfix_ok), listing
 // edits from the Edit page and the draft editor (entryedit), plus the read-only runs it starts by repository_dispatch
 // (Check email now, Refresh draft, Check now for Rimmer).
@@ -199,10 +193,8 @@ import {
   fileInfo, folderList, dupMembers, previewName, renameFile, moveFile, discardFile, restoreFile, binList, tidyList,
 } from './photofiles.js';
 import { photoPages, pagesFor, eventEnd } from './photopages.js';
-import { feedbackRows, planFeedback, planNote } from './feedback.js';
 import { SUGGEST_TAB as LISTING_TAB, panelRows as suggestionRows, planSuggestion } from './suggestions.mjs';
 import { listingData } from '../listings.js';
-import { FEEDBACK_TAB } from '../feedback.js';
 import {
   CONTACTS_TAB, DELETED_TAB, DELETED_HEADERS, contactRows, planContact, planDelete, addressesOf, isIgnore,
 } from './contacts.js';
@@ -331,21 +323,11 @@ function suggestionsByItem(t) {
 
 const pick = (row, keys) => Object.fromEntries(keys.filter((k) => k in row).map((k) => [k, row[k]]));
 
-// The Feedback tab; none yet (made by the first submission) reads as empty.
 // The Local trades and Where to eat data as this Worker was deployed (deploy-worker.yml runs
 // when either file changes), for the suggestion cards' draft entry and "already listed?" check.
 // Per site since Harvington stage 7 (worker/src/listings.js): the cards draft against the
 // site the panel is showing.
 const listingDataFor = (env) => listingData(env.SITE);
-
-async function readFeedback(env) {
-  try {
-    return await readTable(env, FEEDBACK_TAB);
-  } catch (e) {
-    if (e.status === 400 && /Unable to parse range/i.test(e.message)) return { headers: [], rows: [] };
-    throw e;
-  }
-}
 
 // The Newsletter draft tab's rows; none yet (made by its first run) reads as empty.
 async function readDraft(env, range) {
@@ -367,12 +349,12 @@ const EMPTY = { headers: [], rows: [] };
 async function state(env, email, lenv = env) {
   const main = isMain(env);
   const photosRead = main ? readTable(env, 'Photos') : Promise.resolve(EMPTY);
-  const [pending, replies, photos, settings, health, issues, gids, sources, web, dog, folders, onSite, bin, sugg, fb, draftRows, listing, subs, dns] = await settled([
+  const [pending, replies, photos, settings, health, issues, gids, sources, web, dog, folders, onSite, bin, sugg, draftRows, listing, subs, dns] = await settled([
     readTable(env, 'Pending'), readTable(env, 'Replies'), photosRead,
     readSettingsPairs(env), readTable(lenv, 'Health'), readTable(env, 'Issues'), sheetGids(env),
     readSources(env), main ? readTable(env, 'Image fetch') : EMPTY, watchdog(env), main ? folderList(env) : [],
     main ? photoPages(env) : { error: 'The Lenches only' },
-    main ? binList(env, photosRead) : [], main ? readTable(env, SUGGEST_TAB) : EMPTY, readFeedback(env), readDraft(env, DRAFT_META_RANGE),
+    main ? binList(env, photosRead) : [], main ? readTable(env, SUGGEST_TAB) : EMPTY, readDraft(env, DRAFT_META_RANGE),
     readOptional(env, LISTING_TAB),
     readTable(env, 'Subscribers'), readTable(env, 'Do Not Send'),
   ]);
@@ -442,7 +424,6 @@ async function state(env, email, lenv = env) {
     },
     photoFolders: folders,
     toDelete: bin,
-    feedback: feedbackRows(fb, ukToday()),
     // Confirmed Local trades / Where to eat suggestions waiting for Jon (suggestions.mjs):
     // never the suggester's address.
     listingSuggestions: suggestionRows(listing, listingDataFor(env)),
@@ -531,10 +512,6 @@ async function doAction(env, body) {
     const { rows } = await readOptional(env, LISTING_TAB);
     const matches = rows.filter((r) => id && r.id === id);
     plan = planSuggestion({ action, id, fields: body.fields, reason: body.reason }, matches.length === 1 ? matches[0] : null, listingDataFor(env));
-  } else if (kind === 'feedback') {
-    const { rows } = await readFeedback(env);
-    const matches = rows.filter((r) => id && r.id === id);
-    plan = planFeedback({ action, id, date: body.date, body: body.body, reason: body.reason }, matches.length === 1 ? matches[0] : null, ukToday());
   } else {
     return json({ ok: false, error: `Unknown kind "${kind}"` }, 400);
   }
@@ -543,18 +520,6 @@ async function doAction(env, body) {
     return json({ ok: false, error: 'GitHub did not accept the request. Nothing has changed; try again in a few minutes.' }, 502);
   }
   return json({ ok: true, message: `${ACTIONS[plan.p.a][1]}. It takes a minute or two to show in the Sheet.` });
-}
-
-async function doNote(env, body) {
-  const id = String(body.id ?? '');
-  const { rows } = await readFeedback(env);
-  const matches = rows.filter((r) => id && r.id === id);
-  const plan = planNote({ note: body.note, expected: body.expected }, matches.length === 1 ? matches[0] : null);
-  if (plan.error) return json({ ok: false, ...plan }, plan.status);
-  const r = await checkedWrite(env, {
-    tab: FEEDBACK_TAB, keyCol: 'id', key: id, field: 'notes', expected: body.expected, value: plan.value,
-  });
-  return r.ok ? json({ ok: true, value: r.value, message: 'Note added.' }) : json(r, r.status);
 }
 
 async function doSuggest(env, body) {
@@ -1313,7 +1278,6 @@ export async function handleAdmin(request, rawEnv) {
       if (path === '/admin/api/edit') return await doEdit(String(body.tab || '') === 'Health' ? lenv : env, body);
       if (path === '/admin/api/action') return await doAction(env, body);
       if (path === '/admin/api/suggest') return await doSuggest(env, body);
-      if (path === '/admin/api/feedback-note') return await doNote(env, body);
       if (path === '/admin/api/contact') return await doContact(env, body);
       if (path === '/admin/api/contact-delete') return await doContactDelete(env, body);
       if (path === '/admin/api/nudge') return await doNudge(env, body);

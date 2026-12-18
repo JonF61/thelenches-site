@@ -78,11 +78,11 @@ export const CLIENT_JS = String.raw`
   var withSite = function (path) { return path + (path.indexOf('?') < 0 ? '?' : '&') + 'site=' + encodeURIComponent(SITE); };
   // Every screen (each has an intro and How this works). Owed has no screen of its own since 17 Dec:
   // Replies lists it under "Still owed a reply", and anything that opened Owed opens Replies.
-  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter'], ['visitors', 'Website'], ['seo', 'SEO'], ['queue', 'Submissions'], ['replies', 'Replies'], ['feedback', 'Feedback'], ['suggestions', 'Suggestions'], ['autonomy', 'Autonomy'], ['lessons', 'Lessons'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
+  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter'], ['visitors', 'Website'], ['seo', 'SEO'], ['queue', 'Submissions'], ['replies', 'Replies'], ['suggestions', 'Suggestions'], ['autonomy', 'Autonomy'], ['lessons', 'Lessons'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
   // The menu (Jon, 17 Dec: fewer items): a group is one menu entry whose screens are tabs at its top.
   // Inbox opens on its first tab with something waiting; Stats and Holly on the tab used last.
   var MENU = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['statsg', 'Stats', ['stats', 'visitors']], ['seo', 'SEO'],
-    ['inbox', 'Inbox', ['queue', 'replies', 'feedback', 'suggestions']], ['holly', 'Holly', ['autonomy', 'lessons']],
+    ['inbox', 'Inbox', ['queue', 'replies', 'suggestions']], ['holly', 'Holly', ['autonomy', 'lessons']],
     ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
   var viewLabel = function (v) { for (var i = 0; i < VIEWS.length; i += 1) if (VIEWS[i][0] === v) return VIEWS[i][1]; return v; };
   var groupOf = function (v) { for (var i = 0; i < MENU.length; i += 1) if (MENU[i][2] && MENU[i][2].indexOf(v) >= 0) return MENU[i]; return null; };
@@ -98,7 +98,6 @@ export const CLIENT_JS = String.raw`
     queue: 'Events and notices sent in by email or picked up from feeds, waiting for you to approve or reject. Approved items go on the website and into Thursday\'s newsletter.',
     replies: 'Holly\'s draft emails waiting for you to Approve, Edit, Redraft or Reject. Below them: emails still owed a reply, and everything already sent.',
     suggestions: 'New Local trades and Where to eat entries suggested by readers through the forms on those pages, already confirmed by email. Approve adds the entry to the page as shown; Edit lets you change it first.',
-    feedback: 'Comments and corrections from readers via the website\'s feedback form, to approve, reject or postpone, with Holly\'s replies to them.',
     lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit, retire or delete any lesson, or add your own (yours count as approved).',
     contacts: 'Everyone who sends in, or could send in, news and events, with their profile, contributions and status. Outreach shows who is due a friendly nudge; Organisations, the yearly check of each organisation\'s entry on the site.',
     photos: 'Photos in the Lenches Photos folders in Google Drive. Approve or reject new ones, rename them, or move them between folders.',
@@ -130,7 +129,7 @@ export const CLIENT_JS = String.raw`
       'Each box is one screen in short. Tap its heading to open that screen.',
       ['Sign-ups that didn\'t go through', 'someone typed an address in the newsletter sign-up form but it was refused or failed in their browser (why and which browser are shown). You get an email straight away too. Check the address, then add them to Subscribers by hand, reply to them, or ask Kryten to send them a confirmation link; tap Reviewed when done. One that later went through by itself drops off the list.'],
       ['Running now (top bar)', 'the website\'s automatic jobs on GitHub (checking email, publishing, building, sending) that are running or waiting this minute, else the last one to finish. A job whose latest run in the past 6 hours failed shows in red. It checks every 15 seconds while something runs, otherwise every minute; tap it to open Activity.'],
-      ['Menu', 'Stats, Inbox and Holly each hold two or more screens as tabs along their top. Inbox (Submissions, Replies, Feedback, Suggestions) opens on the first tab with something waiting; its number is their total. Emails still owed a reply are under Replies.'],
+      ['Menu', 'Stats, Inbox and Holly each hold two or more screens as tabs along their top. Inbox (Submissions, Replies, Suggestions) opens on the first tab with something waiting; its number is their total. Emails still owed a reply are under Replies.'],
       ['Subscribers (top bar)', 'how many people this website\'s newsletter would go to if it were sent now: active subscribers, each address once, leaving out anyone on Do Not Send. Updates each time the panel loads or you tap Reload.'],
       ['Website buttons (top bar)', 'which website the panel is showing: its name and colour. Everything you see and every tap is for that website alone (its own Sheet, submissions, replies and contacts); Holly lessons are shared. The panel remembers your choice; each browser tab keeps the website it opened with.'],
       ['No action needed on…', 'the screens with nothing waiting for you.'],
@@ -205,13 +204,6 @@ export const CLIENT_JS = String.raw`
       ['Own thread', 'you wrote by hand earlier in this conversation, so Holly drafts nothing: Reply in Gmail, then Done.'],
       ['Rimmer: …', 'in a draft\'s notes: Rimmer read Holly\'s draft against the email, the thread and the entry before you saw it, and found a problem (a detail already given, the wrong name, "on its way" when it\'s already listed, something already done, a fact that differs, the question not answered). "Holly redrafted" means what you see is her second go; "left for you to check" means it is unchanged. No note: he found nothing.'],
       'Your edits and reasons teach Holly (see Holly lessons).'],
-    feedback: [
-      ['Suggested update / Correction / Other feedback', 'what the reader sent through the website\'s form.'],
-      ['Rating', 'Holly\'s score of how useful it is, 1 to 5.'],
-      ['Approve', 'you agree; make the change, add a note saying what you did, then Mark implemented.'],
-      ['Mark implemented', 'if they gave an email, Holly drafts a thank-you saying what changed, from your notes, for you to Send, Edit or Skip.'],
-      ['Postpone', 'hides it until a date you choose.'],
-      ['Reject', 'turns it down.']],
     lessons: [
       'Holly reads the approved lessons before every draft (the newest 20).',
       'The number beside Holly lessons in the menu counts the suggestions waiting and the lessons with a Check note; lessons with a Check note are shown first under In use.',
@@ -676,7 +668,6 @@ export const CLIENT_JS = String.raw`
       queue: n(d.pending, 'pending', 'id'), replies: n(d.replies, 'reply', 'reply_id'),
       owed: Array.isArray(d.owed) ? d.owed.filter(function (o) { return !S.done['reply:' + o.holding.reply_id]; }).length : '!',
       photos: d.photos && !d.photos.error ? d.photos.rows.filter(function (r) { return r._waiting && !S.done['photo:' + r.drive_id]; }).length : '!',
-      feedback: d.feedback && !d.feedback.error ? fbRows(d, 'waiting').length + fbRows(d, 'reply').length : '!',
       suggestions: d.listingSuggestions && !d.listingSuggestions.error ? sgRows(d).length : '!',
       lessons: lessonsCount(),
       summary: null, autonomy: null, draft: null, stats: null, visitors: null, seo: null, contacts: null, health: null, activity: null
@@ -704,12 +695,10 @@ export const CLIENT_JS = String.raw`
     return h('nav', { class: 'side', 'aria-label': 'Sections' }, MENU.filter(function (v) { return shownHere(v[0]); }).map(function (v) {
       var here = v[2] ? v[2].indexOf(S.view) >= 0 : S.view === v[0];
       var n = v[2] ? groupCount(v) : c[v[0]];
-      var attn = v[0] === 'inbox' ? c.feedback > 0 : v[0] === 'feedback' && c.feedback > 0;
       var b = h('button', {
         'aria-current': here ? 'page' : null,
         onclick: function () { S.view = v[2] ? openGroup(v) : v[0]; closeOverlay(); render(); window.scrollTo(0, 0); }
-      }, v[1], n === null || n === undefined ? null : h('span', { class: attn ? 'n attn' : 'n',
-        title: attn ? 'Needs your attention' : null }, String(n)));
+      }, v[1], n === null || n === undefined ? null : h('span', { class: 'n' }, String(n)));
       // Photos: its Drive folders listed below it on desktop (a dropdown on phones).
       return v[0] === 'photos' && S.view === 'photos' && wide() ? [b, folderTree(d, {})] : b;
     }));
@@ -721,7 +710,6 @@ export const CLIENT_JS = String.raw`
     if (S.view === 'replies') return split(withIntro(repliesList(d)), 'reply');
     if (S.view === 'photos') return split(withIntro(photosList(d)), 'photo');
     if (S.view === 'health') return [h('div', { class: 'list wide' }, top, healthView(d))];
-    if (S.view === 'feedback') return [h('div', { class: 'list wide' }, top, feedbackView(d))];
     if (S.view === 'suggestions') return [h('div', { class: 'list wide' }, top, suggestionsView(d))];
     if (S.view === 'contacts') return [h('div', { class: 'list wide' }, top, contactsView())];
     if (S.view === 'lessons') return [h('div', { class: 'list wide' }, top, lessonsView())];
@@ -2641,219 +2629,7 @@ export const CLIENT_JS = String.raw`
       h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Reject')));
   }
 
-  /* ------------------------------------------------------------- feedback -- */
-
-  // Reader feedback (Feedback tab). _state comes from the server (admin/feedback.js):
-  // waiting, postponed, approved (awaiting build), reply (a reply draft waiting).
-  var FB_TYPES = { update: 'Suggested update', correction: 'Correction', other: 'Other feedback' };
-
-  function fbRows(d, state) {
-    if (!d.feedback || d.feedback.error) return [];
-    return d.feedback.rows.filter(function (r) { return r._state === state && !S.done['feedback:' + r.id]; });
-  }
-  // Highest rating first (not rated yet last), then oldest first.
-  function fbOrder(a, b) {
-    var ra = Number(a.rating) || 0;
-    var rb = Number(b.rating) || 0;
-    return rb - ra || str(a.received).localeCompare(str(b.received));
-  }
   function when2(s) { return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(str(s)) ? when(s) : str(s); }
-  function postponedTo(r) { var m = lower(r.status).match(/^postponed until (\d{4}-\d{2}-\d{2})$/); return m ? m[1] : ''; }
-
-  function feedbackView(d) {
-    var t = d.feedback;
-    if (!t || t.error) return [errorNote(t || { error: 'not loaded' }, 'Feedback')];
-    var els = [h('p', { class: 'meta' }, 'From the "Suggest an update" form on every page. Claude rates suggestions and corrections at the next ingestion run (every two hours).')];
-    var section = function (title, rows, empty) {
-      els.push(h('h2', { class: 'section' }, title + ' (' + rows.length + ')'));
-      if (!rows.length && empty) els.push(h('p', { class: 'empty' }, empty));
-      rows.forEach(function (r) { els.push(fbCard(r)); });
-    };
-    section('Waiting', fbRows(d, 'waiting').sort(fbOrder), 'Nothing waiting.');
-    var replies = fbRows(d, 'reply').sort(function (a, b) { return Number(fbTheyReplied(b)) - Number(fbTheyReplied(a)); });
-    if (replies.length) section('Reply drafts', replies);
-    section('Approved, awaiting build', fbRows(d, 'approved'), 'Nothing approved and waiting.');
-    var later = fbRows(d, 'postponed').sort(function (a, b) { return postponedTo(a).localeCompare(postponedTo(b)); });
-    if (later.length) {
-      els.push(h('h2', { class: 'section' }, 'Postponed (' + later.length + ')'),
-        h('button', { class: 'btn link', onclick: function () { S.fbLater = !S.fbLater; render(); } }, S.fbLater ? 'Hide postponed' : 'Show postponed'));
-      if (S.fbLater) later.forEach(function (r) { els.push(fbCard(r)); });
-    }
-    var done = fbRows(d, 'done').sort(function (a, b) { return fbLast(b).localeCompare(fbLast(a)); });
-    if (done.length) {
-      els.push(h('h2', { class: 'section' }, 'History (' + done.length + ')'),
-        h('button', { class: 'btn link', onclick: function () { S.fbHist = !S.fbHist; render(); } }, S.fbHist ? 'Hide history' : 'Show history'));
-      if (S.fbHist) {
-        var q = h('input', { class: 'f', type: 'search', placeholder: 'Search history', value: S.fbQ || '', 'aria-label': 'Search history',
-          oninput: function () { S.fbQ = q.value; draw(); } });
-        var box = h('div');
-        var draw = function () {
-          var words = lower(S.fbQ).split(/\s+/).filter(Boolean);
-          var hits = done.filter(function (r) {
-            var hay = lower([r.page_title, r.page_url, r.message, r.notes, r.conversation, r.reply_draft, r.status, r.type].join(' '));
-            return words.every(function (w) { return hay.indexOf(w) >= 0; });
-          });
-          box.replaceChildren.apply(box, hits.length ? hits.map(fbCard) : [h('p', { class: 'empty' }, 'Nothing matches.')]);
-        };
-        draw();
-        els.push(q, box);
-      }
-    }
-    return els;
-  }
-
-  // Latest date on a row, for History's newest-first order.
-  function fbLast(r) {
-    return [r.received, r.decided, r.implemented, str(r.reply_sent).replace(/^skipped /, '')].map(str).sort().pop() || '';
-  }
-  // The conversation cell as [{ when, who, text }], oldest first.
-  function fbConversation(r) {
-    var c = str(r.conversation);
-    if (!c) return [];
-    return c.split(/\n\n(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}\] [A-Za-z]+:\n)/).map(function (block) {
-      var m = block.match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\] ([A-Za-z]+):\n([\s\S]*)$/);
-      return m ? { when: m[1], who: m[2], text: m[3] } : { when: '', who: '', text: block };
-    });
-  }
-  function fbTheyReplied(r) {
-    var c = fbConversation(r);
-    return r._state === 'reply' && c.length > 0 && c[c.length - 1].who === 'Reader';
-  }
-
-  function fbCard(r) {
-    var b = [h('span', { class: 'badge' + (r.type === 'correction' ? ' warn' : '') }, FB_TYPES[r.type] || str(r.type) || 'Feedback')];
-    if (str(r.rating)) b.push(h('span', { class: 'badge ' + (Number(r.rating) >= 4 ? 'ok' : Number(r.rating) <= 2 ? 'bad' : 'info') }, 'Rating ' + str(r.rating) + '/5'));
-    else if (r.type !== 'other') b.push(h('span', { class: 'badge' }, 'Not rated yet'));
-    if (postponedTo(r)) b.push(h('span', { class: 'badge' }, 'Postponed until ' + day(postponedTo(r))));
-    if (r._state === 'reply' || r._state === 'done') b.push(h('span', { class: 'badge ' + (lower(r.status) === 'rejected' ? 'bad' : 'ok') }, lower(r.status) === 'rejected' ? 'Rejected' : lower(r.status) === 'implemented' ? 'Implemented' : str(r.status)));
-    if (fbTheyReplied(r)) b.push(h('span', { class: 'badge warn' }, 'They replied'));
-    if (str(r.email)) b.push(h('span', { class: 'badge info' }, 'Email given'));
-    var page = /^https:[/][/]/.test(str(r.page_url))
-      ? h('a', { href: r.page_url, target: '_blank', rel: 'noopener' }, str(r.page_title) || str(r.page_url)) : str(r.page_title) || 'page unknown';
-    var c = h('div', { class: 'card' },
-      h('h2', null, page),
-      h('div', { class: 'meta' }, 'Received ' + when(r.received) + (str(r.email) ? ' · ' + str(r.email) : '')),
-      h('div', { class: 'badges' }, b),
-      h('div', { class: 'fbtext' }, str(r.message)));
-    if (str(r.commentary)) add(c, h('div', { class: 'meta' }, h('b', null, 'Claude: '), str(r.commentary)));
-    if (str(r.notes)) add(c, h('div', { class: 'fbnotes' }, h('b', null, 'Notes'), h('div', { class: 'fbtext' }, str(r.notes))));
-    if (r._state === 'done') {
-      var dates = [str(r.decided) ? 'Decided ' + when2(r.decided) : '', str(r.implemented) ? 'implemented ' + when2(r.implemented) : '',
-        /^skipped /.test(str(r.reply_sent)) ? 'no reply sent' : str(r.reply_sent) ? 'reply sent ' + when2(r.reply_sent) : ''].filter(Boolean).join(' · ');
-      if (dates) add(c, h('div', { class: 'meta' }, dates));
-    }
-    var conv = fbConversation(r);
-    if (conv.length) {
-      add(c, h('div', { class: 'fbnotes' }, h('b', null, 'Conversation'), conv.map(function (m) {
-        return h('div', { class: 'fbmsg' }, h('div', { class: 'meta' }, (m.who === 'Reader' ? 'They wrote' : m.who === 'Holly' ? 'We sent' : m.who) + (m.when ? ' · ' + when2(m.when) : '')),
-          h('div', { class: 'fbtext' }, m.text));
-      })));
-    } else if (r._state === 'done' && str(r.reply_sent) && !/^skipped /.test(str(r.reply_sent)) && str(r.reply_draft)) {
-      add(c, h('div', { class: 'fbnotes' }, h('b', null, 'Reply sent'), h('div', { class: 'fbtext' }, str(r.reply_draft))));
-    }
-    if (r._state === 'reply') {
-      add(c, h('div', { class: 'fbdraft' }, h('b', null, str(r.reply_draft) ? (fbTheyReplied(r) ? 'Holly\'s answer to ' : 'Reply draft to ') + str(r.email) : 'Drafting the reply…'),
-        str(r.reply_draft) ? h('div', { class: 'fbtext' }, str(r.reply_draft)) : null));
-    }
-    add(c, h('div', { class: 'actions' }, fbActions(r), sheetLink('Feedback', r._row)));
-    return c;
-  }
-
-  function fbActions(r) {
-    var go = function (action, extra, done) { return act('feedback', r.id, action, extra, done); };
-    var note = h('button', { class: 'btn', onclick: function () { overlay('Add note', fbNoteForm(r)); } }, 'Add note');
-    if (r._state === 'waiting' || r._state === 'postponed') {
-      return [
-        h('button', { class: 'btn primary', onclick: function () { go('approve', null, 'Approved'); } }, 'Approve'),
-        h('button', { class: 'btn danger', onclick: function () { overlay('Reject', fbRejectForm(r)); } }, 'Reject'),
-        h('button', { class: 'btn', onclick: function () { overlay('Postpone', fbPostponeForm(r)); } }, 'Postpone'),
-        note];
-    }
-    if (r._state === 'approved') {
-      return [
-        h('button', { class: 'btn primary', onclick: function () {
-          var msg = str(r.email)
-            ? 'Mark implemented?\n\nHolly drafts a reply to ' + str(r.email) + ' saying what changed, from your notes (add a note first if you have not). The draft waits here for Send, Edit or Skip.'
-            : 'Mark implemented? No email was given, so no reply is drafted.';
-          if (window.confirm(msg)) go('done', null, 'Implemented');
-        } }, 'Mark implemented'),
-        note];
-    }
-    if (r._state === 'reply') {
-      var ready = Boolean(str(r.reply_draft));
-      var conv = fbConversation(r).length > 0;
-      return [
-        h('button', { class: 'btn primary', disabled: !ready, onclick: function () {
-          if (window.confirm('Send this reply to ' + str(r.email) + ' as it stands?')) go('send', null, 'Reply sent');
-        } }, 'Send'),
-        h('button', { class: 'btn', disabled: !ready, onclick: function () { overlay('Edit reply', fbEditForm(r)); } }, 'Edit'),
-        h('button', { class: 'btn danger', onclick: function () {
-          if (window.confirm((conv ? 'Close the conversation without replying?' : 'Skip the reply?') + ' Nothing is sent, and their email address is deleted.')) go('skip', null, conv ? 'Closed' : 'Reply skipped');
-        } }, conv ? 'Close, no reply' : 'Skip'),
-        note];
-    }
-    return [note];
-  }
-
-  function fbRejectForm(r) {
-    var why = h('input', { class: 'f', id: 'fbr', maxlength: 300 });
-    return h('form', { onsubmit: function (e) { e.preventDefault(); act('feedback', r.id, 'reject', { reason: why.value }, 'Rejected'); } },
-      h('p', null, str(r.email)
-        ? 'Holly drafts a short reply to ' + str(r.email) + ' saying we won’t be making this change. It waits under Reply drafts for Send, Edit or Skip; nothing is sent until then.'
-        : 'No email was given, so no reply is drafted.'),
-      str(r.email) ? [h('label', { class: 'f', for: 'fbr' }, 'Why? (optional; Holly uses it for the reply, never sent as written)'), why] : null,
-      h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'submit' }, 'Reject')));
-  }
-
-  function fbPostponeForm(r) {
-    var tomorrow = new Date(Date.parse(str(S.data.today) + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
-    var date = h('input', { class: 'f', id: 'fbd', type: 'date', min: tomorrow, required: true });
-    return h('form', { onsubmit: function (e) {
-      e.preventDefault();
-      if (!date.value) { toast('Choose a date', true); return; }
-      act('feedback', r.id, 'postpone', { date: date.value }, 'Postponed');
-    } },
-    h('p', { class: 'meta' }, 'Hidden from Waiting until this date, then it comes back.'),
-    h('label', { class: 'f', for: 'fbd' }, 'Postpone until'), date,
-    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Postpone')));
-  }
-
-  function fbNoteForm(r) {
-    var text = h('textarea', { class: 'f', id: 'fbn', rows: 4, maxlength: 500, required: true });
-    var busy = false;
-    return h('form', { onsubmit: async function (e) {
-      e.preventDefault();
-      if (busy) return;
-      if (text.value.trim().length < 2) { toast('Type a note first', true); return; }
-      busy = true;
-      var res = await api('/admin/api/feedback-note', { id: r.id, expected: str(r.notes) === '' ? '' : r.notes, note: text.value });
-      busy = false;
-      if (!res.ok) {
-        toast(res.status === 409 ? 'The notes changed in the Sheet since you loaded the page. Nothing saved; reloaded.' : (res.json.error || ('HTTP ' + res.status)), true);
-        if (res.status === 409) { closeOverlay(); load(true); }
-        return;
-      }
-      r.notes = res.json.value;
-      toast('Note added');
-      closeOverlay();
-      render();
-    } },
-    h('p', { class: 'meta' }, 'Added under the notes with today\'s date and time; earlier notes are kept. Holly uses the notes to say what changed when you mark it implemented. Never sent as written.'),
-    h('label', { class: 'f', for: 'fbn' }, 'Note'), text,
-    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Add note')));
-  }
-
-  function fbEditForm(r) {
-    var text = h('textarea', { class: 'f', id: 'fbe', rows: 14, maxlength: 3000 }, str(r.reply_draft));
-    return h('form', { onsubmit: function (e) {
-      e.preventDefault();
-      if (text.value.trim().length < 10) { toast('The reply is empty', true); return; }
-      act('feedback', r.id, 'edit', { body: text.value }, 'Reply sent (edited)');
-    } },
-    h('p', { class: 'meta' }, 'To ' + str(r.email) + ', from website@. It is sent exactly as it stands.'),
-    h('label', { class: 'f', for: 'fbe' }, 'Reply'), text,
-    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Send edited reply')));
-  }
 
   /* ------------------------------------------------------------ contacts -- */
 
@@ -5035,17 +4811,6 @@ export const CLIENT_JS = String.raw`
         [o.draft && o.draft.status === 'awaiting' ? ['Draft waiting', 'warn'] : null]);
     }), { max: 6, top: Array.isArray(d.owed) ? null : errorNote(d.owed, 'Replies') }));
 
-    // 4. Feedback.
-    var fbw = fbRows(d, 'waiting');
-    var fbr = fbRows(d, 'reply');
-    action('Feedback', fbw.length + fbr.length, !(d.feedback && d.feedback.error), sumCard('Feedback (' + fbw.length + ')', go('feedback'), fbw.map(function (r) {
-      var n = Number(r.rating) || 0;
-      var msg = str(r.message);
-      return line((n ? '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n) + ' ' : '') + '"' + (msg.length > 80 ? msg.slice(0, 79) + '…' : msg) + '"',
-        [str(r.page_title) || str(r.page_url), age(r.received)].filter(Boolean).join(' · '), [str(r.type) ? [str(r.type), ''] : null]);
-    }).concat(fbr.length ? [h('span', { class: 'meta' }, plural(fbr.length, 'reply', 'replies') + ' to send')] : []),
-    { max: 5, top: d.feedback && d.feedback.error ? errorNote(d.feedback, 'Feedback') : null }));
-
     // Local trades / Where to eat suggestions waiting.
     var sgw = sgRows(d);
     if (d.listingSuggestions) action('Suggestions', sgw.length, !(d.listingSuggestions && d.listingSuggestions.error), sumCard('Suggestions (' + sgw.length + ')', go('suggestions'), sgw.map(function (r) {
@@ -5057,7 +4822,7 @@ export const CLIENT_JS = String.raw`
     if (aud) els.push(sumCard('Published by themselves, to audit (' + aud + ')', go('autonomy'),
       [line(aud + ' item' + (aud === 1 ? '' : 's') + ' published after a veto window', 'Mark each Fine or Not right on the Autonomy screen', [])], { max: 1 }));
 
-    // Holly lessons awaiting approval (below Feedback, agreed 28 Oct).
+    // Holly lessons awaiting approval (agreed 28 Oct).
     var ls = all && Array.isArray(all.lessons) ? all.lessons : [];
     if (all) action('Holly lessons', ls.length, !all.lessons.error, sumCard('Holly lessons awaiting approval (' + ls.length + ')', go('lessons'), ls.map(function (l) { return line(str(l.lesson), '', []); }),
       { max: 5, top: all.lessons && all.lessons.error ? errorNote(all.lessons, 'Holly lessons') : null }));

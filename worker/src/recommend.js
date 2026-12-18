@@ -15,7 +15,7 @@
 import { getValues, appendValues, sheetGids, addTab, writeCells } from './admin/google.js';
 import { tableFrom } from './admin/sheet.js';
 import { dispatch } from './core.js';
-import { londonStamp, verifyTurnstile, allowed, reply, plainPage, siteOrigin, formEnv } from './feedback.js';
+import { londonStamp, verifyTurnstile, allowed, reply, plainPage, siteOrigin, formEnv } from './forms.js';
 import { validateSignup } from './signup.js';
 import { listingData } from './listings.js';
 import { siteWords } from './sites.js';

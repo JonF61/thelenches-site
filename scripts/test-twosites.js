@@ -96,7 +96,7 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
     process.env.SITE = keep.s;
   }
 
-  // The mocked ingest run has no Google key, so its side jobs (reader feedback) mark the run failed.
+  // The mocked ingest run has no Google key, so its side jobs may mark the run failed.
   process.exitCode = 0;
   console.log(`twosites: ${n} checks passed`);
 })().catch((err) => { console.error(err); process.exit(1); });

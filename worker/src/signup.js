@@ -22,7 +22,7 @@ import { dispatch } from './core.js';
 import { recordFailure, code, browserOf } from './formfail.js';
 import {
   EMAIL_RE, siteOrigin, formEnv, londonStamp, verifyTurnstile, allowed, plainPage, reply,
-} from './feedback.js';
+} from './forms.js';
 
 export const SIGNUP_TAB = 'Sign-ups';
 export const SIGNUP_HEADERS = ['id', 'requested', 'email', 'status', 'sent_at', 'confirmed_at', 'result'];

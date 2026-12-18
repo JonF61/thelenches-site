@@ -17,7 +17,7 @@ import {
   SUGGEST_HEADERS, SUGGEST_TAB, draftEntry, cleanEntry, contactFields, areaFor, similarNames, insertEntry, planSuggestion, panelRows, slug,
 } from '../src/admin/suggestions.mjs';
 import { dispatchFor, validPayload, PANEL_ONLY } from '../src/core.js';
-import { resetMemoryLimit } from '../src/feedback.js';
+import { resetMemoryLimit } from '../src/forms.js';
 import { resetTokenCache } from '../src/admin/google.js';
 import worker from '../src/index.js';
 import tradesData from '../../sites/lenches/_data/trades.json' with { type: 'json' };

@@ -24,7 +24,6 @@ const rss = require('./rss');
 const trust = require('./trusted');
 const { offersChoice } = require('../../lib/wording');
 const { extractLinks } = require('../suggest/organiser');
-const readerFeedback = require('../readerfeedback');
 const { LOW_CLASS_CONFIDENCE } = require('./classify');
 const { loadOffList } = require('./subscriptions');
 const itemFeedback = require('./itemfeedback');
@@ -182,10 +181,6 @@ function decideStatus(item, mode, holiday) {
 async function processMessage(id, ctx) {
   const msg = await g.getMessage(id);
   const received = londonDateTime(msg.internalDate);
-  // A reader writing back to a feedback reply (same Gmail thread): added to that Feedback
-  // item's conversation with a Holly draft for Jon; never a new item or enquiry.
-  const fb = await readerFeedback.attachReply(msg, ctx, received);
-  if (fb) return fb;
   const source = matchSource(msg, ctx.sources);
   if (!source) {
     return { status: 'skipped', received, source: '', items: 0, error: 'No matching source in Settings' };
@@ -576,13 +571,6 @@ async function main() {
     await replies.sendDueReplies(settings, holiday);
   } catch (err) {
     console.error(`Replies: ${(err && err.message) || err}`);
-    process.exitCode = 1;
-  }
-  // Reader feedback form: Claude rates new suggestions and corrections; old emails cleared.
-  try {
-    await readerFeedback.run();
-  } catch (err) {
-    console.error(`Reader feedback: ${(err && err.message) || err}`);
     process.exitCode = 1;
   }
   // First run after holiday mode goes off: one email listing what Holly sent meanwhile.

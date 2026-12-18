@@ -103,7 +103,7 @@ try {
     assert.match(text, /Newsletter deadline \(Wednesday 6pm\) in 1 day [34] hours/);
     assert.match(text, /Replies needed \(2\)[\s\S]*mark@example\.org · Road closure\?[\s\S]*Held: possible auto-responder/);
     assert.match(text, /Owed a reply \(1\)[\s\S]*Hall booking · holding reply 4 days ago/);
-    assert.match(text, /Feedback \(1\)[\s\S]*★★★★☆ "Bin dates wrong/);
+    assert.doesNotMatch(text, /Feedback \(|Bin dates wrong/, 'no reader feedback card (retired 18 Dec)');
     assert.match(text, /Feed Harvington PC: HTTP 403/);
     assert.match(text, /Ingest · last run failed/);
     assert.match(text, /Development tasks \(7\)[\s\S]*waiting on a reply by email Kryten[\s\S]*Dev task 5\n[\s\S]*Show 2 more/);
@@ -119,9 +119,9 @@ try {
     assert.match(text, /Holly lessons awaiting approval \(1\)[\s\S]*Thank council clerks/);
     assert.match(text, /\+4 joined, −1 unsubscribed or blocked · since the newsletter of Thu 22 Oct/);
     assert.match(text, /Visitors[\s\S]*812 page views, 301 visits · last 7 days[\s\S]*By day: Tue 27 Oct 400 · Wed 28 Oct 412[\s\S]*\/bins\/ · 120 views/);
-    // Order: Site health first, Holly lessons straight after Feedback.
+    // Order: Site health first, Holly lessons straight after Owed.
     const heads = (await main.locator('.card.sum h2').allInnerTexts()).map((t) => t.replace(/\s*[→↗]$/, '').replace(/ \(\d+\)$/, ''));
-    assert.deepEqual(heads.slice(0, 7), ['Site health', 'Submissions to approve', 'Replies needed', 'Owed a reply', 'Feedback', 'Holly lessons awaiting approval', 'Development tasks']);
+    assert.deepEqual(heads.slice(0, 6), ['Site health', 'Submissions to approve', 'Replies needed', 'Owed a reply', 'Holly lessons awaiting approval', 'Development tasks']);
     assert.doesNotMatch(text, /No action needed/);
     assert.equal(/Holiday mode is ON/.test(text), holiday, 'holiday banner only when on');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `summary-${name}.png`), fullPage: true });
@@ -136,7 +136,7 @@ try {
     await main.locator('.card.sum', { hasText: 'Subscribers' }).waitFor();
     await page.waitForTimeout(300);
     const t2 = await main.innerText();
-    assert.match(t2, /No action needed on: Submissions \/ Replies \/ Owed \/ Feedback \/ Holly lessons/);
+    assert.match(t2, /No action needed on: Submissions \/ Replies \/ Owed \/ Holly lessons/);
     assert.doesNotMatch(t2, /Submissions to approve|Replies needed|Owed a reply|Feedback \(|Holly lessons awaiting/);
     assert.match(t2, /All clear/);
     assert.match(t2, /Development tasks \(0\)[\s→]*Nothing outstanding/);
