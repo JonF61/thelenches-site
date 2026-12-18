@@ -264,10 +264,6 @@
       "kryten": true
     },
     {
-      "task": "Sign-up reminders (27 Nov): two unconfirmed sign-ups (Lenches row 5, link valid to 28 Nov; Harvington row 10) were sent one 'Still want …?' reminder by signup.yml Run workflow; Lenches rows 9 and 14 had already joined by email, so got none. Over the next week check whether the two confirmed and that all four rows are wiped at 30 days (Lenches 29 Nov to 1 Dec).",
-      "kryten": true
-    },
-    {
       "task": "Failed sign-ups to Jon (27 Nov): the alert rows and emails worked on 27 Nov. Still to check: that the Summary card's Reviewed button works on the next real failure. Kryten set the 27 Nov rows to reviewed through /k, not the button.",
       "kryten": true
     },
