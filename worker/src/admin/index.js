@@ -76,7 +76,11 @@
 //                                   if missing) | { op: edit, id, expected, value } (stale-
 //                                   checked) | { op: delete, id, expected } (row removed if its
 //                                   text is still as loaded) | { op: decide, id, action:
-//                                   approve|reject } (a proposed lesson, through decide())
+//                                   approve|reject } (a proposed lesson, through decide()) |
+//                                   { op: status, id, action: retire|restore, expected } (stale-
+//                                   checked status cell: approved <-> retired) | { op: accept,
+//                                   id, expected, expectedNotes } (the suggested rewording in
+//                                   its Check note becomes the lesson; the note is cleared)
 //   GET  /admin/api/photo-file?id=  a Photos file's live Drive name and folder, and the
 //                                   Lenches Photos folders it can move to
 //   GET  /admin/api/photo-group?id= every copy in a possible-duplicate group
@@ -206,7 +210,7 @@ import schoolsData from '../../../sites/lenches/_data/schools.json' with { type:
 import healthData from '../../../sites/lenches/_data/health.json' with { type: 'json' };
 import transportData from '../../../sites/lenches/_data/transport.json' with { type: 'json' };
 import {
-  LESSONS_TAB, LESSON_HEADERS, lessonRows, lessonNeedsYou, cleanLesson, newLessonRow, planLessonDecision,
+  LESSONS_TAB, LESSON_HEADERS, lessonRows, lessonNeedsYou, cleanLesson, newLessonRow, planLessonDecision, planLessonStatus, planLessonAccept,
 } from './lessons.js';
 import { ITEM_TAB, REPLY_TAB, autonomyStats, planIgnore } from './autonomy.js';
 import { SETTING as WINDOW_SETTING, EMAIL_SETTING as WINDOW_EMAILS, COLUMN as WINDOW_COLUMN, windowStatus, planAudit, isWindowTime } from './autowindow.mjs';
@@ -1060,6 +1064,21 @@ async function doLesson(env, body) {
     if (gids[LESSONS_TAB] === undefined) return json({ ok: false, error: 'No Holly lessons tab' }, 404);
     await deleteRow(env, gids[LESSONS_TAB], row._row);
     return json({ ok: true, message: 'Lesson deleted.' });
+  }
+  if (op === 'accept') {
+    const plan = planLessonAccept({ expected: body.expected, expectedNotes: body.expectedNotes }, row);
+    if (plan.error) return json({ ok: false, ...plan, ...(plan.status === 409 && row ? { current: String(row.lesson ?? '') } : {}) }, plan.status);
+    const r = await checkedWrite(env, { tab: LESSONS_TAB, keyCol: 'id', key: id, field: 'lesson', expected: body.expected, value: plan.value,
+      guard: (cur) => (String(cur.notes ?? '').trim() === String(body.expectedNotes ?? '').trim() ? '' : 'Changed in the Sheet since you loaded the page'),
+      also: { notes: `suggested wording accepted ${ukToday()}` } });
+    return r.ok ? json({ ok: true, value: r.value, message: 'New wording saved. Holly uses it from the next run.' }) : json(r, r.status);
+  }
+  if (op === 'status') {
+    const plan = planLessonStatus({ action: body.action, expected: body.expected }, row);
+    if (plan.error) return json({ ok: false, ...plan, ...(plan.status === 409 && row ? { current: String(row.status ?? '') } : {}) }, plan.status);
+    const r = await checkedWrite(env, { tab: LESSONS_TAB, keyCol: 'id', key: id, field: 'status', expected: body.expected, value: plan.value, also: { decided_at: ukNow() } });
+    if (!r.ok) return json(r, r.status);
+    return json({ ok: true, value: r.value, message: plan.value === 'retired' ? 'Lesson retired. Holly stops using it from the next run.' : 'Lesson back in use from the next run.' });
   }
   if (op === 'decide') {
     const plan = planLessonDecision({ action: body.action, id }, row);

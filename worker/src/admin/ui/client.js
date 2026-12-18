@@ -98,7 +98,7 @@ export const CLIENT_JS = String.raw`
     queue: 'Events and notices sent in by email or picked up from feeds, waiting for you to approve or reject. Approved items go on the website and into Thursday\'s newsletter.',
     replies: 'Holly\'s draft emails waiting for you to Approve, Edit, Redraft or Reject. Below them: emails still owed a reply, and everything already sent.',
     suggestions: 'New Local trades and Where to eat entries suggested by readers through the forms on those pages, already confirmed by email. Approve adds the entry to the page as shown; Edit lets you change it first.',
-    lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit or delete any lesson, or add your own (yours count as approved).',
+    lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit, retire or delete any lesson, or add your own (yours count as approved).',
     contacts: 'Everyone who sends in, or could send in, news and events, with their profile, contributions and status. Outreach shows who is due a friendly nudge; Organisations, the yearly check of each organisation\'s entry on the site.',
     photos: 'Photos in the Lenches Photos folders in Google Drive. Approve or reject new ones, rename them, or move them between folders.',
     health: 'The daily diagnostic, the watchdog and the Google account the panel uses. Look here if something seems wrong.',
@@ -208,8 +208,11 @@ export const CLIENT_JS = String.raw`
       'Holly reads the approved lessons before every draft (the newest 20).',
       'The number beside Holly lessons in the menu counts the suggestions waiting and the lessons with a Check note; lessons with a Check note are shown first under In use.',
       ['Proposed', 'Monday\'s suggestions from the week\'s corrections: Approve or Reject.'],
-      ['Check: …', 'this lesson may clash with her fixed rules, her voice guide or another lesson.'],
+      ['Check: …', 'this lesson may clash with her fixed rules, her voice guide or another lesson. Under it, where the check found one, is a suggested rewording that keeps the lesson\'s aim.'],
+      ['Accept', 'replaces the lesson with the suggested wording and clears the Check note (the next Monday check looks at it again).'],
       ['Add', 'your own lesson, approved straight away; Edit and Delete work on any lesson.'],
+      ['Retire', 'Holly stops using a lesson in use but it stays listed under Not in use, so you can bring it back.'],
+      ['Use again', 'puts a retired or rejected lesson back in use.'],
       'Lessons never name anyone, and her fixed rules always win.'],
     contacts: [
       ['Contacts', 'one row per person or group who sends in, or could send in, news; tap a name for their page, messages and Draft email.'],
@@ -3398,15 +3401,30 @@ export const CLIENT_JS = String.raw`
     return res.ok;
   }
 
+  // Same as admin/lessons.js splitCheck: "Check: <issue> Suggested: <rewording>".
+  function splitCheck(notes) {
+    var t = str(notes);
+    if (!/^Check:/.test(t)) return { check: '', suggested: '' };
+    var m = t.match(/^([\s\S]*?)\s+Suggested:\s+([\s\S]+)$/);
+    return m ? { check: m[1].trim(), suggested: m[2].trim() } : { check: t, suggested: '' };
+  }
+
   function lessonCard(r) {
     var st = lower(r.status);
     var editing = S.lEdit === r.id;
+    var chk = splitCheck(r.notes);
     var c = h('div', { class: 'card' },
       h('div', { class: 'badges' }, h('span', { class: 'badge ' + (st === 'approved' ? 'ok' : st === 'proposed' ? 'info' : '') },
-        st === 'approved' ? 'In use' : st === 'proposed' ? 'Suggested' : (str(r.status) || 'Not set'))),
+        st === 'approved' ? 'In use' : st === 'proposed' ? 'Suggested' : st === 'retired' ? 'Retired' : st === 'rejected' ? 'Rejected' : (str(r.status) || 'Not set'))),
       h('div', { class: 'meta' }, [str(r.id), r.created_at ? 'added ' + when(r.created_at) : '', /(^|\s)Check:/.test(str(r.notes)) ? '' : str(r.notes)].filter(Boolean).join(' · ')),
-      // A clash found by the Monday check (scripts/lessons): edit or delete to settle it.
-      /(^|\s)Check:/.test(str(r.notes)) ? h('div', { class: 'note warn' }, str(r.notes)) : null);
+      // A clash found by the Monday check (scripts/lessons): the issue, then its suggested
+      // rewording with Accept (18 Dec, Jon); or edit, retire or delete to settle it.
+      chk.check ? h('div', { class: 'note warn' }, chk.check) : null);
+    // Shown under the lesson's own text, so the two read as before and after.
+    var suggestion = chk.suggested ? h('div', { class: 'note' }, h('b', null, 'Suggested wording: '), chk.suggested,
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: function () {
+        lessonPost({ op: 'accept', id: r.id, expected: r.lesson, expectedNotes: r.notes }, 'Accepted');
+      } }, 'Accept'))) : null;
     if (editing) {
       var box = h('textarea', { class: 'f', rows: 3, maxlength: 300, 'aria-label': 'Lesson text' }, str(r.lesson));
       add(c, [box, h('div', { class: 'actions' },
@@ -3418,10 +3436,13 @@ export const CLIENT_JS = String.raw`
         h('button', { class: 'btn link', onclick: function () { S.lEdit = ''; render(); } }, 'Cancel'))]);
       return c;
     }
-    add(c, [h('div', { class: 'text' }, str(r.lesson)), h('div', { class: 'actions' },
+    add(c, [h('div', { class: 'text' }, str(r.lesson)), suggestion, h('div', { class: 'actions' },
       st === 'proposed' ? h('button', { class: 'btn primary', onclick: function () { lessonPost({ op: 'decide', id: r.id, action: 'approve' }, 'Approved'); } }, 'Approve') : null,
       st === 'proposed' ? h('button', { class: 'btn danger', onclick: function () { lessonPost({ op: 'decide', id: r.id, action: 'reject' }, 'Rejected'); } }, 'Reject') : null,
       h('button', { class: 'btn', onclick: function () { S.lEdit = r.id; render(); } }, 'Edit'),
+      // Retire keeps the row but Holly stops using it; Use again brings it back (18 Dec, Jon).
+      st === 'approved' ? h('button', { class: 'btn', onclick: function () { lessonPost({ op: 'status', id: r.id, action: 'retire', expected: r.status }, 'Retired'); } }, 'Retire') : null,
+      st === 'retired' || st === 'rejected' ? h('button', { class: 'btn', onclick: function () { lessonPost({ op: 'status', id: r.id, action: 'restore', expected: r.status }, 'Back in use'); } }, 'Use again') : null,
       h('button', { class: 'btn link', onclick: function () {
         if (window.confirm('Delete this lesson?\n\n"' + str(r.lesson) + '"\n\nHolly stops using it from the next run. This removes the row from the Sheet.')) {
           lessonPost({ op: 'delete', id: r.id, expected: r.lesson }, 'Deleted');

@@ -66,9 +66,13 @@ Then check for conflicts, so the rules never pull against each other:
 - review: for each approved lesson that contradicts a fixed rule, the voice guide or another
   approved lesson, or is so vague it could be misread, give its id and a short note. Only real
   clashes; leave out lessons that are fine.
+- Wherever you give a conflict, also give suggested: the lesson reworded so it keeps its aim
+  but no longer clashes (same rules as a lesson: one instruction to Holly, British English,
+  general, under 50 words). "" if no rewording could keep its aim without the clash (it should
+  simply be dropped).
 
 Output only JSON, nothing else:
-{"lessons": [{"lesson": "...", "evidence": ["reply_id or item_id"], "conflicts": ""}], "review": [{"id": "L...", "conflict": "..."}]}`;
+{"lessons": [{"lesson": "...", "evidence": ["reply_id or item_id"], "conflicts": "", "suggested": ""}], "review": [{"id": "L...", "conflict": "...", "suggested": "..."}]}`;
 
 // Reply feedback rows decided in the last DAYS days that teach something, with their reply ids.
 function withIds(rows, now = Date.now()) {
@@ -91,8 +95,15 @@ function cleanLesson(text) {
 
 const clip = (t, n) => { const f = String(t || '').replace(/\s+/g, ' ').trim(); return f.length > n ? `${f.slice(0, n)}…` : f; };
 
+// A notes cell for a clash (18 Dec, Jon: the panel shows the issue plus a suggested rewording
+// with Accept): "Check: <issue>" and, when Claude offered one, " Suggested: <rewording>"
+// (worker/src/admin/lessons.js splitCheck reads it back).
+const SUGGESTED = ' Suggested: ';
+const checkNote = (issue, suggested) => `${issue}${suggested ? `${SUGGESTED}${suggested}` : ''}`;
+
 // Claude's proposals and conflict review. approved: [{ id, lesson }].
-// Returns { lessons: [{ lesson, evidence, conflicts }], review: Map id -> note }.
+// Returns { lessons: [{ lesson, evidence, conflicts, suggested }], review: Map id -> note (with
+// any suggested rewording) }.
 async function propose(corrections, existing, approved = [], listings = []) {
   const res = await replies.claude().messages.create({
     model: replies.MODEL(),
@@ -116,11 +127,12 @@ async function propose(corrections, existing, approved = [], listings = []) {
       lesson: cleanLesson(l && l.lesson),
       evidence: (Array.isArray(l && l.evidence) ? l.evidence : []).filter((x) => known.has(x)),
       conflicts: clip(l && l.conflicts, 200),
+      suggested: cleanLesson(l && l.suggested),
     }))
     .filter((l) => l.lesson);
   const review = new Map((Array.isArray(out.review) ? out.review : [])
     .filter((r) => r && ids.has(r.id) && String(r.conflict || '').trim())
-    .map((r) => [r.id, clip(r.conflict, 200)]));
+    .map((r) => [r.id, checkNote(clip(r.conflict, 200), cleanLesson(r.suggested))]));
   return { lessons, review };
 }
 
@@ -145,10 +157,10 @@ function emailFor(rows, flagged = []) {
       ${buttons ? `${btn(signedLink(item, 'lesson_ok'), 'Approve', C.green)}${btn(signedLink(item, 'lesson_no'), 'Reject', C.red)}` : ''}</td></tr>`);
   }
   if (flagged.length) {
-    text.push('', 'Lessons in use that need a look (edit or delete them on the panel\'s Holly lessons screen):');
+    text.push('', 'Lessons in use that need a look (accept the suggested wording, edit, retire or delete them on the panel\'s Holly lessons screen):');
     for (const f of flagged) text.push(`- ${f.lesson}`, `  ${f.note}`);
     html.push(`<tr><td style="padding:12px 16px;"><div style="font-weight:bold;color:${C.red};margin-bottom:6px;">Lessons in use that need a look</div>
-      <div style="color:${C.grey};font-size:13px;margin-bottom:6px;">Edit or delete them on the panel's Holly lessons screen.</div>
+      <div style="color:${C.grey};font-size:13px;margin-bottom:6px;">Accept the suggested wording, edit, retire or delete them on the panel's Holly lessons screen.</div>
       ${flagged.map((f) => `<div style="font-size:14px;margin:8px 0 2px;">${esc(f.lesson)}</div><div style="color:${C.red};font-size:13px;">${esc(f.note)}</div>`).join('')}</td></tr>`);
   }
   return {
@@ -203,7 +215,7 @@ async function run({ now = Date.now() } = {}) {
     do { n += 1; } while (used.has(`L${day}-${n}`));
     return {
       id: `L${day}-${n}`, created_at: londonDateTime(now), lesson: l.lesson, evidence: l.evidence.join(', '), status: 'proposed',
-      decided_at: '', notes: l.conflicts ? `${CHECK}${l.conflicts}` : '',
+      decided_at: '', notes: l.conflicts ? `${CHECK}${checkNote(l.conflicts, l.suggested)}` : '',
     };
   });
   if (rows.length) await g.appendRows(replies.LESSONS_TAB, rows);
