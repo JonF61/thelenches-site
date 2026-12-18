@@ -41,7 +41,7 @@ function stateData() {
     pending: { headers: [], rows: [] }, owed: [], photos: { headers: [], rows: [] },
     replies: { headers: [], rows: [{ reply_id: 'm9-answer', message_id: 'msg123abc', to: 'clerk@example.org', type: 'answer', status: 'awaiting', subject: 'Re: Hall hire',
       body: 'Hi there,\n\nThanks for asking.\n\nThe hall can be booked through the website.\n\nBest wishes,\nHolly\nLenches website assistant', created_at: '2026-10-26 10:17' },
-      { reply_id: 'm8-own', message_id: 'msg123abc', to: 'clerk@example.org', type: 'own', status: 'awaiting', subject: 'Re: Your feed', body: '',
+      { reply_id: 'm8-own', message_id: 'msg456def', to: 'clerk@example.org', type: 'own', status: 'awaiting', subject: 'Re: Your feed', body: '',
         notes: 'Your own thread: reply in Gmail, then tap Done.', created_at: '2026-10-26 10:20' }] },
     photoFolders: [], photosRoot: 'r', today: '2026-10-26', toDelete: [], feedback: { headers: [], rows: [] },
     sent: [
@@ -64,7 +64,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/admin/api/contacts') return send(contacts());
   if (url.pathname === '/admin/api/outreach') { loads += 1; return send(outreach()); }
   if (url.pathname === '/admin/api/mail-text') {
-    assert.equal(url.searchParams.get('m'), 'msg123abc');
+    assert.ok(['msg123abc', 'msg456def'].includes(url.searchParams.get('m')));
     return send({ from: 'Clerk <clerk@example.org>', subject: 'Hall hire', date: 'Mon, 26 Oct 2026 09:00:00 +0000',
       text: 'Dear website team,\n\nHow do I book the hall for a parish meeting?\nIt would be for about forty people on a weekday evening.\n\nRegards,\nThe Clerk',
       more: '--\nClerk to Example Parish Council\n\nOn 25-10-2026, The Team wrote:\n> Dear Clerk' });
@@ -96,7 +96,7 @@ try {
     assert.deepEqual(menu, views);
     assert.match(await page.locator('.intro').innerText(), /^What needs you now/);
     await openScreen(page, 'Submissions');
-    assert.match(await page.locator('.intro').innerText(), /^Events and notices sent in by email/);
+    assert.match(await page.locator('.intro').innerText(), /^Every email and feed item waiting for you/);
     // Health: opened from the top bar's Diagnostic (no menu entry since 28 Oct).
     await page.locator('.top .chip button', { hasText: 'Diagnostic' }).click();
     assert.match(await page.locator('.intro').innerText(), /^The daily diagnostic/);
@@ -182,7 +182,7 @@ try {
     const ownBox = name === 'desktop' ? page.locator('.detail .card') : ownCard;
     await ownBox.getByRole('link', { name: 'Reply in Gmail' }).waitFor();
     assert.equal(await ownBox.getByRole('button', { name: 'Approve' }).count(), 0);
-    assert.equal(await ownBox.getByRole('link', { name: 'Reply in Gmail' }).getAttribute('href'), 'https://mail.google.com/mail/u/0/#all/msg123abc');
+    assert.equal(await ownBox.getByRole('link', { name: 'Reply in Gmail' }).getAttribute('href'), 'https://mail.google.com/mail/u/0/#all/msg456def');
     await ownBox.getByRole('button', { name: 'Done' }).click();
     await page.locator('.toast').waitFor();
     assert.deepEqual(posts.pop(), { path: '/admin/api/action', kind: 'reply', id: 'm8-own', action: 'reject' });

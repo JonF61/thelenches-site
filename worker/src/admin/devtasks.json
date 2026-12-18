@@ -300,6 +300,11 @@
       "waiting": "next live newsletter send",
       "added": "2026-12-10",
       "kryten": true
+    },
+    {
+      "task": "Act first / one inbox: after the first live submission, check its thanks waited (Replies status waiting), was written once the item was live with the right link, and that the Inbox card looked right.",
+      "added": "2026-12-18",
+      "kryten": true
     }
   ]
 }

@@ -171,7 +171,9 @@ async function check(viewport, tag) {
   // An item without its own image shows none of the email's images, even after another
   // item from the same email has loaded them (desktop: open one, then the other).
   if (tag === 'desktop') {
-    const open = async (t) => { await page.locator('.card[role=button]', { hasText: t }).click(); return page.locator('.card.sel ~ *, .detail .card, .card').filter({ has: page.locator('h2', { hasText: t }) }).last(); };
+    // One inbox (18 Dec 2026): both items are on the one card for their email, in the detail.
+    await page.locator('.card[role=button]', { hasText: 'Bonfire night' }).click();
+    const open = async (t) => page.locator('.detail .step .card').filter({ has: page.locator('h2', { hasText: t }) });
     const bonfire = await open('Bonfire night');
     await bonfire.locator('.imgs img').first().waitFor({ state: 'attached' });
     assert.equal(await bonfire.locator('.imgs img').count(), 1, `${tag}: own image only`);

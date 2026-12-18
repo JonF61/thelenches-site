@@ -70,6 +70,7 @@ const contactMail = require('../outreach/contactmail');
 const linkAsk = require('../outreach/linkask');
 const lessons = require('../lessons');
 const dupes = require('../ingest/duplicates');
+const livenotice = require('../livenotice');
 const fs = require('fs');
 const path = require('path');
 const whatson = require('../../lib/whatson');
@@ -141,6 +142,9 @@ async function decideItem(id, action, reason = '') {
       process.exitCode = 1;
     }
   }
+  // Act first (18 Dec 2026): a thanks waiting on this email's items is written once all are
+  // decided; after an approve that happens when the item is live (livenotice, after the build).
+  if (status !== 'approved') await livenotice.releaseFor(row.message_id);
 }
 
 // Add details: Jon's fields (JSON) -> { body?, link_text?, link_url?, link2_text?, link2_url? }
@@ -229,6 +233,7 @@ async function mergeItem(id, json) {
     notes: [row.notes, changed.length ? `Details added to "${dup.title}" (${changed.join(', ')})` : `Nothing new added to "${dup.title}"`].filter(Boolean).join(' | '),
   });
   await itemFeedback.resolve(row, 'merge', { decidedAt, merged: fields });
+  await livenotice.releaseFor(row.message_id);
   console.log(`Item ${id} done: ${changed.length ? `${changed.join(', ')} added to ${dup.key.startsWith('h:') ? 'a hand-written item' : 'a pipeline item'}` : 'nothing changed'}.`);
 }
 

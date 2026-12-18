@@ -50,6 +50,7 @@ Object.assign(g, {
   appendRows: async (tab, objs) => { (tables[tab] = tables[tab] || []).push(...objs.map((o) => ({ ...o }))); },
   updateRow: async (tab, n, fields) => { Object.assign(tables[tab][n - 2], fields); },
   ensureTab: async (tab) => { if (tables[tab]) return false; tables[tab] = []; return true; },
+  ensureColumn: async () => false, // the Replies `held` column (act first, 18 Dec 2026)
   sendAsAddresses: async () => ['owner@thelenches.org.uk', 'website@thelenches.org.uk'],
   sendMail: async (m) => { sent.push(m); return `sent-${sent.length}`; },
   getMessage: async (id) => {
@@ -237,15 +238,19 @@ async function main() {
 
   const quiz = [{ title: 'Quiz night', event_date: '2026-11-20', policy_flags: '', missing: '' }];
   const ack = await replies.planReply({ msg: sue('p3'), sourceName: 'website', result: { emailClass: 'submission' }, rows: quiz, ctx: ctxFor() });
-  const paras = ack.body.split('\n\n');
-  ok(ack.type === 'ack' && ack.status === 'awaiting' && paras[0] === 'Hi Sue,' && /^Thanks for sending "Quiz night"/.test(paras[1])
+  // Act first (18 Dec 2026): the thanks waits for the item; its personal line is kept, and the
+  // reply written once the item is live puts it after the thanks.
+  const held = JSON.parse(ack.held);
+  const paras = replies.buildOutcomeBody({ items: [{ title: 'Quiz night', event_date: '2026-11-20', policy: [], outcome: 'live', url: 'https://thelenches.org.uk/events/#q' }],
+    name: held.name, personal: held.personal }).split('\n\n');
+  ok(ack.type === 'ack' && ack.status === 'waiting' && ack.body === '' && paras[0] === 'Hi Sue,' && /^Thanks for sending "Quiz night", it's now on the website/.test(paras[1])
     && paras[2] === 'Lovely to hear from the Lenches Club again.', 'personal line after the thanks');
   ok(/Personal line from their Contacts row/.test(ack.notes), 'ack note');
   for (const bad of ['We noticed you send this every year.', 'See you on 20 November at the quiz.', 'Hope Sue enjoys the evening as always.',
     'Will you be sending the fete too?', 'Tiny.']) {
     answer = JSON.stringify({ line: bad });
     const r = await replies.planReply({ msg: sue(`b${bad.length}`), sourceName: 'website', result: { emailClass: 'submission' }, rows: quiz, ctx: { ...ctxFor(), replies: [] } });
-    ok(r.body.split('\n\n').length === 3 && !/Personal line/.test(r.notes), `unsafe line left out: ${bad}`);
+    ok(JSON.parse(r.held).personal === '' && !/Personal line/.test(r.notes), `unsafe line left out: ${bad}`);
   }
   prompts.length = 0;
   await replies.planReply({ msg: inbound('p4', 't-p4', { from: 'x@example.org', fromAddress: 'x@example.org' }), sourceName: 'website',

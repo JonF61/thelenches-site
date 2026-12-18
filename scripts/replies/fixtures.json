@@ -27,13 +27,13 @@
         "normal": [
           [
             "ack",
-            "awaiting"
+            "waiting"
           ]
         ],
         "holiday": [
           [
             "ack",
-            "queued"
+            "waiting"
           ]
         ]
       }

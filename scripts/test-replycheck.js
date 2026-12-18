@@ -57,6 +57,7 @@ Object.assign(g, {
   appendRows: async (tab, objs) => { (tables[tab] = tables[tab] || []).push(...objs.map((o) => ({ ...o }))); },
   updateRow: async (tab, n, fields) => { Object.assign(tables[tab][n - 2], fields); },
   ensureTab: async (tab) => { if (tables[tab]) return false; tables[tab] = []; return true; },
+  ensureColumn: async () => false, // the Replies `held` column (act first, 18 Dec 2026)
   getMessage: async (id) => { if (messages[id]) return messages[id]; throw new Error(`no message ${id}`); },
   threadMessageIds: async (t) => threads[t] || [],
   getSheetGid: async () => 0,
@@ -160,7 +161,8 @@ async function main() {
   hollySays = (req, input) => (input.reviewer_findings ? 'Could you let us know which Friday the quiz is on?' : 'Could you let us know the date of the quiz night?');
   rimmerSays = { problems: [{ code: 'asked_given', problem: 'She gave the date in her email.', quote: 'the date of the quiz night' }], nothing_to_ask: true };
   const c1 = await replies.planReply({ msg: inbound('c1'), sourceName: 'website', result: submission, rows: [eventRow('c1')], ctx: ctxFor() });
-  ok(c1.type === 'ack' && c1.reply_id === 'c1-ack' && !/Could you let us know/.test(c1.body) && /Quiz night/.test(c1.body), 'nothing left to ask: a plain thank-you');
+  // (A plain thanks now waits, unwritten, until the item is decided and live: 18 Dec 2026.)
+  ok(c1.type === 'ack' && c1.reply_id === 'c1-ack' && c1.status === 'waiting' && !/Could you let us know/.test(c1.body) && c1.held, 'nothing left to ask: a plain thank-you');
   ok(/Rimmer: 1 problem, question dropped, plain thanks instead: /.test(c1.notes) && hollyCalls().length === 1, 'note; no redraft needed');
   ok(rimmerCalls()[0].input.items[0].still_missing.join() === 'the date' || rimmerCalls()[0].input.items[0].still_missing.length === 1, 'he sees what the team holds');
   reset();

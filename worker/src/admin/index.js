@@ -4,7 +4,7 @@
 // so the workers.dev URL can't skip it. The Sheet stays the source of truth.
 //   GET  /admin, /admin/app.js, /admin/app.css   the panel (ui/client.js, ui/css.js)
 //   GET  /admin/api/session         { email, csrf }
-//   GET  /admin/api/state           Pending, Replies (awaiting and still owed; sent: the latest
+//   GET  /admin/api/state           Pending, Replies (awaiting, waiting and still owed; sent: the latest
 //                                   100 sent, for the Sent history), Photos (all
 //                                   in Drive) and the Lenches Photos folders, holiday mode,
 //                                   latest newsletter, Health, watchdog, Google account;
@@ -407,6 +407,10 @@ async function state(env, email, lenv = env) {
     googleAccount: serviceAccountEmail(env),
     pending: pend,
     replies: replies.error ? replies : { headers: replies.headers, rows: replies.rows.filter((r) => r.status === 'awaiting') },
+    // Act first (18 Dec 2026): thanks Holly writes once the email's items are decided and live
+    // (scripts/livenotice/release.js); the Inbox shows them on the email's card as "not written yet".
+    waiting: replies.error ? [] : replies.rows.filter((r) => r.status === 'waiting')
+      .map((r) => ({ reply_id: r.reply_id, message_id: r.message_id, to: r.to, subject: r.subject, created_at: r.created_at })),
     // The latest 100 sent replies and outreach emails (Replies screen, Sent history).
     sent: replies.error ? [] : sentRows(replies.rows),
     owed,
