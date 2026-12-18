@@ -22,7 +22,7 @@ const SHOTS = process.env.SHOTS || '';
 const lessons = () => ({ headers: [], rows: [
   { _row: 4, id: 'L20261102-1', created_at: '2026-11-02 07:13', lesson: 'Keep replies to clerks formal.', evidence: 'a1', status: 'proposed', decided_at: '', notes: '' },
   { _row: 5, id: 'L20261101-1', created_at: '2026-11-01 09:00', lesson: 'Sign off warmly but briefly.', evidence: '', status: 'approved', decided_at: '2026-11-01 09:00', notes: 'added in the panel' },
-  { _row: 2, id: 'L20261026-1', created_at: '2026-10-26 13:43', lesson: 'Avoid naming a past month when recalling what someone said.', evidence: '', status: 'approved', decided_at: '2026-10-26 13:50', notes: 'Check: overlaps another lesson in use.' },
+  { _row: 2, id: 'L20261026-1', created_at: '2026-10-26 13:43', lesson: 'Avoid naming a past month when recalling what someone said.', evidence: '', status: 'approved', decided_at: '2026-10-26 13:50', notes: 'Check: overlaps another lesson in use. Suggested: Never name a past month when recalling what someone said.' },
   { _row: 3, id: 'L20261026-2', created_at: '2026-10-26 13:43', lesson: 'An old rule switched off.', evidence: '', status: 'rejected', decided_at: '', notes: '' },
 ] });
 const stateData = () => ({
@@ -66,6 +66,8 @@ try {
     assert.match(text, /^Rules Holly follows in every draft/m);
     assert.match(text, /SUGGESTED \(1\)[\s\S]*IN USE \(2\)[\s\S]*Avoid naming a past month[\s\S]*Sign off warmly[\s\S]*NOT IN USE \(1\)/i);
     await main.locator('.card', { hasText: 'Avoid naming a past month' }).locator('.note.warn', { hasText: 'Check: overlaps another lesson in use.' }).waitFor();
+    await main.locator('.card', { hasText: 'Avoid naming a past month' }).locator('.note', { hasText: 'Suggested wording: Never name a past month' }).waitFor();
+    assert.doesNotMatch(await main.locator('.card', { hasText: 'Avoid naming a past month' }).locator('.note.warn').innerText(), /Suggested/);
     // Menu count (24 Nov): one suggestion waiting + one lesson in use with a Check note.
     assert.equal((await tabOf(page, 'Lessons').locator('.n').textContent()).trim(), '2');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `lessons-${name}.png`), fullPage: true });
@@ -95,6 +97,21 @@ try {
     await page.waitForTimeout(200);
     assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'edit', id: 'L20261026-1',
       expected: 'Avoid naming a past month when recalling what someone said.', value: 'Never name a past month when recalling what someone said.' });
+
+    // Accept the suggested wording (18 Dec).
+    await inUse().getByRole('button', { name: 'Accept' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'accept', id: 'L20261026-1', expected: 'Avoid naming a past month when recalling what someone said.',
+      expectedNotes: 'Check: overlaps another lesson in use. Suggested: Never name a past month when recalling what someone said.' });
+
+    // Retire a lesson in use; Use again on one not in use (18 Dec).
+    assert.equal(await sug().getByRole('button', { name: 'Retire' }).count(), 0, 'no Retire on a suggestion');
+    await inUse().getByRole('button', { name: 'Retire' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'status', id: 'L20261026-1', action: 'retire', expected: 'approved' });
+    await main.locator('.card', { hasText: 'An old rule switched off.' }).getByRole('button', { name: 'Use again' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'status', id: 'L20261026-2', action: 'restore', expected: 'rejected' });
 
     // Delete.
     await main.locator('.card', { hasText: 'An old rule switched off.' }).getByRole('button', { name: 'Delete' }).click();

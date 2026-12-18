@@ -157,7 +157,7 @@ async function main() {
     { lesson: 'Never tell the sender we cannot check something; say the team will look at it.', evidence: ['a1', 'made-up'], conflicts: 'Overlaps the voice guide rule on checking.' },
     { lesson: 'Email owner@thelenches.org.uk for help.', evidence: ['a1'] },
     { lesson: 'Ask Owner before replying.', evidence: [] },
-  ], review: [{ id: 'L20261020-1', conflict: 'Clashes with a lesson to keep queries with the team.' }, { id: 'L-unknown', conflict: 'x' }] });
+  ], review: [{ id: 'L20261020-1', conflict: 'Clashes with a lesson to keep queries with the team.', suggested: 'Point people to the parish council for meeting dates, or offer to pass it on.' }, { id: 'L-unknown', conflict: 'x' }] });
   const { rows, flagged } = await lessons.run({ now });
   const input = JSON.parse(prompts[0].messages[0].content);
   ok(input.corrections.length === 1 && input.corrections[0].reply_id === 'a1' && input.existing[0].status === 'rejected', 'last 7 days only; existing passed');
@@ -165,7 +165,7 @@ async function main() {
     && input.approved.map((a) => a.id).join() === 'L20261020-1,L20261020-2', 'checked against fixed rules, voice guide and lessons in use');
   ok(rows.length === 1 && rows[0].id === 'L20261026-2' && rows[0].status === 'proposed' && rows[0].evidence === 'a1', 'one clean lesson, next free id, real evidence only');
   ok(rows[0].notes === 'Check: Overlaps the voice guide rule on checking.', 'a proposal\'s conflict noted');
-  ok(flagged.length === 1 && tables['Holly lessons'][1].notes === 'Check: Clashes with a lesson to keep queries with the team.', 'a lesson in use flagged (unknown ids ignored)');
+  ok(flagged.length === 1 && tables['Holly lessons'][1].notes === 'Check: Clashes with a lesson to keep queries with the team. Suggested: Point people to the parish council for meeting dates, or offer to pass it on.', 'a lesson in use flagged with a suggested rewording (unknown ids ignored)');
   ok(tables['Holly lessons'][2].notes === '', 'a settled clash is cleared');
   ok(sent.length === 1 && /Holly lessons to approve: 1, 1 to check/.test(sent[0].subject) && sent[0].text.includes('Approve: https://w.example/a?t=') && sent[0].html.includes('Reject')
     && sent[0].text.includes('Lessons in use that need a look') && sent[0].html.includes('Clashes with a lesson'), 'email with links and the clashes');
