@@ -2859,7 +2859,6 @@ module.exports = {
   askCodes,
   REPLY_FROM,
   AWAIT_HOURS,
-  // For reader feedback replies (scripts/readerfeedback): same voice, sign-off and checks.
   fill,
   fillSite,
   greeting,

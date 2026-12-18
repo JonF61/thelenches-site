@@ -44,14 +44,6 @@ export const ACTIONS = {
   // suggested, or as edited: JSON in b) to trades.json / eat.json; sug_no rejects it.
   sug_ok: ['Approve suggestion', 'Suggestion approved', 'approve'],
   sug_no: ['Reject suggestion', 'Suggestion rejected', 'reject'],
-  // Reader feedback (Feedback tab), admin panel only: no signed email links carry these.
-  fb_approve: ['Approve', 'Approved', 'approve'],
-  fb_reject: ['Reject', 'Rejected', 'reject'],
-  fb_postpone: ['Postpone', 'Postponed', 'approve'],
-  fb_done: ['Mark implemented', 'Marked implemented', 'approve'],
-  fb_send: ['Send reply', 'Reply sent', 'approve'],
-  fb_edit: ['Send edited reply', 'Edited reply sent', 'approve'],
-  fb_skip: ['Skip reply', 'Reply skipped', 'reject'],
   // Outreach (admin panel only): Holly drafts a nudge to one contact (admin/outreach.mjs). The
   // id is a hash of their address; the draft then waits for Jon's send / edit / skip.
   nudge: ['Draft nudge', 'Draft requested', 'approve'],
@@ -88,8 +80,6 @@ export const ACTIONS = {
 // Never valid in a signed email link (index.js /a).
 export const PANEL_ONLY = ['nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj'];
 
-export const FEEDBACK_ACTIONS = ['fb_approve', 'fb_reject', 'fb_postpone', 'fb_done', 'fb_send', 'fb_edit', 'fb_skip'];
-
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function validPayload(p) {
@@ -100,10 +90,9 @@ export function validPayload(p) {
   if (['nlsend', 'nlbuild', 'nlquiet', 'nltest'].includes(p.a)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.i)) return false;
   }
-  if ((p.a === 'edit' || p.a === 'fb_edit') && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
+  if (p.a === 'edit' && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
   // Redraft links may carry the draft to show (links.js redraftLink); it is never dispatched.
   if (p.a === 'redraft' && p.b !== undefined && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
-  if (p.a === 'fb_postpone' && !/^\d{4}-\d{2}-\d{2}$/.test(String(p.d || ''))) return false;
   if (p.a === 'merge' && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
   if (p.a === 'rfix_all' && !(typeof p.b === 'string' && /^[A-Za-z0-9_-]{1,100}(,[A-Za-z0-9_-]{1,100}){0,19}$/.test(p.b))) return false;
   if (p.a === 'entryedit' && (typeof p.b !== 'string' || p.b.length > 20000)) return false;
@@ -190,15 +179,11 @@ export function dispatchFor(p, reason = '', body = '') {
   // Add details: the fields as JSON, read by scripts/approve from the event file, never env.
   if (p.a === 'merge') return ['approval', { id: p.i, action: p.a, body: body || p.b }];
   if (p.a === 'contactmail') return ['approval', { id: p.i, action: p.a, reason }];
-  // approval.yml passes only id, action, reason and body: the postpone date rides in reason.
-  if (p.a === 'fb_postpone') return ['approval', { id: p.i, action: p.a, reason: p.d }];
-  if (p.a === 'fb_edit') return ['approval', { id: p.i, action: p.a, body }];
-  if (p.a === 'fb_reject' && reason) return ['approval', { id: p.i, action: p.a, reason }];
   return ['approval', { id: p.i, action: p.a }];
 }
 
 // One decision (approve, reject, trust, send, skip, edit, redraft, close, nlsend, nlbuild, nlquiet, nltest,
-// the reader feedback fb_* actions, nudge, orgcheck, contactmail, linkask, lesson_ok / lesson_no, sug_ok / sug_no, rfix / rfix_ok / rfix_all, entryedit and rec_adj) to GitHub. True when GitHub accepted it. Single use and every safeguard are downstream.
+// nudge, orgcheck, contactmail, linkask, lesson_ok / lesson_no, sug_ok / sug_no, rfix / rfix_ok / rfix_all, entryedit and rec_adj) to GitHub. True when GitHub accepted it. Single use and every safeguard are downstream.
 export async function decide(env, p, reason = '', body = '') {
   const [eventType, payload] = dispatchFor(p, reason, body);
   return dispatch(env, eventType, payload, 2);

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { createHmac, createHash } from 'node:crypto';
 
 import { handleRecommend, listedEntry, emailKey, RECOMMEND_HEADERS, RECOMMEND_THANKS } from '../src/recommend.js';
-import { resetMemoryLimit } from '../src/feedback.js';
+import { resetMemoryLimit } from '../src/forms.js';
 import { resetTokenCache } from '../src/admin/google.js';
 import worker from '../src/index.js';
 

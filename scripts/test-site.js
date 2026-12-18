@@ -59,7 +59,7 @@ async function main() {
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   ok(!/noindex/.test(home) && /website@harvingtonvillage\.org\.uk/.test(home) && !/Lenches/.test(home.replace(/<section class="home-welcome">[\s\S]*?<\/section>/, '').replace(/Our neighbouring website(?::|<br>) ?<a [^>]*>[^<]*<\/a>/, '').replace(/<p class="hub-live">[\s\S]*?<\/p>/g, '')), 'Home at /: indexed, its address, no Lenches wording outside the welcome note, the footer\'s neighbouring-website link and the live next-event lines (shared events may be at a Lenches venue) (schema too)');
   ok(/href="https:\/\/approvals\.lenches\.workers\.dev\/admin\?site=harvington"[^>]*>Team</.test(home) && /admin\/page\?p=%2F&amp;site=harvington"[^>]*>Edit page</.test(home), 'Home: Team and Edit page open the panel on Harvington');
-  ok(/class="feedback"/.test(home), 'Home: Suggest an update form');
+  ok(!/class="feedback"/.test(home) && !/Suggest an update/.test(home), 'Home: no Suggest an update form (retired 18 Dec)');
   ok(/class="home-welcome"/.test(home), 'Home: welcome note (17 Nov; its Lenches link removed by Jon in the editor)');
   ok(/--green:#2D4A63/.test(home) && /M491,52 L503,16/.test(home), 'Home: river blue and the spire');
   ok(/"name":"Harvington","alternateName":"The Harvington Website"/.test(home) && /"addressLocality":"Lenchwick"/.test(home), 'Home: its own site schema');

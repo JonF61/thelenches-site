@@ -17,7 +17,7 @@ Work from a fresh `origin/main` with `npm ci`. Gather, without fixing yet:
 - **Waiting on people**: Pending rows still `pending` after 5 days, Replies `awaiting` (both sites; counts only: `--count status`).
 - **Coming due in 21 days**: bins (Christmas changes), church rota end, cartoons, notices and events about to expire that readers still need, school terms, dated to-dos in `worker/src/admin/devtasks.json`. `node scripts/test-freshness.js` prints any already out of date.
 - **The built sites**: build both (`npx @11ty/eleventy --output=<scratch>/l` and `SITE=harvington … --output=<scratch>/h`) and run the offline tests (`for t in scripts/test-*.js; do …`; note which fail on main). Scan the built pages for internal links to pages that don't exist, past events still listed, empty sections, and "Last checked" lines over 6 months old.
-- **Readers**: new rows in both Feedback tabs this week, the last issue's opens/clicks if the panel's counts are in the Issues tab, and `k.py rankings` for any phrase that dropped.
+- **Readers**: the last issue's opens/clicks if the panel's counts are in the Issues tab, and `k.py rankings` for any phrase that dropped.
 - **Spend**: this month's Claude usage tab total against last month's (counts only).
 
 ## 2. Fix the clear faults (independently)

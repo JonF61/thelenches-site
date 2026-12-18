@@ -5,9 +5,8 @@
 //   GET  /u?t=TOKEN  unsubscribe confirm page (people clicking the footer link)
 //   POST /u?t=TOKEN  one-click unsubscribe (RFC 8058: mail providers POST here) or the
 //                    confirm page's button; fires repository_dispatch "unsubscribe"
-//   POST /f          reader feedback form (feedback.js): Turnstile, rate limit, validation,
-//                    then a Feedback tab row.
-//   POST /s          newsletter sign-up form (signup.js): as /f, then a Sign-ups row and
+//   ANY  /f          the retired reader feedback form (18 Dec 2026): a page offering email
+//   POST /s          newsletter sign-up form (signup.js): Turnstile, rate limit, validation, then a Sign-ups row and
 //                    repository_dispatch "signup" (send), which emails a confirmation link
 //   GET  /s?t=TOKEN  sign-up confirm page (a button: link scanners only GET)
 //   POST /s?t=TOKEN  the button; fires repository_dispatch "signup" (confirm)
@@ -58,7 +57,7 @@ import {
   ACTIONS, PANEL_ONLY, validPayload, github, dispatch, decide, cleanReason, cleanBody,
 } from './core.js';
 import { handleAdmin } from './admin/index.js';
-import { handleFeedback } from './feedback.js';
+import { plainPage } from './forms.js';
 import { handleSignup } from './signup.js';
 import { handleRecommend, listedEntry } from './recommend.js';
 import { handleSuggest, handleSuggestConfirm } from './listingsuggest.js';
@@ -691,7 +690,12 @@ export default {
     if (url.pathname === '/u') return handleUnsubscribe(request, env);
     // Public forms (Harvington stage 7): the site is the one the form was posted from
     // (sites.js siteFromRequest); a signed link's own site comes from its token instead.
-    if (url.pathname === '/f') return handleFeedback(request, await formRequestEnv(request, env));
+    // The reader feedback form was retired on 18 Dec 2026 (readers email us instead); a page
+    // still open from before gets this rather than an error.
+    if (url.pathname === '/f') {
+      const fenv = await formRequestEnv(request, env);
+      return plainPage(fenv, 'Please email us', `This form has closed. Please email ${siteWords(fenv).email} with your suggestion or correction.`, fenv.SITE_URL, 410);
+    }
     // Anonymous newsletter counts (track.js): public, never behind Cloudflare Access.
     if (url.pathname === '/c') return handleClick(request, env);
     if (url.pathname === '/o') return handleOpen(request, env);

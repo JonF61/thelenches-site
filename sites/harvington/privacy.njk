@@ -5,11 +5,10 @@ description: How the Harvington website and newsletter collect, use and look aft
 ---
 {#- Harvington's own privacy policy (Harvington stage 6b, 16 Nov 2026; the outline approved by Jon 16 Nov), written afresh rather
     than the Lenches page with switches: the Lenches Club CIC joint list, Recommend and Photos don't apply here, and this page
-    says what the two sites share. Form, visit-count and newsletter-count wording follows site.json (feedbackUrl, signupUrl,
+    says what the two sites share. Form, visit-count and newsletter-count wording follows site.json (signupUrl,
     turnstileSiteKey, cfAnalyticsToken, newsletterCounts), as on the Lenches page, so it switches on with those at launch. -#}
 {%- set forms = [] -%}
 {%- if site.signupUrl and site.turnstileSiteKey %}{% set forms = (forms.push("the newsletter sign-up, which sends us the email address you type"), forms) %}{% endif -%}
-{%- if site.feedbackUrl and site.turnstileSiteKey %}{% set forms = (forms.push("&ldquo;Suggest an update&rdquo; at the foot of each page, which sends us your message, the page you were on and, only if you choose, your email address"), forms) %}{% endif -%}
 <main class="container">
   <section>
     <h1>Privacy Policy</h1>
@@ -68,7 +67,6 @@ description: How the Harvington website and newsletter collect, use and look aft
     <h2>8. How long we keep it</h2>
     <p>We keep your email address while you get the newsletter. If you leave, we delete you from the mailing list and keep only your address on a &ldquo;do not send&rdquo; list, so that you are never added again by mistake. The note we keep about people who send us news stays while you keep sending it, and we delete it if you ask.</p>
     {% if site.signupUrl %}<p>If you sign up on the website, we email you a link to confirm. If you don&rsquo;t use it within 30 days, we delete your address.</p>{% endif %}
-    {% if site.feedbackUrl and site.turnstileSiteKey %}<p>If you give your email address with a &ldquo;Suggest an update&rdquo; message, we use it only to tell you what happened, and delete it once we have, or after 6 months at the latest. The message itself is kept, without it, as a record of changes to the website.</p>{% endif %}
 
     <h2>9. Your rights</h2>
     <p>You can ask us to:</p>

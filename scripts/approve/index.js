@@ -20,10 +20,6 @@
 //                     ANTHROPIC_API_KEY, WORKER_URL and APPROVAL_SIGNING_KEY in approval.yml.
 //   close             "Close, no reply needed" on an email still owed a reply
 //                     (replies.closeOwed). Nothing is sent.
-//   fb_approve, fb_reject (REASON = optional why), fb_postpone (REASON = the date),
-//   fb_done, fb_send, fb_edit (BODY), fb_skip
-//                     Reader feedback (Feedback tab), admin panel only: see
-//                     scripts/readerfeedback. fb_done and fb_reject draft Holly's reply.
 //   lesson_ok / lesson_no
 //                     Holly's weekly lessons email (scripts/lessons): approve or reject one
 //                     proposed lesson (Holly lessons tab). Only "proposed" rows change.
@@ -68,7 +64,6 @@ const replies = require('../ingest/replies');
 const trust = require('../ingest/trusted');
 const itemFeedback = require('../ingest/itemfeedback');
 const { sendReplyCard } = require('../ingest/urgent');
-const readerFeedback = require('../readerfeedback');
 const outreach = require('../outreach');
 const orgs = require('../outreach/orgs');
 const contactMail = require('../outreach/contactmail');
@@ -372,10 +367,6 @@ async function main() {
   if (action === 'trust') return trustSource(id);
   if (action === 'merge') return mergeItem(id, typed.body);
   if (action === 'replace') return replaceItem(id);
-  if (action.startsWith('fb_')) {
-    return readerFeedback.decide(id, action, String(typed.reason).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 300),
-      String(typed.body).replace(/\r\n?/g, '\n').trim().slice(0, 3000));
-  }
   const reason = String(typed.reason).replace(/[\u0000-\u001f]+/g, ' ').trim()
     .slice(0, action === 'redraft' ? 500 : action === 'contactmail' ? 600 : 300);
   // A change request (9 Dec 2026, Jon): Approve / Edit first make the change; the workflow saves

@@ -48,7 +48,7 @@ export function siteEnv(env, s) {
   return Object.assign(Object.create(env), over);
 }
 
-// The public forms (/s sign-up, /f Suggest an update, /r Recommend, /sg Suggest a listing;
+// The public forms (/s sign-up, /r Recommend, /sg Suggest a listing;
 // Harvington stage 7, 16 Nov): the site a form was posted from is the one whose address
 // matches the request's Origin (or, failing that, its Referer). Anything else is the default
 // site, whose own origin check then refuses a stranger as before.

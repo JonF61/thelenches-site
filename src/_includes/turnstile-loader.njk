@@ -1,5 +1,5 @@
-{#- Loads Cloudflare Turnstile once per page for whichever form asks first (feedback.njk,
-    signup-form.njk). lenchesTurnstile(onReady, onError): onReady runs once window.turnstile
+{#- Loads Cloudflare Turnstile once per page for whichever form asks first (signup-form.njk,
+    recommend.njk, suggest-form.njk). lenchesTurnstile(onReady, onError): onReady runs once window.turnstile
     exists; onError if the script can't load. Safe to include more than once. -#}
 <script>
 window.lenchesTurnstile = window.lenchesTurnstile || (function () {
