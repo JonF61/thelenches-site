@@ -76,13 +76,14 @@ export const CLIENT_JS = String.raw`
     return '';
   }
   var withSite = function (path) { return path + (path.indexOf('?') < 0 ? '?' : '&') + 'site=' + encodeURIComponent(SITE); };
-  // Every screen (each has an intro and How this works). Owed has no screen of its own since 17 Dec:
-  // Replies lists it under "Still owed a reply", and anything that opened Owed opens Replies.
-  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter'], ['visitors', 'Website'], ['seo', 'SEO'], ['queue', 'Submissions'], ['replies', 'Replies'], ['suggestions', 'Suggestions'], ['autonomy', 'Autonomy'], ['lessons', 'Lessons'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
+  // Every screen (each has an intro and How this works). Owed has no screen of its own since 17 Dec,
+  // nor, since 18 Dec (Jon: one inbox), Replies: the Inbox screen (queue) shows each email with its
+  // items and Holly's reply on one card, then "Still owed a reply"; anything that opened them opens it.
+  var VIEWS = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['stats', 'Newsletter'], ['visitors', 'Website'], ['seo', 'SEO'], ['queue', 'Inbox'], ['suggestions', 'Suggestions'], ['autonomy', 'Autonomy'], ['lessons', 'Lessons'], ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
   // The menu (Jon, 17 Dec: fewer items): a group is one menu entry whose screens are tabs at its top.
   // Inbox opens on its first tab with something waiting; Stats and Holly on the tab used last.
   var MENU = [['summary', 'Summary'], ['draft', 'Newsletter draft'], ['statsg', 'Stats', ['stats', 'visitors']], ['seo', 'SEO'],
-    ['inbox', 'Inbox', ['queue', 'replies', 'suggestions']], ['holly', 'Holly', ['autonomy', 'lessons']],
+    ['inbox', 'Inbox', ['queue', 'suggestions']], ['holly', 'Holly', ['autonomy', 'lessons']],
     ['contacts', 'Contacts'], ['photos', 'Photos'], ['activity', 'Activity']];
   var viewLabel = function (v) { for (var i = 0; i < VIEWS.length; i += 1) if (VIEWS[i][0] === v) return VIEWS[i][1]; return v; };
   var groupOf = function (v) { for (var i = 0; i < MENU.length; i += 1) if (MENU[i][2] && MENU[i][2].indexOf(v) >= 0) return MENU[i]; return null; };
@@ -95,8 +96,7 @@ export const CLIENT_JS = String.raw`
     stats: 'How each newsletter did: how many it went to, bounces, and anonymous opens and link clicks. Counts are totals only: nobody can see who opened or clicked.',
     summary: 'What needs you now, and what is coming up, in one place. Tap a heading to open its page.',
     autonomy: 'Progress towards Holly acting on her own, kind by kind, and the veto window: emailed write-ups of a kind you switch on publish themselves after a few hours unless you stop them. Ignore a decision (a test or a slip) to leave it out of the counts and of Holly\'s learning.',
-    queue: 'Events and notices sent in by email or picked up from feeds, waiting for you to approve or reject. Approved items go on the website and into Thursday\'s newsletter.',
-    replies: 'Holly\'s draft emails waiting for you to Approve, Edit, Redraft or Reject. Below them: emails still owed a reply, and everything already sent.',
+    queue: 'Every email and feed item waiting for you, one card each: their email, then what goes on the website, then Holly\'s reply. Below them: emails still owed a reply, and everything already sent.',
     suggestions: 'New Local trades and Where to eat entries suggested by readers through the forms on those pages, already confirmed by email. Approve adds the entry to the page as shown; Edit lets you change it first.',
     lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit, retire or delete any lesson, or add your own (yours count as approved).',
     contacts: 'Everyone who sends in, or could send in, news and events, with their profile, contributions and status. Outreach shows who is due a friendly nudge; Organisations, the yearly check of each organisation\'s entry on the site.',
@@ -172,6 +172,9 @@ export const CLIENT_JS = String.raw`
       ['Devices, Browsers, Operating systems and Countries', 'what visitors used and where they were, by visits. Countries are a rough guide: some mobile networks route through other places.'],
       ['Page speed', 'how long pages take to finish loading for real visitors. "Three in four within" is the figure Google looks at: good is 2.5 seconds or less, slow is over 4. Slowest pages lists those with at least 5 loads.']],
     queue: [
+      'One card per email: their email at the top, then 1. What goes on the website (the events or notices Holly found in it, each with its own buttons), then 2. Holly\'s reply. An email with nothing for the website (a question, a change request) shows just the reply; a feed item shows just the item. Urgent first, then oldest first.',
+      ['Holly writes her reply once this is done', 'for a submission, Holly writes her thanks only after every item from the email is decided and anything approved is live on the website, so it says what was done (with the link) or that we couldn\'t use it. It then appears on the card for your Approve. When she needs to ask for a missing date or place, the question comes straight away.'],
+      ['Waiting to go live', 'emails whose items you have decided, waiting for the website to show them before Holly writes the thanks.'],
       ['Approve', 'puts it on the website and into Thursday\'s newsletter; Edit changes the wording first.'],
       ['Reject', 'turns it down; the reason you type is for you only.'],
       ['Done already', 'you have dealt with it another way: nothing publishes and no note is sent.'],
@@ -186,7 +189,16 @@ export const CLIENT_JS = String.raw`
       ['Urgent', 'needs a decision soon (e.g. happening before the next newsletter).'],
       ['Road', 'a road works or closure item, shown on the Roads page and map.'],
       ['Check email now', 'fetches new mail straight away instead of waiting for the next run.'],
-      ['Previous submissions', 'everything already decided, with where and when it appeared.']],
+      ['Previous submissions', 'everything already decided, with where and when it appeared.'],
+      ['Still owed a reply', 'people who got the holding reply over 2 days ago and nothing since. Redraft has Holly write a proper answer for you to check here; or answer in Gmail yourself, then close it.'],
+      ['Reply: Approve', 'under Holly\'s reply: sends her draft as it is; Edit lets you change it, then send.'],
+      ['Redraft', 'Holly writes it again; What to say tells her the gist ("Write the reply afresh, saying: …").'],
+      ['Reply: Reject', 'drops the draft; Replied in Gmail closes it when you answered yourself (not counted or learned from).'],
+      ['Change request', 'they asked us to change something on the website. The card shows Holly\'s change (old → new) above a reply saying it\'s done. Approve makes the change, rebuilds the site and then sends the reply; Edit does the same with your wording; Reject changes nothing and sends nothing. "Make it by hand": Holly couldn\'t draft a safe change, so make it (or ask Kryten) before you Approve.'],
+      ['They replied', 'the sender has written again since.'],
+      ['Own thread', 'you wrote by hand earlier in this conversation, so Holly drafts nothing: Reply in Gmail, then Done.'],
+      ['Rimmer: …', 'in a draft\'s notes: Rimmer read Holly\'s draft against the email, the thread and the entry before you saw it, and found a problem (a detail already given, the wrong name, "on its way" when it\'s already listed, something already done, a fact that differs, the question not answered). "Holly redrafted" means what you see is her second go; "left for you to check" means it is unchanged. No note: he found nothing.'],
+      'Your edits and reasons teach Holly (see Holly lessons).'],
     suggestions: [
       ['Approve', 'adds the entry to Local trades or Where to eat as shown.'],
       ['Edit', 'change any field, then Save and approve.'],
@@ -194,16 +206,6 @@ export const CLIENT_JS = String.raw`
       ['Already listed?', 'names on the page that look similar: check it isn\'t there already.'],
       ['Never-list', 'a business we must never list again (lib/neverlist.json, e.g. closed): Approve refuses it, so Reject it.'],
       'Nothing is ever sent back to the person who suggested it.'],
-    replies: [
-      ['Still owed a reply', 'people who got the holding reply over 2 days ago and nothing since. Redraft has Holly write a proper answer for you to check here; or answer in Gmail yourself, then close it.'],
-      ['Approve', 'sends Holly\'s draft as it is; Edit lets you change it, then send.'],
-      ['Redraft', 'Holly writes it again; What to say tells her the gist ("Write the reply afresh, saying: …").'],
-      ['Reject', 'drops the draft; Replied in Gmail closes it when you answered yourself (not counted or learned from).'],
-      ['Change request', 'they asked us to change something on the website. The card shows Holly\'s change (old → new) above a reply saying it\'s done. Approve makes the change, rebuilds the site and then sends the reply; Edit does the same with your wording; Reject changes nothing and sends nothing. "Make it by hand": Holly couldn\'t draft a safe change, so make it (or ask Kryten) before you Approve.'],
-      ['They replied', 'the sender has written again since.'],
-      ['Own thread', 'you wrote by hand earlier in this conversation, so Holly drafts nothing: Reply in Gmail, then Done.'],
-      ['Rimmer: …', 'in a draft\'s notes: Rimmer read Holly\'s draft against the email, the thread and the entry before you saw it, and found a problem (a detail already given, the wrong name, "on its way" when it\'s already listed, something already done, a fact that differs, the question not answered). "Holly redrafted" means what you see is her second go; "left for you to check" means it is unchanged. No note: he found nothing.'],
-      'Your edits and reasons teach Holly (see Holly lessons).'],
     lessons: [
       'Holly reads the approved lessons before every draft (the newest 20).',
       'The number beside Holly lessons in the menu counts the suggestions waiting and the lessons with a Check note; lessons with a Check note are shown first under In use.',
@@ -486,7 +488,7 @@ export const CLIENT_JS = String.raw`
         S.done = {};
         render();
         var t = h('div', { class: 'toast', role: 'status' }, 'Draft ready: ' + ready.map(function (w) { return w.label; }).join(', ') + ' ',
-          S.view === 'replies' ? null : h('button', { class: 'btn link', onclick: function () { t.remove(); S.view = 'replies'; render(); } }, 'Open Replies'));
+          S.view === 'queue' ? null : h('button', { class: 'btn link', onclick: function () { t.remove(); S.view = 'queue'; render(); } }, 'Open Inbox'));
         var old = document.querySelector('.toast');
         if (old) old.remove();
         document.body.appendChild(t);
@@ -501,7 +503,7 @@ export const CLIENT_JS = String.raw`
 
   function render() {
     var d = S.data;
-    if (S.view === 'owed') S.view = 'replies';
+    if (S.view === 'owed' || S.view === 'replies') S.view = 'queue';
     if (!shownHere(S.view)) S.view = 'summary';
     var grp = groupOf(S.view);
     if (grp) S.lastTab[grp[0]] = S.view;
@@ -665,7 +667,7 @@ export const CLIENT_JS = String.raw`
       return t.rows.filter(function (r) { return !S.done[kind + ':' + r[key]]; }).length;
     };
     return {
-      queue: n(d.pending, 'pending', 'id'), replies: n(d.replies, 'reply', 'reply_id'),
+      queue: (d.pending && d.pending.error) || (d.replies && d.replies.error) ? '!' : conversations(d).list.length,
       owed: Array.isArray(d.owed) ? d.owed.filter(function (o) { return !S.done['reply:' + o.holding.reply_id]; }).length : '!',
       photos: d.photos && !d.photos.error ? d.photos.rows.filter(function (r) { return r._waiting && !S.done['photo:' + r.drive_id]; }).length : '!',
       suggestions: d.listingSuggestions && !d.listingSuggestions.error ? sgRows(d).length : '!',
@@ -707,7 +709,6 @@ export const CLIENT_JS = String.raw`
   function body(d) {
     var top = intro(S.view);
     var withIntro = function (list) { list.els = [top].concat(list.els); return list; };
-    if (S.view === 'replies') return split(withIntro(repliesList(d)), 'reply');
     if (S.view === 'photos') return split(withIntro(photosList(d)), 'photo');
     if (S.view === 'health') return [h('div', { class: 'list wide' }, top, healthView(d))];
     if (S.view === 'suggestions') return [h('div', { class: 'list wide' }, top, suggestionsView(d))];
@@ -726,7 +727,7 @@ export const CLIENT_JS = String.raw`
     if (S.view === 'draft') return [h('div', { class: 'list wide' }, top, draftView(d))];
     if (S.view === 'summary') return [h('div', { class: 'list wide' }, top, summaryView(d))];
     if (S.filter === 'previous') return [h('div', { class: 'list wide' }, top, queueBar(), historyView())];
-    return split(withIntro(queueList(d)), 'pending');
+    return split(withIntro(inboxList(d)), 'conv');
   }
 
   // Desktop: list and detail side by side. Phone: the list's cards are complete on their own.
@@ -858,21 +859,123 @@ export const CLIENT_JS = String.raw`
       })));
   }
 
-  function queueList(d) {
-    var t = d.pending;
-    var els = [];
-    els.push(queueBar());
-    if (t.error) { els.push(errorNote(t, 'Pending')); return { els: els }; }
-    if (t.headers.indexOf('people_ok') < 0) els.push(h('div', { class: 'note warn' }, 'Pending has no people_ok column: items whose image shows people cannot be approved here.'));
-    var rows = t.rows.filter(function (r) { return !S.done['pending:' + r.id]; })
-      .filter(function (r) { return S.filter === 'urgent' ? truthy(r.urgent) : S.filter === 'flagged' ? isFlagged(r) : true; })
-      .slice().sort(function (a, b) { return (truthy(b.urgent) ? 1 : 0) - (truthy(a.urgent) ? 1 : 0) || a._row - b._row; });
-    if (!rows.length) els.push(h('p', { class: 'empty' }, t.rows.length ? 'Nothing matches this filter.' : 'Nothing waiting. 🎉'));
-    var sel = wide() ? pickSelected('pending', rows, 'id') : null;
-    rows.forEach(function (r) {
-      els.push(entry('pending', r.id, function () { return itemSummary(r); }, function () { return itemCard(r, false); }, r));
+  // One inbox (Jon, 18 Dec 2026): Submissions and Replies merged. One entry per email: its
+  // Pending items and its Replies drafts together; a feed item, or an item with no email, on its
+  // own; a draft answering no item (a question, outreach) on its own. A submission's thanks that
+  // Holly writes only once its items are decided and live (scripts/livenotice/release.js) comes
+  // from state's waiting.
+  function convKeyOfReply(r) { return str(r.message_id) ? 'm:' + str(r.message_id) : 'r:' + str(r.reply_id); }
+  function conversations(d) {
+    var map = {};
+    var order = [];
+    var conv = function (key) {
+      if (!map[key]) { map[key] = { key: key, items: [], replies: [], waiting: null }; order.push(key); }
+      return map[key];
+    };
+    var items = d.pending && !d.pending.error ? d.pending.rows.filter(function (r) { return !S.done['pending:' + r.id]; }) : [];
+    items.forEach(function (r) {
+      var m = str(r.message_id);
+      conv(m && !/^rss:/i.test(m) ? 'm:' + m : 'p:' + r.id).items.push(r);
     });
-    return { els: els, selected: sel ? function () { return itemCard(sel, true); } : null };
+    var reps = d.replies && !d.replies.error ? d.replies.rows.filter(function (r) { return !S.done['reply:' + r.reply_id]; }) : [];
+    reps.forEach(function (r) { conv(convKeyOfReply(r)).replies.push(r); });
+    var later = [];
+    (d.waiting || []).forEach(function (w) {
+      var c = map['m:' + str(w.message_id)];
+      if (c) c.waiting = w;
+      else later.push(w);
+    });
+    var when0 = function (c) {
+      var t = c.items.map(function (r) { return str(r.received) || str(r.decided_at); })
+        .concat(c.replies.map(function (r) { return str(r.created_at); })).filter(Boolean).sort();
+      return t[0] || '';
+    };
+    // render() keeps an unchanged card only when its row is the very same object, so an entry
+    // that hasn't changed is the one built last time.
+    var cache = S.convCache || {};
+    S.convCache = {};
+    var list = order.map(function (k) {
+      var c = map[k];
+      c.urgent = c.items.some(function (r) { return truthy(r.urgent); });
+      c.at = when0(c);
+      var sig = JSON.stringify(c);
+      if (cache[k] && cache[k].sig === sig) c = cache[k].c;
+      S.convCache[k] = { sig: sig, c: c };
+      return c;
+    }).sort(function (a, b) { return (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0); });
+    return { list: list, later: later };
+  }
+
+  function inboxList(d) {
+    var els = [queueBar()];
+    if (d.pending && d.pending.error) els.push(errorNote(d.pending, 'Pending'));
+    if (d.replies && d.replies.error) els.push(errorNote(d.replies, 'Replies'));
+    if (d.pending && !d.pending.error && d.pending.headers.indexOf('people_ok') < 0) els.push(h('div', { class: 'note warn' }, 'Pending has no people_ok column: items whose image shows people cannot be approved here.'));
+    var all = conversations(d);
+    var convs = all.list.filter(function (c) {
+      return S.filter === 'urgent' ? c.urgent : S.filter === 'flagged' ? c.items.some(isFlagged) : true;
+    });
+    if (!convs.length) els.push(h('p', { class: 'empty' }, all.list.length ? 'Nothing matches this filter.' : 'Nothing waiting. 🎉'));
+    var sel = wide() ? pickSelected('conv', convs, 'key') : null;
+    convs.forEach(function (c) {
+      els.push(entry('conv', c.key, function () { return convSummary(c); }, function () { return convCard(c); }, c));
+    });
+    if (all.later.length) {
+      els.push(h('details', { class: 'sent later' }, h('summary', { class: 'section' }, 'Waiting to go live (' + all.later.length + ')'),
+        h('p', { class: 'meta' }, 'Everything from these emails is decided. Holly writes each thanks once the website shows what you approved, and it comes back here for your Approve.'),
+        all.later.map(function (w) {
+          return h('div', { class: 'card' }, h('b', null, str(w.subject) || '(no subject)'),
+            h('div', { class: 'meta' }, 'To ' + str(w.to) + (w.created_at ? ' · arrived ' + when(w.created_at) : '')));
+        })));
+    }
+    var owed = owedList(d, true);
+    if (owed.length) els.push(h('h2', { class: 'section' }, 'Still owed a reply'), owed);
+    els.push(sentSection(d.sent || [], 'sentR', 'Sent'));
+    return { els: els, selected: sel ? function () { return convCard(sel); } : null };
+  }
+
+  function convTitle(c) {
+    return c.items.length ? (str(c.items[0].title) || '(no title)') : (str(c.replies[0] && c.replies[0].subject) || '(no subject)');
+  }
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+  function convBadges(c) {
+    var b = [];
+    if (c.urgent) b.push(h('span', { class: 'badge bad' }, 'Urgent'));
+    var origin = c.items.length ? itemOrigin(c.items[0]) : 'email';
+    if (origin) b.push(h('span', { class: 'badge info' }, origin === 'feed' ? 'Website feed' : 'Email'));
+    if (c.items.length) {
+      var ev = c.items.filter(function (r) { return lower(r.category) === 'event'; }).length;
+      var no = c.items.length - ev;
+      b.push(h('span', { class: 'badge' }, [ev ? plural(ev, 'event', 'events') : '', no ? plural(no, 'notice', 'notices') : ''].filter(Boolean).join(', ')));
+    }
+    c.replies.forEach(function (r) { b.push(h('span', { class: 'badge' }, str(r.type) === 'change' ? 'Change request' : 'Reply to approve')); });
+    if (c.waiting) b.push(h('span', { class: 'badge' }, 'Reply once done'));
+    if (c.items.some(isFlagged)) b.push(h('span', { class: 'badge warn' }, 'Flagged'));
+    return h('div', { class: 'badges' }, b);
+  }
+  // Desktop list: title, badges and a line of the item (or, for a reply on its own, their email).
+  function convSummary(c) {
+    if (!c.items.length) return replySummary(c.replies[0]);
+    return [h('h2', null, convTitle(c)), itemMeta(c.items[0]), convBadges(c), h('div', { class: 'text' }, str(itemText(c.items[0])))];
+  }
+
+  function convCard(c) {
+    // A draft answering no item: the reply card as it always was (several, one under another).
+    if (!c.items.length) return c.replies.length === 1 ? replyCard(c.replies[0]) : h('div', null, c.replies.map(function (r) { return replyCard(r); }));
+    var first = c.items[0];
+    var email = itemOrigin(first) === 'email' && /^[A-Za-z0-9]{6,40}$/.test(str(first.message_id));
+    var card = h('div', { class: 'card conv' }, h('h2', null, convTitle(c)), convBadges(c));
+    if (email) add(card, [h('h3', { class: 'their-h' }, 'Their email'), theirMail({ message_id: first.message_id, to: str(first.from) })]);
+    var step = function (n, title, kids) {
+      return h('section', { class: 'step', 'aria-label': title }, h('h3', null, h('span', { class: 'num' }, String(n)), title), kids);
+    };
+    add(card, step(1, 'What goes on the website', c.items.map(function (r) { return itemCard(r, false); })));
+    var reply;
+    if (c.replies.length) reply = c.replies.map(function (r) { return replyCard(r, true); });
+    else if (c.waiting) reply = h('div', { class: 'note' }, 'Holly writes her reply once everything above is decided and live on the website, so it can say what was done. It then appears here for your Approve.');
+    else reply = h('p', { class: 'meta' }, email ? 'No reply planned for this email.' : 'From a website feed: nobody to reply to.');
+    add(card, step(2, 'Holly\'s reply', reply));
+    return card;
   }
 
   // How an item reached Pending: a website news feed (rss.js: message_id "rss:…", link to the
@@ -1281,22 +1384,6 @@ export const CLIENT_JS = String.raw`
 
   /* -------------------------------------------------------------- replies -- */
 
-  function repliesList(d) {
-    var t = d.replies;
-    var els = [];
-    if (t.error) return { els: [errorNote(t, 'Replies')] };
-    var rows = t.rows.filter(function (r) { return !S.done['reply:' + r.reply_id]; });
-    if (!rows.length) els.push(h('p', { class: 'empty' }, 'No drafts waiting.'));
-    var sel = wide() ? pickSelected('reply', rows, 'reply_id') : null;
-    rows.forEach(function (r) {
-      els.push(entry('reply', r.reply_id, function () { return replySummary(r); }, function () { return replyCard(r); }, r));
-    });
-    var owed = owedList(d, true);
-    if (owed.length) els.push(h('h2', { class: 'section' }, 'Still owed a reply'), owed);
-    els.push(sentSection(d.sent || [], 'sentR', 'Sent'));
-    return { els: els, selected: sel ? function () { return replyCard(sel); } : null };
-  }
-
   // Sent history (Replies screen: every reply and outreach email; Outreach view: nudges only),
   // newest first, folded until opened. Each row opens to the text as it went.
   function sentSection(rows, key, title) {
@@ -1369,10 +1456,11 @@ export const CLIENT_JS = String.raw`
       h('h3', { class: 'their-h' }, str(r.type) === 'outreach' ? 'Why' : 'Their email'), theirMail(r)];
   }
 
-  function replyCard(r) {
+  // inConv: inside an Inbox card that already shows their email above.
+  function replyCard(r, inConv) {
     var c = h('div', { class: 'card' }, replyHead(r));
     // Phone: no side panel, so their email sits above the draft, folded.
-    if (!wide()) add(c, h('details', { class: 'their-fold' }, h('summary', null, str(r.type) === 'outreach' ? 'Why this email' : 'Their email'), theirMail(r)));
+    if (!wide() && !inConv) add(c, h('details', { class: 'their-fold' }, h('summary', null, str(r.type) === 'outreach' ? 'Why this email' : 'Their email'), theirMail(r)));
     // Your own thread: Holly drafted nothing; reply in Gmail, then Done (a skip).
     if (str(r.type) === 'own') {
       add(c, [h('div', { class: 'note' }, 'Your own thread: you wrote to them yourself, so Holly hasn\'t drafted anything. Reply in Gmail, then tap Done.'),
@@ -1512,7 +1600,7 @@ export const CLIENT_JS = String.raw`
           : h('span', { class: 'badge' }, 'No draft')),
         h('div', { class: 'actions' },
           dr && dr.status === 'awaiting' ? h('button', { class: 'btn primary', onclick: function () {
-            S.view = 'replies'; S.sel.reply = dr.reply_id; render(); window.scrollTo(0, 0);
+            S.view = 'queue'; S.filter = 'all'; S.sel.conv = convKeyOfReply(dr); render(); window.scrollTo(0, 0);
           } }, 'Open draft') : null,
           h('button', { class: 'btn', onclick: function () {
             if (window.confirm('Close this email, no reply needed? Nothing is sent; any draft still waiting is closed.')) act('reply', hd.reply_id, 'close', null, 'Closed');
@@ -4798,7 +4886,7 @@ export const CLIENT_JS = String.raw`
     // 2. Replies needed.
     var reps = d.replies && !d.replies.error ? d.replies.rows.filter(function (r) { return !S.done['reply:' + r.reply_id]; }) : [];
     reps = reps.slice().sort(function (a, b) { return str(a.created_at).localeCompare(str(b.created_at)); });
-    action('Replies', reps.length, !(d.replies && d.replies.error), sumCard('Replies needed (' + reps.length + ')', go('replies'), reps.map(function (r) {
+    action('Replies', reps.length, !(d.replies && d.replies.error), sumCard('Replies needed (' + reps.length + ')', go('queue'), reps.map(function (r) {
       var t = lower(r.type);
       return line(str(r.to) + ' · ' + (str(r.subject) || '(no subject)'), age(r.created_at) ? 'waiting ' + age(r.created_at) : '',
         [str(r.hold_reason) ? ['Held: ' + str(r.hold_reason), 'warn'] : null, t === 'own' ? ['Your own thread', 'info'] : null, t === 'outreach' ? ['Outreach', 'info'] : null]);
@@ -4806,7 +4894,7 @@ export const CLIENT_JS = String.raw`
 
     // 3. Owed.
     var owed = Array.isArray(d.owed) ? d.owed.filter(function (o) { return !S.done['reply:' + o.holding.reply_id]; }) : [];
-    action('Owed', owed.length, Array.isArray(d.owed), sumCard('Owed a reply (' + owed.length + ')', go('replies'), owed.map(function (o) {
+    action('Owed', owed.length, Array.isArray(d.owed), sumCard('Owed a reply (' + owed.length + ')', go('queue'), owed.map(function (o) {
       return line(str(o.holding.to) + ' · ' + (str(o.holding.subject) || '(no subject)'), age(o.holding.sent_at) ? 'holding reply ' + age(o.holding.sent_at) + ' ago' : '',
         [o.draft && o.draft.status === 'awaiting' ? ['Draft waiting', 'warn'] : null]);
     }), { max: 6, top: Array.isArray(d.owed) ? null : errorNote(d.owed, 'Replies') }));

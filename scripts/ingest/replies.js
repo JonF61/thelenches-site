@@ -168,8 +168,15 @@ const TIMEOUT_SEND = false;
 // made before holiday mode came on send at the next run while it is on.
 const HOLIDAY_SEND_TYPES = [...FALLBACK_TYPES, 'holding', 'live'];
 
+// Act first (Jon, 18 Dec 2026): a submission's thanks waits, undrafted, as a Replies row with
+// status `waiting` until every item from the email is decided and anything approved is live on
+// the website; scripts/livenotice/release.js then writes it (buildOutcomeBody) for Jon's Approve.
+// What it needs from the email (greeting name, personal line, joined, unusable attachments,
+// out of scope) is kept as JSON in the Replies `held` column (added by code).
+const WAITING = 'waiting';
+const HELD_COLUMN = 'held';
 // Statuses that count as "we have replied / will reply".
-const ACTIVE = ['shadow', 'queued', 'awaiting', 'sending', 'sent'];
+const ACTIVE = ['shadow', 'queued', 'awaiting', 'sending', 'sent', WAITING];
 // Item-level policy notes, in the order they appear in a reply.
 const ITEM_CODES = ['own_wording', 'too_early', 'flyer_limit', 'newsletter_limit', 'people_in_image',
   'classified', 'political_commercial'];
@@ -545,6 +552,55 @@ function buildBody({ items: all, outOfScope, clarification, unusable = [], name 
   if (clarification) parts.push(clarification, fill('clarify_deadline'));
   // The guidelines link goes with notes about a problem; "use my wording" isn't one.
   if (notes.length > ownNotes || clarification) parts.push(fill('guidelines', { guidelines_url: GUIDELINES_URL }));
+  parts.push(fill('signature'));
+  return parts.filter(Boolean).join('\n\n');
+}
+
+// Act first (Jon, 18 Dec 2026): the thanks for a submission, written once every item from the
+// email is decided and anything approved is live. items: as buildBody's, each also with
+// outcome 'live' (url: its place on the website), 'rejected' or 'done'. issueLate: the next
+// issue is already being built (Wednesday 6pm to Thursday noon), so "next week's newsletter".
+function buildOutcomeBody({ items: all, outOfScope = false, unusable = [], name = '', personal = '', joined = false, issueLate = false }) {
+  const parts = [greeting(name)];
+  const issue = issueLate ? "next week's newsletter" : "Thursday's newsletter";
+  const showFrom = (i) => (i.event_date ? longDate(firstIssueFor(i.event_date)) : '');
+  const early = (i) => i.policy.includes('too_early') && i.event_date;
+  const live = all.filter((i) => i.outcome === 'live');
+  const listedDone = all.filter((i) => i.outcome === 'done' && i.listed);
+  const done = all.filter((i) => i.outcome === 'done' && !i.listed);
+  const refused = all.filter((i) => i.outcome === 'rejected');
+  if (live.length === 1) {
+    const i = live[0];
+    const newsletter = early(i) ? fill('done_nl_one_later', { show_from: showFrom(i) }) : fill('done_nl_one', { issue });
+    parts.push(fill('done_one', { title: i.title, link: i.url, newsletter }));
+  } else if (live.length > 1) {
+    const list = itemLabels(live);
+    const some = list.some(early);
+    const all2 = list.every(early);
+    const titles = list.map((i) => `- ${i.label}: ${i.url}${some && !all2 && early(i) ? ` (newsletter from ${showFrom(i)})` : ''}`).join('\n');
+    const newsletter = all2 ? fill('done_nl_many_later') : some ? fill('done_nl_many_mixed', { issue }) : fill('done_nl_many', { issue });
+    parts.push(fill('done_many', { titles, newsletter }));
+  }
+  listedDone.forEach((i) => parts.push(fill(live.length || parts.length > 1 ? 'ack_listed_line' : 'ack_listed', { title: i.title, link: i.listed })));
+  done.forEach((i) => parts.push(fill('done_other', { title: i.title })));
+  // A classified advert turned down gets the classified note (below) instead.
+  refused.filter((i) => !i.policy.includes('classified')).forEach((i) => parts.push(fill('not_used', { title: i.title })));
+  if (parts.length === 1) parts.push(fill('ack_none'));
+  if (personal) parts.push(personal);
+  if (joined && live.length) parts.push(fill('ack_newsletter'));
+
+  const notes = [];
+  if (unusable.length) {
+    const names = unique(unusable.filter(Boolean));
+    notes.push(fill(UNUSABLE_CODE, { files: names.length ? listJoin(names.map((n) => `"${n}"`)) : 'one of your attachments' }));
+  }
+  // What still matters once it's live: the flyer and newsletter limits; a refused classified advert.
+  for (const [code, from] of [['flyer_limit', live], ['newsletter_limit', live], ['classified', refused]]) {
+    for (const i of from.filter((x) => x.policy.includes(code))) notes.push(fill(code, { title: i.title }));
+  }
+  if (outOfScope) notes.push(fill('out_of_scope'));
+  parts.push(...notes);
+  if (notes.length) parts.push(fill('guidelines', { guidelines_url: GUIDELINES_URL }));
   parts.push(fill('signature'));
   return parts.filter(Boolean).join('\n\n');
 }
@@ -1331,6 +1387,14 @@ async function planSubmission({ msg, result, rows, ctx, unusable, mode, base, sa
   let status = 'queued';
   if (mode === 'shadow') status = 'shadow';
   else if (limit.over || !ctx.holiday) status = 'awaiting';
+  const ackKind = personal ? 'personal' : items.some((i) => i.listed) ? 'listed' : 'plain';
+  // Act first (Jon, 18 Dec 2026): a plain thanks waits until the items are decided and live
+  // (WAITING above). Questions (clarify) and shadow mode go as before.
+  const waits = type === 'ack' && mode !== 'shadow' && rows.length > 0;
+  if (waits) {
+    await g.ensureColumn('Replies', HELD_COLUMN);
+    status = WAITING;
+  }
 
   const row = await appendReply(ctx, {
     ...base,
@@ -1338,7 +1402,8 @@ async function planSubmission({ msg, result, rows, ctx, unusable, mode, base, sa
     type,
     policy_codes: codes.join(','),
     subject: replySubject(msg.subject),
-    body: buildBody({ items, outOfScope: result.outOfScope, clarification, unusable, name: hello, personal, joined }),
+    body: waits ? '' : buildBody({ items, outOfScope: result.outOfScope, clarification, unusable, name: hello, personal, joined }),
+    ...(waits ? { [HELD_COLUMN]: JSON.stringify({ name: hello, personal, joined, unusable, outOfScope: result.outOfScope === true, ackKind }) } : {}),
     status,
     notes: [
       rimmer,
@@ -1350,10 +1415,8 @@ async function planSubmission({ msg, result, rows, ctx, unusable, mode, base, sa
       unusable.length ? `Couldn't use: ${unusable.join(', ')}` : '',
     ].filter(Boolean).join(' | '),
   });
-  await feedback.record(row, {
-    theyWrote: stripQuoted(msg.text), mode: modeLabel(mode, ctx.holiday),
-    ackKind: personal ? 'personal' : items.some((i) => i.listed) ? 'listed' : 'plain',
-  });
+  // A waiting thanks is logged when it is written (release.js).
+  if (!waits) await feedback.record(row, { theyWrote: stripQuoted(msg.text), mode: modeLabel(mode, ctx.holiday), ackKind });
   return row;
 }
 
@@ -2872,6 +2935,11 @@ module.exports = {
   contactFirstName,
   sanitiseAckLine,
   buildBody,
+  buildOutcomeBody,
+  isLate,
+  WAITING,
+  HELD_COLUMN,
+  HOLIDAY_SEND_TYPES,
   innerBody,
   LESSONS_TAB,
   LESSON_HEADERS,

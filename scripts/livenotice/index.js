@@ -24,6 +24,7 @@ const path = require('path');
 const g = require('../ingest/google');
 const replies = require('../ingest/replies');
 const { anchorUrl } = require('../../lib/anchors');
+const release = require('./release');
 
 const TZ = 'Europe/London';
 const PIPELINE = path.join(__dirname, '..', '..', SITE_REL, '_data', 'pipeline.json');
@@ -135,24 +136,30 @@ async function run({ fetchPage = defaultFetch, now = Date.now() } = {}) {
     return 0;
   }
   const pipeline = JSON.parse(fs.readFileSync(PIPELINE, 'utf8'));
-  let groups = due(pending, repliesRows, publishedById(pipeline));
+  const published = publishedById(pipeline);
+  let groups = due(pending, repliesRows, published);
+  // Act first (Jon, 18 Dec 2026; release.js): thanks waiting until their items are decided and live.
+  const waiting = release.candidates(pending, repliesRows, published);
   const recent = groups.filter((gr) => ackedRecently(gr.ack, now));
   for (const gr of recent) {
     for (const i of gr.items) await g.updateRow('Pending', i.row._row, { [COLUMN]: `skipped: acknowledged ${str(gr.ack.sent_at)}` });
   }
   if (recent.length) console.log(`Skipped ${recent.length} message(s): acknowledgement sent within ${RECENT_ACK_HOURS} hours.`);
   groups = groups.filter((gr) => !recent.includes(gr));
-  if (!groups.length) { console.log('No items waiting for a "now live" email.'); return 0; }
+  if (!groups.length && !waiting.length) { console.log('No items waiting for a "now live" email.'); return 0; }
 
   // Wait until every waiting item shows on a fresh copy of its page, or the checks run out.
   let ready = [];
+  let shown = new Set();
+  const wanted = [...new Set(waiting.flatMap(release.needs))];
   for (let n = 1; n <= CHECKS; n += 1) {
-    const pages = [...new Set(groups.flatMap((gr) => gr.items.map((i) => i.pub.page)))];
-    const shown = await shownAnchors(pages, fetchPage);
+    const pages = [...new Set([...groups.flatMap((gr) => gr.items.map((i) => i.pub.page)), ...wanted.map((u) => u.split('#')[0])])];
+    shown = await shownAnchors(pages, fetchPage);
     ready = groups.map((gr) => ({ ...gr, items: gr.items.filter((i) => shown.has(i.pub.url)) })).filter((gr) => gr.items.length);
-    const waiting = groups.reduce((a, gr) => a + gr.items.length, 0) - ready.reduce((a, gr) => a + gr.items.length, 0);
-    if (!waiting || n === CHECKS) break;
-    console.log(`${waiting} item(s) not on the live page yet; checking again in ${Math.round(WAIT_MS / 1000)}s.`);
+    const waitingN = groups.reduce((a, gr) => a + gr.items.length, 0) - ready.reduce((a, gr) => a + gr.items.length, 0)
+      + wanted.filter((u) => !shown.has(u)).length;
+    if (!waitingN || n === CHECKS) break;
+    console.log(`${waitingN} item(s) not on the live page yet; checking again in ${Math.round(WAIT_MS / 1000)}s.`);
     await sleep(WAIT_MS);
   }
 
@@ -169,7 +176,9 @@ async function run({ fetchPage = defaultFetch, now = Date.now() } = {}) {
 
   // Jon, 4 Nov 2026: waits for his tap in the panel, except in holiday mode.
   const holiday = String(settings.holiday_mode || '').toUpperCase() === 'TRUE';
-  let queued = 0;
+  const thanked = await release.writeReady(waiting, { shown, now, at, staleBefore: stale, holiday, mode: holiday ? 'holiday' : 'normal' });
+  if (waiting.length) console.log(`Waiting thanks written: ${thanked} of ${waiting.length} with every item decided.`);
+  let queued = thanked;
   for (const gr of ready) {
     const n = repliesRows.filter((r) => str(r.reply_id).startsWith(`${gr.messageId}-live-`)).length + 1;
     const row = {
@@ -191,12 +200,37 @@ async function run({ fetchPage = defaultFetch, now = Date.now() } = {}) {
     for (const i of gr.items) await g.updateRow('Pending', i.row._row, { [COLUMN]: at });
     queued += 1;
   }
-  console.log(`"Now live" emails queued: ${queued} (${readyIds.size} item(s)).`);
+  console.log(`"Now live" emails queued: ${queued - thanked} (${readyIds.size} item(s)).`);
   if (queued && holiday) await replies.sendDueReplies(settings, holiday);
   return queued;
 }
 
-module.exports = { run, due, ackedRecently, londonDateTimeForTest: londonDateTime, RECENT_ACK_HOURS, publishedById, bodyFor, greetingFrom, shownAnchors, LIVE_FROM, COLUMN };
+// After Jon's reject, done or Add details (scripts/approve): writes that email's waiting thanks
+// straight away when nothing from it still waits for him and anything approved is already live
+// (one page check); otherwise the next run after a build does it. Never throws.
+async function releaseFor(messageId, { fetchPage = defaultFetch, now = Date.now() } = {}) {
+  try {
+    if (!str(messageId)) return 0;
+    const { settings } = await g.readSettings();
+    if (replies.repliesMode(settings) !== 'live') return 0;
+    const [pending, repliesRows] = await Promise.all([g.readTable('Pending'), g.readTable('Replies')]);
+    const pipeline = JSON.parse(fs.readFileSync(PIPELINE, 'utf8'));
+    const list = release.candidates(pending, repliesRows.filter((r) => str(r.message_id) === str(messageId)), publishedById(pipeline));
+    if (!list.length) return 0;
+    const wanted = [...new Set(list.flatMap(release.needs))];
+    const shown = await shownAnchors([...new Set(wanted.map((u) => u.split('#')[0]))], fetchPage);
+    const holiday = String(settings.holiday_mode || '').toUpperCase() === 'TRUE';
+    const n = await release.writeReady(list, { shown, now, at: londonDateTime(now), staleBefore: londonDateTime(now - GIVE_UP_DAYS * 86400000),
+      holiday, mode: holiday ? 'holiday' : 'normal' });
+    if (n && holiday) await replies.sendDueReplies(settings, holiday);
+    return n;
+  } catch (err) {
+    console.warn(`Waiting thanks not written yet: ${(err && err.message) || err}`);
+    return 0;
+  }
+}
+
+module.exports = { run, releaseFor, due, ackedRecently, londonDateTimeForTest: londonDateTime, RECENT_ACK_HOURS, publishedById, bodyFor, greetingFrom, shownAnchors, LIVE_FROM, COLUMN };
 
 if (require.main === module) {
   run().catch((err) => {

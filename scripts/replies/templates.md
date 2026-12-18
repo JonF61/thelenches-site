@@ -70,6 +70,36 @@ We've made some small changes to your entries on the website:
 {list}
 If anything isn't right, just reply to this email.
 
+## done_one
+Thanks for sending "{title}", it's now on the website: {link}
+{newsletter} If you don't see it straight away, try refreshing the page.
+
+## done_many
+Thanks for these, they're now on the website:
+{titles}
+{newsletter} If you don't see them straight away, try refreshing the page.
+
+## done_nl_one
+It'll be in {issue} too.
+
+## done_nl_one_later
+We include events in the newsletter up to two weeks ahead, so it'll go in from {show_from}.
+
+## done_nl_many
+They'll be in {issue} too.
+
+## done_nl_many_mixed
+They'll be in {issue} too, apart from those with a later newsletter date beside them (we include events up to two weeks ahead).
+
+## done_nl_many_later
+We include events in the newsletter up to two weeks ahead, so they'll go in nearer the time.
+
+## done_other
+Thanks for sending "{title}", we've taken care of it.
+
+## not_used
+Sorry, we weren't able to use "{title}" this time. Please do keep sending things in though.
+
 ## live_many
 Good news: these are now on the website:
 {titles}

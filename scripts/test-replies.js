@@ -186,7 +186,7 @@ async function testRouting() {
     }
     for (const r of tables.Replies) {
       ok(r.class !== '', `class logged on ${r.reply_id}`);
-      if (r.status === 'skipped') continue;
+      if (r.status === 'skipped' || r.status === 'waiting') continue; // waiting: written once its items are decided (release.js)
       ok(/^Hi [A-Za-z-]+,\n/.test(r.body) && r.body.endsWith('Lenches website assistant'), `greeting and sign-off on ${r.reply_id}`);
       ok(!/owner/i.test(r.body), `no team name in ${r.reply_id}`);
     }
@@ -200,7 +200,7 @@ async function testRouting() {
     ok(tables.Replies.find((r) => r.type === 'list' && r.to === 'ali@example.com').body.includes("you're now on the list"), 'subscribe confirmed');
     const outside = tables.Replies.find((r) => r.notes.includes('Is there a bus'));
     ok(outside && !outside.body.includes('example-buses'), 'outside link never kept');
-    ok(tables['Reply feedback'].length === tables.Replies.filter((r) => ['clarify', 'answer', 'whattodo', 'held', 'ack'].includes(r.type)).length,
+    ok(tables['Reply feedback'].length === tables.Replies.filter((r) => ['clarify', 'answer', 'whattodo', 'held', 'ack'].includes(r.type) && r.status !== 'waiting').length,
       'every draft logged in Reply feedback');
   }
 
@@ -254,7 +254,8 @@ async function testSending() {
   await replies.sendDueReplies(settings, false);
   const byType = (t) => tables.Replies.filter((r) => r.type === t);
   // Jon, 4 Nov 2026: acknowledgements and holding replies wait for his tap outside holiday mode.
-  ok(byType('ack').length && byType('ack').every((r) => r.status === 'awaiting'), 'acks wait for Jon');
+  // Act first (18 Dec 2026): a submission's thanks waits, unwritten, until its items are decided.
+  ok(byType('ack').length && byType('ack').every((r) => r.status === 'waiting' && r.body === '' && r.held), 'acks wait, unwritten, for their items');
   ok(byType('holding').length && byType('holding').every((r) => r.status === 'awaiting'), 'holding replies wait for Jon');
   ok(byType('list').every((r) => r.status === 'sent'), 'list confirmations still sent at once');
   // Stage 1 (2 Nov 2026, TIMEOUT_SEND off): a clarification waits for Jon however long it takes.
@@ -295,10 +296,12 @@ async function testSending() {
   checks += 1;
 
   // Sorry note when Jon rejects an acknowledged item.
+  // (An acknowledgement from before 18 Dec, written at once and waiting for Jon.)
   const ackRow = byType('ack')[0];
+  const item = (await g.readTable('Pending')).find((r) => r.message_id === ackRow.message_id);
+  Object.assign(ackRow, { status: 'awaiting', body: `Hi Sam,\n\nThanks for sending "${item.title}", it's on its way.\n\nBest wishes,\nHolly\nLenches website assistant` });
   await replies.decideReply(ackRow.reply_id, 'send');
   ok(ackRow.status === 'sent', 'ack sent on Approve');
-  const item = (await g.readTable('Pending')).find((r) => r.message_id === ackRow.message_id);
   const sorry = await replies.planSorry(item);
   ok(sorry && sorry.status === 'awaiting' && sorry.body.includes(`"${item.title}"`) && /couldn't use it after all/.test(sorry.body), 'sorry note drafted for Jon');
   ok(!(await replies.planSorry(item)), 'sorry note only once');
@@ -327,8 +330,8 @@ async function testSending() {
   reset();
   const owner = { ...fixtures[0], msg: { ...fixtures[0].msg, from: 'Owner Smith <os@example.com>' } };
   await plan(owner, 'o1', false, { settings, holiday: false, replies: [], existing: [] });
-  await replies.decideReply(tables.Replies[0].reply_id, 'send');
-  ok(tables.Replies[0].status === 'sent' && tables.Replies[0].body.startsWith('Hi Owner,'), 'greeting with the team name is allowed');
+  // The thanks waits for its item (18 Dec 2026): the name it will greet them by is kept.
+  ok(tables.Replies[0].status === 'waiting' && JSON.parse(tables.Replies[0].held).name === 'Owner', 'greeting with the team name is allowed');
 }
 
 async function testActionEmail(previewDir) {
@@ -616,9 +619,10 @@ async function testHolidaySendsWaiting() {
   await plan(caseNamed('complaint'), 'hw2', false, ctx);
   tables.Replies.push({ reply_id: 'hw3-live-1', message_id: 'hw3', type: 'live', status: 'awaiting', to: 'z@example.org', thread_id: 't-hw3', subject: 'Re: x', body: 'Hi Zed,\n\nGood news.', created_at: hoursAgo(1) });
   await replies.sendDueReplies(settings, false);
-  ok(['hw1-ack', 'hw2-holding', 'hw3-live-1'].every((id) => find(`m${id}`.replace('mhw3', 'hw3')).status === 'awaiting'), 'outside holiday: ack, holding and live wait');
+  ok(['hw2-holding', 'hw3-live-1'].every((id) => find(`m${id}`.replace('mhw3', 'hw3')).status === 'awaiting'), 'outside holiday: holding and live wait');
   await replies.sendDueReplies(settings, true);
-  ok(['hw1-ack', 'hw2-holding', 'hw3-live-1'].every((id) => find(`m${id}`.replace('mhw3', 'hw3')).status === 'sent'), 'holiday mode: waiting ack, holding and live sent');
+  ok(['hw2-holding', 'hw3-live-1'].every((id) => find(`m${id}`.replace('mhw3', 'hw3')).status === 'sent'), 'holiday mode: waiting holding and live sent');
+  ok(find('mhw1-ack').status === 'waiting', 'holiday mode: a thanks still waiting on its items is never sent unwritten');
   ok(find('mhw2-held').status === 'awaiting', 'holiday mode: held draft still waits');
 }
 

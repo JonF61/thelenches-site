@@ -152,6 +152,11 @@ button.chip{font:inherit;color:inherit;cursor:pointer}
 .tick{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn)}
 .tick input{width:22px;height:22px;accent-color:var(--accent)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* One inbox (18 Dec 2026): an email's card holds its items (step 1) and Holly's reply (step 2). */
+.conv .step{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+.conv .step>h3{display:flex;gap:8px;align-items:center}
+.conv .step .num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;align-items:center;justify-content:center;flex:none}
+.conv .step>.card{margin-top:8px;padding:12px;box-shadow:none}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:42px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
