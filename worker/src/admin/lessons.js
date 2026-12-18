@@ -7,6 +7,9 @@
 //   Edit: one stale-checked write of the lesson cell (expected = the text the page loaded).
 //   Add: a new row, status approved, notes "added in the panel".
 //   Delete: removes the row, refused if its text changed since the page loaded.
+//   Retire / Use again (18 Dec, Jon: never edit the Sheet by hand): one stale-checked write of
+//     the status cell, approved -> retired (Holly stops using it, the row is kept) or a lesson
+//     not in use (retired / rejected) -> approved; decided_at is set to now.
 
 export const LESSONS_TAB = 'Holly lessons';
 // Same as replies.js LESSON_HEADERS.
@@ -66,4 +69,15 @@ export function planLessonDecision({ action, id }, row) {
   const a = { approve: 'lesson_ok', reject: 'lesson_no' }[action];
   if (!a) return refuse(400, `Unknown action "${action}"`);
   return { p: { a, i: str(row.id) } };
+}
+
+// Retire / Use again from the panel: { value } (the new status) or { error, status }.
+// expected = the status the page loaded, so a change made meanwhile is never overwritten.
+export function planLessonStatus({ action, expected }, row) {
+  if (!row) return refuse(404, 'No such lesson: reload the page');
+  const st = str(row.status).toLowerCase();
+  if (str(row.status) !== str(expected)) return refuse(409, 'Changed in the Sheet since you loaded the page');
+  if (action === 'retire') return st === 'approved' ? { value: 'retired' } : refuse(409, `Only a lesson in use can be retired; this one is "${str(row.status)}"`);
+  if (action === 'restore') return ['retired', 'rejected'].includes(st) ? { value: 'approved' } : refuse(409, `This lesson is "${str(row.status)}"`);
+  return refuse(400, `Unknown action "${action}"`);
 }

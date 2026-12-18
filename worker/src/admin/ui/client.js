@@ -99,7 +99,7 @@ export const CLIENT_JS = String.raw`
     replies: 'Holly\'s draft emails waiting for you to Approve, Edit, Redraft or Reject. Below them: emails still owed a reply, and everything already sent.',
     suggestions: 'New Local trades and Where to eat entries suggested by readers through the forms on those pages, already confirmed by email. Approve adds the entry to the page as shown; Edit lets you change it first.',
     feedback: 'Comments and corrections from readers via the website\'s feedback form, to approve, reject or postpone, with Holly\'s replies to them.',
-    lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit or delete any lesson, or add your own (yours count as approved).',
+    lessons: 'Rules Holly follows in every draft, for both websites (one list, kept in the Lenches Sheet). Approve or reject the weekly suggestions, edit, retire or delete any lesson, or add your own (yours count as approved).',
     contacts: 'Everyone who sends in, or could send in, news and events, with their profile, contributions and status. Outreach shows who is due a friendly nudge; Organisations, the yearly check of each organisation\'s entry on the site.',
     photos: 'Photos in the Lenches Photos folders in Google Drive. Approve or reject new ones, rename them, or move them between folders.',
     health: 'The daily diagnostic, the watchdog and the Google account the panel uses. Look here if something seems wrong.',
@@ -218,6 +218,8 @@ export const CLIENT_JS = String.raw`
       ['Proposed', 'Monday\'s suggestions from the week\'s corrections: Approve or Reject.'],
       ['Check: …', 'this lesson may clash with her fixed rules, her voice guide or another lesson.'],
       ['Add', 'your own lesson, approved straight away; Edit and Delete work on any lesson.'],
+      ['Retire', 'Holly stops using a lesson in use but it stays listed under Not in use, so you can bring it back.'],
+      ['Use again', 'puts a retired or rejected lesson back in use.'],
       'Lessons never name anyone, and her fixed rules always win.'],
     contacts: [
       ['Contacts', 'one row per person or group who sends in, or could send in, news; tap a name for their page, messages and Draft email.'],
@@ -3627,7 +3629,7 @@ export const CLIENT_JS = String.raw`
     var editing = S.lEdit === r.id;
     var c = h('div', { class: 'card' },
       h('div', { class: 'badges' }, h('span', { class: 'badge ' + (st === 'approved' ? 'ok' : st === 'proposed' ? 'info' : '') },
-        st === 'approved' ? 'In use' : st === 'proposed' ? 'Suggested' : (str(r.status) || 'Not set'))),
+        st === 'approved' ? 'In use' : st === 'proposed' ? 'Suggested' : st === 'retired' ? 'Retired' : st === 'rejected' ? 'Rejected' : (str(r.status) || 'Not set'))),
       h('div', { class: 'meta' }, [str(r.id), r.created_at ? 'added ' + when(r.created_at) : '', /(^|\s)Check:/.test(str(r.notes)) ? '' : str(r.notes)].filter(Boolean).join(' · ')),
       // A clash found by the Monday check (scripts/lessons): edit or delete to settle it.
       /(^|\s)Check:/.test(str(r.notes)) ? h('div', { class: 'note warn' }, str(r.notes)) : null);
@@ -3646,6 +3648,9 @@ export const CLIENT_JS = String.raw`
       st === 'proposed' ? h('button', { class: 'btn primary', onclick: function () { lessonPost({ op: 'decide', id: r.id, action: 'approve' }, 'Approved'); } }, 'Approve') : null,
       st === 'proposed' ? h('button', { class: 'btn danger', onclick: function () { lessonPost({ op: 'decide', id: r.id, action: 'reject' }, 'Rejected'); } }, 'Reject') : null,
       h('button', { class: 'btn', onclick: function () { S.lEdit = r.id; render(); } }, 'Edit'),
+      // Retire keeps the row but Holly stops using it; Use again brings it back (18 Dec, Jon).
+      st === 'approved' ? h('button', { class: 'btn', onclick: function () { lessonPost({ op: 'status', id: r.id, action: 'retire', expected: r.status }, 'Retired'); } }, 'Retire') : null,
+      st === 'retired' || st === 'rejected' ? h('button', { class: 'btn', onclick: function () { lessonPost({ op: 'status', id: r.id, action: 'restore', expected: r.status }, 'Back in use'); } }, 'Use again') : null,
       h('button', { class: 'btn link', onclick: function () {
         if (window.confirm('Delete this lesson?\n\n"' + str(r.lesson) + '"\n\nHolly stops using it from the next run. This removes the row from the Sheet.')) {
           lessonPost({ op: 'delete', id: r.id, expected: r.lesson }, 'Deleted');

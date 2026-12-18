@@ -3,7 +3,7 @@
 // Run: node --test worker/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessonRows, lessonNeedsYou, cleanLesson, nextId, newLessonRow, planLessonDecision, LESSON_HEADERS } from '../src/admin/lessons.js';
+import { lessonRows, lessonNeedsYou, cleanLesson, nextId, newLessonRow, planLessonDecision, planLessonStatus, LESSON_HEADERS } from '../src/admin/lessons.js';
 import { dispatchFor } from '../src/core.js';
 
 test('lessonRows: newest first, blank rows dropped', () => {
@@ -45,4 +45,15 @@ test('lessonNeedsYou: suggestions waiting and lessons in use with a Check note (
   assert.equal(lessonNeedsYou({ status: 'approved', notes: 'added in the panel' }), false);
   assert.equal(lessonNeedsYou({ status: 'rejected', notes: 'Check: x' }), false);
   assert.equal(lessonNeedsYou({ status: 'approved', notes: 'Rechecked:' }), false);
+});
+
+test('Retire / Use again: approved <-> retired, stale-checked on the status loaded', () => {
+  assert.deepEqual(planLessonStatus({ action: 'retire', expected: 'approved' }, { status: 'approved' }), { value: 'retired' });
+  assert.deepEqual(planLessonStatus({ action: 'restore', expected: 'retired' }, { status: 'retired' }), { value: 'approved' });
+  assert.deepEqual(planLessonStatus({ action: 'restore', expected: 'rejected' }, { status: 'rejected' }), { value: 'approved' });
+  assert.equal(planLessonStatus({ action: 'retire', expected: 'approved' }, { status: 'retired' }).status, 409);
+  assert.equal(planLessonStatus({ action: 'retire', expected: 'proposed' }, { status: 'proposed' }).status, 409);
+  assert.equal(planLessonStatus({ action: 'restore', expected: 'approved' }, { status: 'approved' }).status, 409);
+  assert.equal(planLessonStatus({ action: 'retire', expected: 'approved' }, null).status, 404);
+  assert.equal(planLessonStatus({ action: 'zap', expected: 'approved' }, { status: 'approved' }).status, 400);
 });

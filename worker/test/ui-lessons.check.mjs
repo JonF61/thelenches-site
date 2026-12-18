@@ -96,6 +96,15 @@ try {
     assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'edit', id: 'L20261026-1',
       expected: 'Avoid naming a past month when recalling what someone said.', value: 'Never name a past month when recalling what someone said.' });
 
+    // Retire a lesson in use; Use again on one not in use (18 Dec).
+    assert.equal(await sug().getByRole('button', { name: 'Retire' }).count(), 0, 'no Retire on a suggestion');
+    await inUse().getByRole('button', { name: 'Retire' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'status', id: 'L20261026-1', action: 'retire', expected: 'approved' });
+    await main.locator('.card', { hasText: 'An old rule switched off.' }).getByRole('button', { name: 'Use again' }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(posts.pop(), { path: '/admin/api/lesson', op: 'status', id: 'L20261026-2', action: 'restore', expected: 'rejected' });
+
     // Delete.
     await main.locator('.card', { hasText: 'An old rule switched off.' }).getByRole('button', { name: 'Delete' }).click();
     await page.waitForTimeout(200);
