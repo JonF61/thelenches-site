@@ -2,7 +2,7 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
-      "task": "After 18 Dec: change the Golden Cross Where to eat highlight (both sites' eat.json) from \"Reopens on Friday 18 December after refurbishment\" to a normal description, checking its Facebook page for opening hours or food.",
+      "task": "Golden Cross Where to eat highlight (both sites' eat.json) now says \"Reopened on Friday 18 December after refurbishment\" (20 Dec, Rimmer fix): replace it with a normal description once its Facebook page gives opening hours or food.",
       "kryten": true,
       "added": "2026-12-16"
     },
