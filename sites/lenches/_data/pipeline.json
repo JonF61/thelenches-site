@@ -1,46 +1,6 @@
 {
   "events": [
     {
-      "id": "1a27487b384f94af-3",
-      "title": "Children's Christmas Activity Morning — Rous Lench Village Hall",
-      "body": "Christmas games and crafts for children at Rous Lench Village Hall on Saturday 19 December, 10am to 11.30am. £1 per child, and parents stay with them. Please email Tracy with numbers. Parents can buy hot drinks at the coffee morning in the bar.",
-      "date": "2026-12-19",
-      "village": "Rous Lench",
-      "expires": "2026-12-19",
-      "link": {
-        "text": "Numbers: email Tracy",
-        "url": "mailto:tawnyinamapletree@gmail.com"
-      },
-      "image": {
-        "url": "/images/items/1a27487b384f94af-3.webp",
-        "alt": "Poster for the Children's Christmas Activity Morning showing a smiling snowman in a top hat and tartan scarf"
-      }
-    },
-    {
-      "id": "1a27487b384f94af-4",
-      "title": "Coffee Morning — Rous Lench Village Hall",
-      "body": "Coffee morning in the bar at Rous Lench Village Hall on Saturday 19 December, 10am to 12pm. It runs at the same time as the children's Christmas activity morning.",
-      "date": "2026-12-19",
-      "village": "Rous Lench",
-      "expires": "2026-12-19",
-      "link": {
-        "text": "Email Tracy",
-        "url": "mailto:tawnyinamapletree@gmail.com"
-      }
-    },
-    {
-      "id": "1a25aacec2780417-2",
-      "title": "Glo-Quiz — The Lenches Club",
-      "body": "A glow-themed quiz night at The Lenches Club on Saturday 19 December, from 8pm to 11pm. For details, email the club.",
-      "date": "2026-12-19",
-      "village": "Lenches",
-      "expires": "2026-12-19",
-      "link": {
-        "text": "Email The Lenches Club",
-        "url": "mailto:lenchesclubmail@gmail.com"
-      }
-    },
-    {
       "id": "1a27487b384f94af-5",
       "title": "Candlelit Carol Service — St Peter's Church, Rous Lench",
       "body": "Candlelit carol service at St Peter's Church, Rous Lench, on Sunday 20 December at 6.30pm. Wrap up warm.",
@@ -275,23 +235,6 @@
       "link2": {
         "text": "Diversion route on one.network",
         "url": "https://one.network?GBTMI48258947"
-      }
-    },
-    {
-      "id": "rss-969a998ebd92618b-1",
-      "title": "County worried about its say in new regional water plans",
-      "body": "Worcestershire County Council is worried that planned regional arrangements for managing water, part of government reforms meant to give communities more say, could leave the county's communities with less say on flooding and other local concerns.",
-      "village": "Lenches",
-      "expires": "2026-12-19",
-      "added": "2026-11-28",
-      "source": "Worcestershire County Council",
-      "link": {
-        "text": "Read more at Worcestershire County Council",
-        "url": "https://www.worcestershire.gov.uk/news/concerns-raised-over-worcestershires-voice-new-regional-water-arrangements"
-      },
-      "link2": {
-        "text": "Read more at Evesham Journal",
-        "url": "https://www.eveshamjournal.co.uk/news/26762827.worcestershires-concern-severn-regional-water-council/"
       }
     }
   ]
