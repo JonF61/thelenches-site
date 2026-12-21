@@ -6,7 +6,8 @@
 // site's rows carry `_site` (google.js readOtherTable) and lose their
 // newsletter_count / flyer_count: those count that site's issues, and this site's own Issues
 // tally (select.js `shown` / `imaged`) counts its own. An unreadable Sheet only leaves its items
-// out, with a warning.
+// out, with a warning; the result's `missing` names those sites, so the build can say so on the
+// preview and in the Issues notes (22 Dec 2026).
 const { SITE, otherSites, itemSites, siteConfigFor } = require('../../lib/site.js');
 
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
@@ -15,6 +16,7 @@ const forUs = (r) => itemSites(r.sites).includes(SITE);
 
 async function sharedPending(g, own) {
   const others = [];
+  const missing = [];
   for (const s of otherSites()) {
     if (!str(siteConfigFor(s).sheetId)) continue;
     try {
@@ -24,10 +26,11 @@ async function sharedPending(g, own) {
         others.push({ ...r, _site: s, newsletter_count: '', flyer_count: '' });
       }
     } catch (err) {
+      missing.push(s);
       console.warn(`${s} Pending unreadable, its items left out of this issue: ${(err && err.message) || err}`);
     }
   }
-  return [...others, ...(own || []).filter(forUs)];
+  return Object.assign([...others, ...(own || []).filter(forUs)], { missing });
 }
 
 module.exports = { sharedPending };

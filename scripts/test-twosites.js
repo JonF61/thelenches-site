@@ -58,6 +58,24 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
     const ids = out.events.map((e) => e.id).sort();
     ok(ids.join() === 'h1,h3,l1,l5', `Harvington publishes its own and the Lenches items for it (${ids})`);
     ok(out.events.find((e) => e.id === 'h3').body === 'our copy', 'own copy wins a clash');
+
+    // The Lenches Sheet unreadable (22 Dec 2026): its items stay as published and the run fails.
+    const read = g.readOtherTable;
+    const quiet = [console.error, console.log];
+    own.push(row('h4', 'Lenches Club bingo')); // now our own copy of l1
+    g.readOtherTable = async () => { throw new Error('503'); };
+    console.error = () => {}; console.log = () => {};
+    process.exitCode = 0;
+    await require('./publish/index.js').main();
+    [console.error, console.log] = quiet;
+    g.readOtherTable = read;
+    const kept = JSON.parse(fs.readFileSync(file, 'utf8')).events.map((e) => e.id).sort();
+    ok(kept.join() === 'h1,h3,h4,l5', `an outage removes nothing (${kept})`);
+    ok(process.exitCode === 1, 'an outage fails the run');
+    process.exitCode = 0;
+    const { keptItems } = require('./publish/index.js');
+    const old = { notices: [{ id: 'x', title: 'Old', expires: '2026-01-01', from: 'lenches' }, { id: 'y', title: 'Ours', expires: '2099-01-01' }] };
+    ok(keptItems(old, ['lenches'], today).notices.length === 0, 'expired items and our own are not kept');
   } finally {
     if (had === null) fs.rmSync(file, { force: true }); else fs.writeFileSync(file, had);
     if (!hadGeo) fs.rmSync(geo, { force: true });

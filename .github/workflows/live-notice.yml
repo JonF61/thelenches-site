@@ -3,32 +3,40 @@ name: Now live emails
 # "Now on the website" (3 Nov 2026, scripts/livenotice): after each site build, tells senders
 # whose items have just gone live, once a fresh copy of the page shows them. The schedule is a
 # fallback for items the Pages cache hadn't caught up with. Sends only when replies_mode is live.
+# Both sites (22 Dec 2026): each build notifies its own site's senders, the schedule every site's
+# (before, only the Lenches ran, so Harvington's waiting thanks would never have been written).
 on:
   workflow_run:
-    workflows: ["Build and deploy to GitHub Pages"]
+    workflows: ["Build and deploy to GitHub Pages", "Build Harvington site"]
     types: [completed]
   schedule:
     - cron: "47 */3 * * *"
   workflow_dispatch:
+    inputs:
+      site:
+        description: "Site (lenches or harvington; blank = both)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
-
-concurrency:
-  group: live-notice-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
-  cancel-in-progress: false
-
-env:
-  # Which site this run is for (lib/site.js): the dispatch payload's or Run workflow's `site`,
-  # else the Lenches (schedules, workflow_run). The Sheet is that site's site.json sheetId
-  # (Harvington stage 4, 16 Nov 2026).
-  SITE: ${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
 
 jobs:
   notify:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Which site(s) this run is for (lib/site.js; the Sheet is that site's site.json sheetId):
+        # the build's own site, Run workflow's `site`, else every site.
+        site: ${{ fromJSON(github.event_name == 'workflow_run' && (github.event.workflow_run.name == 'Build Harvington site' && '["harvington"]' || '["lenches"]') || github.event.inputs.site && format('["{0}"]', github.event.inputs.site) || '["lenches","harvington"]') }}
+    concurrency:
+      group: live-notice-${{ matrix.site }}
+      cancel-in-progress: false
+    env:
+      SITE: ${{ matrix.site }}
     steps:
       - uses: actions/checkout@v7
         with:

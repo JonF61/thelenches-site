@@ -344,8 +344,8 @@ async function readDraft(env, range) {
 const isMain = (env) => !env.SITE || env.SITE === DEFAULT_SITE;
 const EMPTY = { headers: [], rows: [] };
 
-// The daily diagnostic checks every site but writes its Health rows to the Lenches Sheet only, so
-// every panel reads Health from there (lenv; 17 Nov, Jon: Harvington's chip said "no runs").
+// The daily diagnostic's Lenches run carries every site's problems into the Lenches Sheet's Health
+// row (22 Dec; scripts/diagnostic), so every panel reads Health from there (lenv; 17 Nov, Jon: Harvington's chip said "no runs").
 async function state(env, email, lenv = env) {
   const main = isMain(env);
   const photosRead = main ? readTable(env, 'Photos') : Promise.resolve(EMPTY);

@@ -1,4 +1,6 @@
 name: Newsletter build and send
+# The site at the end is read by the Worker's watchdog (worker/src/index.js recentRuns).
+run-name: Newsletter build and send (${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }})
 
 # Step 5b. Fired by the Cloudflare Worker (repository_dispatch "newsletter"):
 # Thu 06:30 build, 08:00 autosend, 12:00 + 17:00 remind; Send and Rebuild buttons
@@ -13,6 +15,10 @@ on:
     types: [newsletter]
   workflow_dispatch:
     inputs:
+      site:
+        description: "Site (lenches or harvington)"
+        required: false
+        default: lenches
       action:
         description: "build / send / remind / autosend / resend (failed addresses of a sent issue)"
         type: choice

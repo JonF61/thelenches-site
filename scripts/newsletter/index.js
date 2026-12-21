@@ -19,7 +19,7 @@
 // button) of the issue exactly as last built, to preview_to, then marks it tested.
 'use strict';
 
-const { SITE_REL, siteConfig } = require('../../lib/site.js');
+const { SITE_REL, siteConfig, shortName } = require('../../lib/site.js');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -121,8 +121,10 @@ async function main() {
     throw new Error(`Issue ${issueDate} has already been sent (or is sending); not rebuilding`);
   }
 
+  const shared = await sharedPending(g, pending);
+  const missingNote = shared.missing.length ? `items from the ${shared.missing.map(shortName).join(' and ')} Sheet are missing (it could not be read): Rebuild to include them` : '';
   const model = select({
-    issueDate, pending: await sharedPending(g, pending), issues, settings, sources, jpegFor, cutoff,
+    issueDate, pending: shared, issues, settings, sources, jpegFor, cutoff,
     whatson: loadWhatson(),
     bins: readJson(`${SITE_REL}/_data/bins.json`),
     siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`),
@@ -156,7 +158,7 @@ async function main() {
     built_at: new Date().toISOString(),
     tested_at: '',
     snapshot,
-    notes: [model.holiday ? 'holiday mode' : '', model.empty ? 'EMPTY' : '', cutoffNote].filter(Boolean).join('; '),
+    notes: [model.holiday ? 'holiday mode' : '', model.empty ? 'EMPTY' : '', missingNote, cutoffNote].filter(Boolean).join('; '),
   };
   if (existing.length) {
     await g.updateRow('Issues', existing[existing.length - 1]._row, fields);
@@ -192,7 +194,7 @@ async function main() {
     const status = shadow ? 'shadow' : 'tested';
     const actions = buttons({ issueDate, hash: issue.hash, settings, subscribers, dns, pending });
     // Approval or publish runs still going after waitruns.js gave up: preview banner only.
-    const warning = str(process.env.BUILD_WAIT_NOTE);
+    const warning = [str(process.env.BUILD_WAIT_NOTE), missingNote && `Warning: ${missingNote}.`].filter(Boolean).join(' ');
     const preview = wrapPreview(forPreview(issue), { testTo, status, warning, ...actions });
     await sendChecked({
       to: previewTo, subject: preview.subject, html: preview.html, text: preview.text, fromName,
