@@ -3,6 +3,8 @@
 # failures and a count. Run by tests.yml on every pull request, and by hand before pushing.
 # The browser checks (worker/test/ui-*.check.mjs) need Playwright and aren't included.
 cd "$(dirname "$0")/.." || exit 1
+# On GitHub every process that loads lib/claudeusage.js would start counting Claude calls.
+export CLAUDE_USAGE_OFF=1
 out=$(mktemp)
 passed=0
 failed=()
