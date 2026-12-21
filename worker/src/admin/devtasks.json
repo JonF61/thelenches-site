@@ -12,6 +12,11 @@
       "added": "2026-12-14"
     },
     {
+      "task": "Build history entry owed for the 21 Dec weekly review (two date-bound tests fixed: test-linkask pins the clock for its chaser-not-due check, test-shared-items matches notices on title and body since both sites have a notice titled Christmas and New Year bin collections; 2 event files over 30 days past deleted): the Claude Docs connector wasn’t available in the routine session.",
+      "kryten": true,
+      "added": "2026-12-21"
+    },
+    {
       "task": "Build history entry owed for PR 656 (7 Dec weekly review: Abbots Morton church photo restored on the Lenches page, now in both sites' images/churches with \"dir\": \"churches\"): the Claude Docs connector wasn't available in the weekly review session.",
       "added": "2026-12-07",
       "kryten": true

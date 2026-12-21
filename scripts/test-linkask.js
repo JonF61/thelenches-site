@@ -103,7 +103,11 @@ assert.match(bc.body, /links to thelenches\.org\.uk and harvingtonvillage\.org\.
   assert.ok(r2.viaOther);
   assert.match(R.planLinkAsk(other['Link partners'][0], R.bothReplies([], [tabs.Replies]), '2027-01-01', otherSite).error, /other site/);
   // Its chaser from this site covers both.
+  // Pinned to the day after the request (21 Dec 2026: with the real clock the 21-day chaser fell due on 18 Dec).
+  const realNow = Date.now;
+  Date.now = () => Date.parse('2026-11-28T12:00:00Z');
   const chaser = await draftLinkAsk('pc');
+  Date.now = realNow;
   assert.strictEqual(chaser, null, 'not due yet');
 
   // Known through a Contacts row (no Gmail hit), one site only: the shorter wording.

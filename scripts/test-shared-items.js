@@ -44,11 +44,15 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'sites', 'lenches', 'items', 'notices');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 const lenchesOnly = files.filter((n) => !sitesFor(n, 'x').includes('harvington')).map((n) => n.title);
-const harvOnly = files.filter((n) => !sitesFor(n, 'x').includes('lenches')).map((n) => n.title);
 // Every parish council notice on file (if any: expired files are tidied away) is Lenches-only.
 ok(files.filter((n) => /South Lenches Parish Council/.test(n.title)).every((n) => lenchesOnly.includes(n.title)), 'parish council notices are Lenches-only');
-ok(!H.notices.some((n) => lenchesOnly.includes(n.title)), 'Harvington leaves out the Lenches-only notices');
-ok(!L.notices.some((n) => harvOnly.includes(n.title)), 'the Lenches leaves out the Harvington-only notices');
+// Matched on title and body: each site may have its own notice with the same title (21 Dec 2026: both
+// sites' "Christmas and New Year bin collections", one per site, with different dates).
+const noticeKey = (n) => `${n.title}\n${n.body}`;
+const lenchesOnlyKeys = files.filter((n) => !sitesFor(n, 'x').includes('harvington')).map(noticeKey);
+ok(!H.notices.some((n) => lenchesOnlyKeys.includes(noticeKey(n))), 'Harvington leaves out the Lenches-only notices');
+const harvOnlyKeys = files.filter((n) => !sitesFor(n, 'x').includes('lenches')).map(noticeKey);
+ok(!L.notices.some((n) => harvOnlyKeys.includes(noticeKey(n))), 'the Lenches leaves out the Harvington-only notices');
 eq(H.notices.length, files.length - lenchesOnly.length, 'Harvington shows every other Lenches notice');
 
 // Pictures: a shared item's image is found in its own site's folder.
