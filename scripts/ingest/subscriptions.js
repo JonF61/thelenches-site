@@ -11,6 +11,7 @@
 // Never logs the address: this repo's Actions logs are public.
 'use strict';
 
+const fs = require('fs');
 const g = require('./google');
 
 const { SITES, siteConfigFor, siteConfig } = require('../../lib/site');
@@ -40,15 +41,15 @@ async function applyListRequest(kind, address, stamp, opts = {}) {
 
   if (kind === 'unsubscribe') {
     if (!onDns) {
-      await g.appendRows('Do Not Send', [{
-        email, reason: 'asked by email', source: 'email to website@', date, added_at: stamp,
-        notes: 'added automatically by Holly',
-      }]);
+      await g.appendRows('Do Not Send', [doNotSendRow(email, {
+        reason: 'asked by email', source: 'email to website@', notes: 'added automatically by Holly',
+      }, stamp, rows)]);
     }
-    // Already on Do Not Send with no Subscribers row left: nothing new to tell Jon.
-    if (!onDns || rows.length) {
-      try { await removeFromSubscribers(email, 'email'); } catch (err) {
-        console.warn(`Subscribers tidy after an unsubscribe failed: ${err && err.message ? err.message : err}`);
+    if (rows.length) askForTidy();
+    // Already on Do Not Send: Jon has been told before.
+    if (!onDns) {
+      try { await tellJon(email, 'email', rows.length); } catch (err) {
+        console.warn(`Email to Jon after an unsubscribe failed: ${err && err.message ? err.message : err}`);
       }
     }
     return { done: onDns ? 'already_off' : 'unsubscribed' };
@@ -121,15 +122,29 @@ async function subscribeContacts(addresses, stamp) {
   return { added: plan.add.length, already: plan.already, offList: plan.offList, unusable: plan.unusable };
 }
 
+// A Do Not Send row: the tab's date columns are subscribed_date (kept from their Subscribers
+// row) and unsubscribed_date. Until 22 Dec only date/added_at were written, headers the tab
+// doesn't have, so the dates were blank.
+function doNotSendRow(email, fields, stamp, subscriberRows = []) {
+  return { email, ...fields, subscribed_date: String((subscriberRows[0] || {}).subscribed_date || ''), unsubscribed_date: subscribedDate(stamp) };
+}
+
 // Unsubscribed people leave Subscribers altogether (Jon, 14 Nov): once an address is on
 // Do Not Send (which still keeps them off the newsletter and stops anything re-adding
-// them), every Subscribers row for it is deleted, and Holly emails Jon to say so.
+// them), Holly emails Jon and every Subscribers row for it is deleted.
+// The deleting is a job of its own (tidy-subscribers.js; unsubscribe.yml and ingest.yml), one at
+// a time per site: rows are deleted by number, so two people leaving at the same moment could
+// have deleted a third person's row (22 Dec 2026). askForTidy tells the workflow to run it.
+function askForTidy() {
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'tidy=true\n');
+}
 // how: 'link' (the newsletter's unsubscribe link) | 'email' (asked Holly by email).
 const HOW = { link: 'using the unsubscribe link in the newsletter', email: 'by emailing website@' };
 
+// removed: how many Subscribers rows they had.
 function unsubscribedEmail(email, how, removed) {
   const did = removed
-    ? `I've added them to Do Not Send and deleted their row from the Subscribers tab${removed > 1 ? ` (${removed} rows)` : ''}.`
+    ? `I've added them to Do Not Send, and their row${removed > 1 ? `s (${removed})` : ''} in the Subscribers tab will be deleted in the next few minutes.`
     : "I've added them to Do Not Send. They had no row in the Subscribers tab to delete.";
   const text = [
     'Hi Jon,', '',
@@ -142,20 +157,16 @@ function unsubscribedEmail(email, how, removed) {
   return { subject: `Unsubscribed: ${email}`, text, html };
 }
 
-async function removeFromSubscribers(email, how, deps = { g }) {
-  const e = lc(email);
-  const rows = (await deps.g.readTable('Subscribers')).filter((r) => lc(r.email) === e);
-  const removed = rows.length ? await deps.g.deleteRows('Subscribers', rows.map((r) => r._row)) : 0;
+async function tellJon(email, how, removed, deps = { g }) {
   const { settings } = await deps.g.readSettings();
   await deps.g.sendMail({
     to: process.env.ALERT_TO || process.env.GMAIL_USER,
-    ...unsubscribedEmail(e, how, removed),
+    ...unsubscribedEmail(lc(email), how, removed),
     fromName: deps.g.fromNameFor(settings),
   });
-  return removed;
 }
 
-// One-off tidy (14 Nov): every Subscribers row whose address is on Do Not Send.
+// The tidy: every Subscribers row whose address is on Do Not Send.
 // Returns the rows to delete (pure, for the test).
 function planTidy(subscribers, dns) {
   const off = new Set(dns.map((r) => lc(r.email)).filter(Boolean));
@@ -164,5 +175,5 @@ function planTidy(subscribers, dns) {
 
 module.exports = {
   applyListRequest, offListFrom, loadOffList, planContactSubscriptions, subscribeContacts,
-  removeFromSubscribers, unsubscribedEmail, planTidy,
+  tellJon, askForTidy, doNotSendRow, unsubscribedEmail, planTidy,
 };

@@ -12,6 +12,7 @@
 // approve (Pending people_in_image; Photos people identifiable/children/unknown).
 
 import { validPayload, cleanReason, cleanBody } from '../core.js';
+import { ownDomains } from '../sites.js';
 
 export const PENDING_ACTIONS = ['approve', 'approve_own', 'approve_rewrite', 'reject', 'done', 'trust', 'merge', 'replace'];
 export const REPLY_ACTIONS = { approve: 'send', reject: 'skip', edit: 'edit', redraft: 'redraft', close: 'close' };
@@ -19,7 +20,6 @@ export const PHOTO_ACTIONS = { approve: 'approved', reject: 'rejected' };
 const APPROVING = new Set(['approve', 'approve_own', 'approve_rewrite', 'trust', 'replace']);
 const PHOTO_CONSENT = new Set(['identifiable', 'children', 'unknown']);
 const NOT_TRUSTABLE = /@(.+\.)?(facebook\.com|facebookmail\.com)$/i;
-const OWN_DOMAIN = 'thelenches.org.uk';
 
 export const truthy = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v ?? '').trim());
 const norm = (s) => String(s || '').trim().toLowerCase();
@@ -42,7 +42,7 @@ export function trustKeyFor(row, sources) {
     return feed ? norm(feed.match) : '';
   }
   const addr = norm(addressOf(row.from));
-  if (!addr || NOT_TRUSTABLE.test(addr) || addr.endsWith(`@${OWN_DOMAIN}`)) return '';
+  if (!addr || NOT_TRUSTABLE.test(addr) || ownDomains().some((d) => addr.endsWith(`@${d}`))) return '';
   return addr;
 }
 

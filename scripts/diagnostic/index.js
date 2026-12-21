@@ -643,6 +643,12 @@ async function checkRoutines() {
   stats.routines = `${rows.length} routine rows`;
 }
 
+// Today's copy of this site's Sheet (scripts/backup, the step before this one).
+async function checkBackup() {
+  const p = await require('../backup').backupProblem();
+  if (p) problem(p);
+}
+
 // Each other site's row from this morning's run of its own checks: its problems become this
 // row's, named, and its fixes notes. No row in the last few hours is itself a problem.
 const OTHER_ROW_MAX_MS = 3 * 60 * 60 * 1000;
@@ -700,6 +706,7 @@ async function main() {
   if (ctx.sheetsOk) {
     await safe('Log requeue', () => checkLog(pastFixes));
     await safe('Replies', checkReplies);
+    await safe('Backup', checkBackup);
     await safe('Pending', countStalePending);
     await safe('Bounces', checkBounces);
     await safe('Routine runs', checkRoutines);

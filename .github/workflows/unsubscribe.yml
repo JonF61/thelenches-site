@@ -8,6 +8,11 @@ on:
   repository_dispatch:
     types: [unsubscribe]
   workflow_dispatch:
+    inputs:
+      site:
+        description: "Site (lenches or harvington)"
+        required: false
+        default: lenches
 
 permissions:
   contents: read
@@ -20,7 +25,10 @@ env:
 
 jobs:
   unsubscribe:
+    if: github.event_name == 'repository_dispatch'
     runs-on: ubuntu-latest
+    outputs:
+      tidy: ${{ steps.off.outputs.tidy }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -29,17 +37,36 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Add to Do Not Send and remove from Subscribers
-        if: github.event_name == 'repository_dispatch'
+      - name: Add to Do Not Send
+        id: off
         run: node scripts/newsletter/unsubscribe.js
         env:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           APPROVAL_SIGNING_KEY: ${{ secrets.APPROVAL_SIGNING_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           SUB_ID: ${{ github.event.client_payload.id }}
+
+  # Deletes the Subscribers rows of people on Do Not Send, one job at a time per site (shared with
+  # ingest.yml): rows are deleted by number, so two at once could delete the wrong person. If a
+  # waiting job is replaced by a newer one, the newer one does both.
+  tidy:
+    needs: unsubscribe
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.unsubscribe.outputs.tidy == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: subscribers-tidy-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Remove Do Not Send people from Subscribers
-        if: github.event_name == 'workflow_dispatch'
         run: node scripts/newsletter/tidy-subscribers.js
         env:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          TIDY_QUIET: ${{ github.event_name != 'workflow_dispatch' }}

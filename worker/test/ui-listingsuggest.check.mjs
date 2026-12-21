@@ -1,6 +1,6 @@
 // worker/test/ui-listingsuggest.check.mjs
 // Browser check of Suggest a tradesperson / somewhere to eat, on desktop and phone sizes:
-//  1. the built Local trades and Where to eat pages (needs an Eleventy build): the form at the
+//  1. the built Where to eat page (Local trades is retired) (needs an Eleventy build): the form at the
 //     foot with the approved labels and note, no "Tell us" line, Send suggestion posts every
 //     field plus the Turnstile token to the Worker's /sg (both mocked), the thanks shows, and
 //     no sideways scroll;
@@ -28,7 +28,7 @@ try { ({ chromium } = require('playwright')); } catch {
 }
 const SHOTS = process.env.SHOTS || '';
 const ROOT = path.resolve('_site');
-if (!fs.existsSync(path.join(ROOT, 'living-here/trades/index.html'))) {
+if (!fs.existsSync(path.join(ROOT, 'living-here/eat/index.html'))) {
   console.error('ui-listingsuggest: build the site first (npx @11ty/eleventy)');
   process.exit(1);
 }
@@ -95,7 +95,6 @@ try {
     });
     await page.route(/cloudflareinsights|static\.cloudflare/, (route) => route.abort());
     for (const [url, kind, heading, tradeLabel] of [
-      ['/living-here/trades/', 'trades', 'Suggest a tradesperson', 'Trade *'],
       ['/living-here/eat/', 'eat', 'Suggest somewhere to eat', 'Type, e.g. pub, café *'],
     ]) {
       await page.goto(base + url);

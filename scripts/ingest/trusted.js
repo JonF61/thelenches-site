@@ -26,7 +26,9 @@ const PANEL_FIRST = true;
 // approve those (2 Nov), so they keep their source's old behaviour.
 const ROADWORKS = /one\.network/i;
 const panelFirst = (item) => PANEL_FIRST && !ROADWORKS.test(String((item && item.link_url) || ''));
-const OWN_DOMAIN = 'thelenches.org.uk';
+// Every site's own domain (22 Dec 2026: Harvington's counts too).
+const { SITES, siteConfigFor } = require('../../lib/site');
+const OWN_DOMAINS = SITES.map((s) => String(siteConfigFor(s).domain || '').toLowerCase()).filter(Boolean);
 // Facebook notification mail is never a source in its own right.
 const NOT_TRUSTABLE = /@(.+\.)?(facebook\.com|facebookmail\.com)$/i;
 
@@ -51,7 +53,7 @@ function sourceKeyFor(row, sources) {
     return feed ? { key: norm(feed.match), type: 'feed', label: feed.source } : null;
   }
   const addr = norm(g.addressOf(row.from));
-  if (!addr || NOT_TRUSTABLE.test(addr) || addr.endsWith(`@${OWN_DOMAIN}`)) return null;
+  if (!addr || NOT_TRUSTABLE.test(addr) || OWN_DOMAINS.some((d) => addr.endsWith(`@${d}`))) return null;
   const name = String(row.from || '').replace(/<[^>]*>/, '').replace(/"/g, '').trim();
   return { key: addr, type: 'email', label: name && norm(name) !== addr ? name : row.source || '' };
 }

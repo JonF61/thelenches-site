@@ -176,11 +176,40 @@ function decideStatus(item, mode, holiday) {
   return 'pending';
 }
 
+// Holiday mode publishes without Jon, so what he'd most want to see first still waits (22 Dec 2026,
+// from the repo review): items Holly was unsure of, anonymous emails, and anyone who has never had
+// an item approved. Returns why, or ''. knownSender: senderKnown below; feeds are always known.
+function holidayHold(item, { anonymous = false, knownSender = true } = {}) {
+  if (!(Number(item.confidence) >= LOW_CONFIDENCE)) return 'Holly is unsure of it';
+  if (anonymous) return 'anonymous email';
+  if (!knownSender) return 'first item from this sender';
+  return '';
+}
+
+// Has Jon let something from this address through before (on either site), or trusted it?
+const SENT_IN_BEFORE = new Set(['approved', 'auto', 'done']);
+function senderKnown(address, ctx) {
+  const a = String(address || '').trim().toLowerCase();
+  if (!a) return false;
+  if (ctx.trusted && ctx.trusted.has(a)) return true;
+  return [...(ctx.existing || []), ...(ctx.otherExisting || [])]
+    .some((r) => SENT_IN_BEFORE.has(String(r.status || '').trim().toLowerCase()) && g.addressOf(r.from) === a);
+}
+
 /* -------------------------------------------------------------- process -- */
 
 async function processMessage(id, ctx) {
   const msg = await g.getMessage(id);
   const received = londonDateTime(msg.internalDate);
+  // An earlier run added this email's items but stopped before logging it: never add them twice.
+  const added = (ctx.existing || []).filter((r) => r.message_id === msg.id);
+  if (added.length) {
+    if (!(ctx.replies || []).some((r) => r.message_id === msg.id)) {
+      ctx.replyErrors += 1; // fails the run, so Jon hears that nobody has been thanked
+      console.error(`${id}: items were already added but no reply was drafted; reply by hand if it needs one.`);
+    }
+    return { status: 'ok', received, source: added[0].source, items: added.length, error: 'Items already added by an earlier run; not added again' };
+  }
   const source = matchSource(msg, ctx.sources);
   if (!source) {
     return { status: 'skipped', received, source: '', items: 0, error: 'No matching source in Settings' };
@@ -263,6 +292,7 @@ async function processMessage(id, ctx) {
   if (found.some(Boolean)) console.log(`${id}: ${found.filter(Boolean).length} item(s) already listed.`);
 
   const link = g.gmailLink(msg);
+  const knownSender = source.mode === 'auto' || senderKnown(msg.fromAddress, ctx);
   const rows = items.map((item, n) => {
     const img = item.image_index >= 0 ? images[item.image_index] : null;
     const repeat = findRepeat(item, img && img.hash, ctx.existing);
@@ -288,6 +318,12 @@ async function processMessage(id, ctx) {
       decided = { ...decided, status: 'pending' }; // never published as a new item, in any mode
     }
     if (cross) decided = { ...decided, status: 'pending' };
+    const hold = ctx.holiday && decided.status === 'auto'
+      ? holidayHold(item, { anonymous: result.anonymous, knownSender }) : '';
+    if (hold) {
+      noteParts.push(`Waiting although holiday mode is on: ${hold}`);
+      decided = { ...decided, status: 'pending' };
+    }
     decided = holdRegular(item, decided, noteParts);
     if (item.sites) noteParts.push(`Holly: only for the ${site.shortName(item.sites)} website${item.sites_reason ? `: ${item.sites_reason}` : ''}`);
     if (item.holly_note) noteParts.push(`Holly: ${item.holly_note}`);
@@ -521,7 +557,7 @@ async function main() {
   if (!automatic || RSS_HOURS.includes(londonHour(Date.now()))) {
     try {
       const r = await rss.run(ctx, logById, londonMidnightEpoch(rssStartYmd) * 1000,
-        { londonDateTime, findRepeat, decideStatus });
+        { londonDateTime, findRepeat, decideStatus, holidayHold });
       failed += r.failed;
       gaveUp += r.gaveUp;
     } catch (err) {
@@ -601,4 +637,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, findRepeat, offListReason, offListAlertText };
+module.exports = { main, processMessage, holidayHold, senderKnown, decideStatus, findRepeat, offListReason, offListAlertText };

@@ -22,6 +22,7 @@
 const { SITE_REL, siteConfig, shortName } = require('../../lib/site.js');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const zlib = require('zlib');
 const g = require('../ingest/google');
 const { select, deadlineFor } = require('./select');
@@ -38,7 +39,9 @@ const SITE = String(siteConfig().url || 'https://thelenches.org.uk').replace(/\/
 const FROM = String(siteConfig().email || 'website@thelenches.org.uk');
 const SNAPSHOT_MAX = 45000; // a Sheets cell holds 50,000 characters
 // Hard limits: a Sheet edit can never point a test or preview at anyone else.
-const TEST_ALLOWED = ['jon@alphaquad.co.uk'];
+// The one test address, as its SHA-256: this repo is public, so the address itself is only in the
+// Sheet (Settings test_to). To change it: printf %s new@address | sha256sum
+const TEST_ALLOWED_SHA256 = 'cc6054ff611f54131f52f7f6c0e977a81864cbbec11eddad7fc9ab7cde63f442';
 // The team inbox only (repo secret GMAIL_USER, so the address isn't in the public repo or logs).
 const PREVIEW_ALLOWED = [String(process.env.GMAIL_USER || '').trim().toLowerCase()].filter(Boolean);
 
@@ -77,6 +80,14 @@ function jpegFor(webpUrl) {
   return require('../../lib/whatson').imageFile(rel) ? `${SITE}${rel}` : '';
 }
 
+function testRecipient(value) {
+  const addr = str(value).toLowerCase();
+  if (crypto.createHash('sha256').update(addr).digest('hex') !== TEST_ALLOWED_SHA256) {
+    throw new Error('Settings test_to is blank or not the allowed test address (scripts/newsletter/index.js TEST_ALLOWED_SHA256)');
+  }
+  return addr;
+}
+
 function recipient(value, allowed, name) {
   const addr = str(value || allowed[0]).toLowerCase();
   if (!allowed.includes(addr)) throw new Error(`${name} "${addr}" is not allowed (allowed: ${allowed.join(', ')})`);
@@ -97,6 +108,15 @@ async function sendChecked(opts) {
   return id;
 }
 
+// Throws if the issue has been sent or is sending. Builds and sends have separate queues, so this
+// is read again just before each write that would replace the issue or its status (22 Dec 2026).
+async function stopIfSent(issueDate) {
+  const rows = (await g.readTable('Issues')).filter((r) => str(r.issue_id) === issueDate);
+  if (rows.some((r) => ['sent', 'sending'].includes(str(r.status).toLowerCase()))) {
+    throw Object.assign(new Error(`Issue ${issueDate} has already been sent (or is sending); not rebuilding`), { sent: true });
+  }
+}
+
 async function main() {
   const today = londonDate(Date.now());
   const issueDate = str(process.env.ISSUE_DATE) || comingThursday(today);
@@ -113,7 +133,7 @@ async function main() {
     g.readSettings(), g.readTable('Pending'), g.readTable('Issues'),
     g.readTable('Subscribers'), g.readTable('Do Not Send'),
   ]);
-  const testTo = recipient(settings.test_to, TEST_ALLOWED, 'test_to');
+  const testTo = testRecipient(settings.test_to);
   const previewTo = recipient(settings.preview_to, PREVIEW_ALLOWED, 'preview_to');
 
   const existing = issues.filter((r) => str(r.issue_id) === issueDate);
@@ -160,6 +180,7 @@ async function main() {
     snapshot,
     notes: [model.holiday ? 'holiday mode' : '', model.empty ? 'EMPTY' : '', missingNote, cutoffNote].filter(Boolean).join('; '),
   };
+  await stopIfSent(issueDate); // building took a while: a send may have started since
   if (existing.length) {
     await g.updateRow('Issues', existing[existing.length - 1]._row, fields);
   } else {
@@ -189,7 +210,7 @@ async function main() {
       to: testTo, subject: issue.subject, html: test.html, text: test.text, fromName,
       headers: { ...test.headers, 'Auto-Submitted': 'auto-generated', Precedence: 'bulk' },
     });
-    console.log(`Test copy sent to ${testTo}.`);
+    console.log('Test copy sent.');
 
     const status = shadow ? 'shadow' : 'tested';
     const actions = buttons({ issueDate, hash: issue.hash, settings, subscribers, dns, pending });
@@ -202,6 +223,7 @@ async function main() {
     });
     console.log(`Preview sent to ${previewTo}${actions.send ? ` (button: ${actions.send.label})` : ' (no Send button)'}.`);
 
+    await stopIfSent(issueDate);
     await g.updateRow('Issues', rowNumber, {
       status,
       tested_at: new Date().toISOString(),
@@ -209,6 +231,7 @@ async function main() {
     });
     console.log(`Issues row ${rowNumber}: ${status}.`);
   } catch (err) {
+    if (err.sent) throw err; // never write over a send
     await g.updateRow('Issues', rowNumber, {
       status: 'failed',
       notes: `failed: ${String((err && err.message) || err)}`.slice(0, 300),
@@ -244,6 +267,7 @@ async function previewOnly(issueDate) {
     headers: { 'Auto-Submitted': 'auto-generated' },
   });
   console.log(`Preview sent to ${previewTo}${actions.send ? ` (button: ${actions.send.label})` : ' (no Send button)'}; no test copy.`);
+  await stopIfSent(issueDate);
   await g.updateRow('Issues', row._row, {
     status: next,
     tested_at: new Date().toISOString(),
@@ -252,7 +276,11 @@ async function previewOnly(issueDate) {
   console.log(`Issues row ${row._row}: ${next}.`);
 }
 
-main().catch((err) => {
-  console.error('Fatal:', err && err.stack ? err.stack : err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Fatal:', err && err.stack ? err.stack : err);
+    process.exit(1);
+  });
+}
+
+module.exports = { testRecipient, stopIfSent };

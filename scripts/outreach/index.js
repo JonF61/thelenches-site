@@ -19,14 +19,15 @@
 
 const path = require('path');
 // The site's name (18 Nov: a Harvington draft called itself the Lenches website).
-const SITE_NAME = require('../../lib/site').siteConfig().name || 'The Lenches';
+const { siteConfig } = require('../../lib/site');
+const SITE_NAME = siteConfig().name || 'The Lenches';
 const { pathToFileURL } = require('url');
 const g = require('../ingest/google');
 const replies = require('../ingest/replies');
 const feedback = require('../ingest/feedback');
 
 const TZ = 'Europe/London';
-const SUBMIT_URL = 'https://thelenches.org.uk/contact/#submit';
+const SUBMIT_URL = `${String(siteConfig().url || 'https://thelenches.org.uk').replace(/\/+$/, '')}/contact/#submit`;
 const MAX_CHARS = 1300;
 const MAX_SUBJECT = 80;
 

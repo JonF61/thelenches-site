@@ -638,7 +638,7 @@ export const CLIENT_JS = String.raw`
     var hol = S.data.holiday;
     var turnOn = !hol.on;
     var msg = turnOn
-      ? 'Turn holiday mode ON?\n\nWhile it is on, nobody is choosing: the newsletter can send itself on Thursday and replies that normally wait for you can go out automatically.'
+      ? 'Turn holiday mode ON?\n\nWhile it is on, nobody is choosing: the newsletter can send itself on Thursday and replies that normally wait for you can go out automatically. Most emailed items publish without you; those from new or anonymous senders, or that Holly is unsure of, still wait.\n\nEach site has its own switch.'
       : 'Turn holiday mode OFF?\n\nSends and replies wait for your approval again.';
     if (!window.confirm(msg)) return;
     var r = await edit('Settings', '', 'holiday_mode', hol.value, turnOn ? 'TRUE' : 'FALSE');
