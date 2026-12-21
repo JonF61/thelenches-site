@@ -121,6 +121,15 @@ module.exports = async function (eleventyConfig) {
     return groups;
   });
 
+  // Happy New Year line before the January section of the Events page (20 Dec 2026, Jon):
+  // only for the coming January, from 1 Dec to 6 Jan (UK time; the nightly rebuild takes it down).
+  eleventyConfig.addFilter("newYearMonth", (label) => {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    const [y, m, d] = today.split("-").map(Number);
+    const year = m === 12 ? y + 1 : (m === 1 && d <= 6 ? y : 0);
+    return year ? label === `January ${year}` ? year : 0 : 0;
+  });
+
   // Join two lists, e.g. hand-written sites/<site>/items/ items plus pipeline.json items
   eleventyConfig.addFilter("merge", (a, b) => [...(a || []), ...(b || [])]);
 

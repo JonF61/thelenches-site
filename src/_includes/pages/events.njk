@@ -20,6 +20,11 @@
   {%- endif %}{% endfor %}
   {% set groups = upcomingEvents | byMonth %}
   {% for g in groups %}
+  {%- set nyYear = g.label | newYearMonth %}
+  {%- if nyYear %}
+  {#- Happy New Year line (20 Dec 2026, Jon): .eleventy.js newYearMonth. -#}
+  <p class="ny-msg" data-pagefind-ignore><span class="ny-big">Happy New Year!</span> Best wishes for {{ nyYear }} to everyone in {{ "the villages" if site.site == "lenches" else site.name }} from the volunteers behind this website.</p>
+  {%- endif %}
   <section class="month">
     <h2 class="list-label" id="{{ g.label | slugify }}">{{ g.label }}</h2>
     {% for e in g.items %}
