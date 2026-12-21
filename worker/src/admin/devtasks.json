@@ -2,7 +2,7 @@
   "_help": "Development tasks outstanding, shown on the admin panel's Summary page. Kept by Kryten: add, update or remove entries at the end of each job. task: what is to be done; waiting: who or what it waits on (optional); added: YYYY-MM-DD; kryten: true = Kryten's own carry-over, done at the start of the next session (shown with a Kryten badge).",
   "tasks": [
     {
-      "task": "After 18 Dec: change the Golden Cross Where to eat highlight (both sites' eat.json) from \"Reopens on Friday 18 December after refurbishment\" to a normal description, checking its Facebook page for opening hours or food.",
+      "task": "Golden Cross Where to eat highlight (both sites' eat.json) now says \"Reopened on Friday 18 December after refurbishment\" (20 Dec, Rimmer fix): replace it with a normal description once its Facebook page gives opening hours or food.",
       "kryten": true,
       "added": "2026-12-16"
     },
@@ -275,10 +275,6 @@
     {
       "task": "Where to eat, next steps (Jon, 27 Nov: work in progress; built: filters, tags, highlights, pictures for 24 of 25 places (website screenshots and Geograph photos), distances, Nearest first, a map and 13 more Pershore/Evesham places, PR 588): photos of the places themselves for Bishampton Village Store, Coffee#1, Karma, Saffron Lounge and Jelly Pickle Jam (their cards show Geograph photos of the village or street for now; ask them through the yearly check, or take some). Not added (trading not confirmed 27 Nov; add if Jon confirms): Star Inn and Benvenuti (Pershore), Casa la Cucina, Blue Lagoon, Jimmy Pickles, Cornmill Yard Café, Shunarga, Raphael’s at Hampton Ferry. Harvington’s page (PR 594) copies 26 Lenches places within 6 miles: when a shared place changes, change both sites’ eat.json. Gaps (1 Dec): fill the missing phone, food, highlight and tag details (dogs, children, step-free, fire) from the yearly listing check replies; their own websites could not be read automatically for Coach and Horses, Ivy Inn, Bull’s Head, Saffron Lounge, Karma, Jelly Pickle Jam, Regal, The Bear, Millers Arms, Wayside and the Facebook-only places.",
       "kryten": true,
-      "added": "2026-11-27"
-    },
-    {
-      "task": "Golden Cross (Harvington) closed for refurbishment (Jon, 27 Nov): when it reopens, remove the 'Closed for refurbishment' highlight from both sites' eat.json and check its details.",
       "added": "2026-11-27"
     },
     {
