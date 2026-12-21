@@ -1,4 +1,6 @@
 name: Ingest Pipeline label
+# The site at the end is read by the Worker's watchdog (worker/src/index.js recentRuns).
+run-name: Ingest Pipeline label (${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }})
 
 on:
   schedule:
@@ -7,6 +9,10 @@ on:
     - cron: "17 5-22 * * *"
   workflow_dispatch:
     inputs:
+      site:
+        description: "Site (lenches or harvington)"
+        required: false
+        default: lenches
       start_date:
         description: "Override start date (YYYY-MM-DD) for testing; blank = Settings F3"
         required: false

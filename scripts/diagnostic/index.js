@@ -9,6 +9,12 @@
 // Tokens: GITHUB_TOKEN (actions: write) for runs, re-runs, job logs, re-enabling;
 // DISPATCH_TOKEN (checked for validity; opens issues; keep-alive commit).
 //
+// Sites (22 Dec 2026): diagnostic.yml runs this once per site. Every site but the Lenches gets
+// its own checks only (site, DNS, Log, Replies, Pending, bounces, feeds), saved to its own Sheet's
+// Health tab, and never alerts by itself. The Lenches run, last, adds the shared checks and
+// carries each other site's problems into its own row ("Harvington: ..."), so one row, one
+// alert and the panel cover every site.
+//
 // RSS: fetches each enabled feed itself (ingestion's fetch warnings are console-only).
 // Problems only from the Settings start_date on; before that, notes only.
 'use strict';
@@ -22,12 +28,13 @@ const { google } = require('googleapis');
 const g = require('../ingest/google');
 
 const REPO = process.env.GITHUB_REPOSITORY || 'JonF61/thelenches-site';
-const SITE_HOST = process.env.SITE_HOST || 'thelenches.org.uk';
 const WORKER_URL = (process.env.WORKER_URL || 'https://approvals.lenches.workers.dev').replace(/\/+$/, '');
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5-20251001';
 const DKIM_SELECTOR = process.env.DKIM_SELECTOR || 'google';
 // Every site's Pipeline label (site.json gmailLabel; Harvington stage 4b); GMAIL_LABEL adds one.
-const { SITES, siteConfigFor } = require('../../lib/site');
+const { SITES, SITE, siteConfig, siteConfigFor, otherSites, shortName } = require('../../lib/site');
+const SITE_HOST = process.env.SITE_HOST || siteConfig().domain;
+const MAIN = SITE === 'lenches';     // the run that does the shared checks and alerts
 const GMAIL_LABELS = [...new Set([process.env.GMAIL_LABEL, ...SITES.map((s) => siteConfigFor(s).gmailLabel)]
   .map((l) => String(l || '').trim()).filter(Boolean))];
 const TZ = 'Europe/London';
@@ -636,6 +643,32 @@ async function checkRoutines() {
   stats.routines = `${rows.length} routine rows`;
 }
 
+// Each other site's row from this morning's run of its own checks: its problems become this
+// row's, named, and its fixes notes. No row in the last few hours is itself a problem.
+const OTHER_ROW_MAX_MS = 3 * 60 * 60 * 1000;
+async function checkOtherSites() {
+  for (const site of otherSites()) {
+    if (!String(siteConfigFor(site).sheetId || '').trim()) continue;
+    const name = shortName(site);
+    let row;
+    try {
+      row = (await g.readOtherTable(site, 'Health')).pop();
+    } catch (e) {
+      problem(`${name}: Google Sheet unreadable`, errText(e));
+      continue;
+    }
+    // Both stamps are UK wall-clock times, so they compare directly.
+    const age = sheetMs(londonStamp(Date.now())) - sheetMs(row && row.date);
+    if (!(age <= OTHER_ROW_MAX_MS)) {
+      problem(`${name}: its daily checks did not finish`, `last row ${(row && row.date) || 'never'}`);
+      continue;
+    }
+    for (const p of String(row.problems || '').split(' | ').filter(Boolean)) problem(`${name}: ${p}`);
+    if (row.fixes) notes.push(`${name} fixes: ${row.fixes}`);
+    if (row.problems && row.notes) notes.push(`${name} notes: ${clip(row.notes, 400)}`);
+  }
+}
+
 async function main() {
   const ctx = {};
   await checkSheets(ctx);
@@ -652,13 +685,13 @@ async function main() {
   const prev = health[health.length - 1];
   const prevProblems = new Set(String((prev && prev.problems) || '').split(' | ').filter(Boolean));
 
-  await Promise.all([
+  await Promise.all([safe('HTTPS', checkHttps), safe('DNS', checkDns)]);
+  if (MAIN) await Promise.all([
     safe('Workflows', checkWorkflows),
     safe('Gmail', checkGmail),
     safe('Claude API', checkClaude),
     safe('Approvals Worker', checkWorker),
-    safe('HTTPS', checkHttps),
-    safe('DNS', checkDns),
+    safe('Other sites', checkOtherSites),
     safe('DISPATCH_TOKEN', checkDispatchAndKeepAlive),
     safe('Sites in step', checkParity),
     safe('Planning feed', checkPlanning),
@@ -706,11 +739,17 @@ async function main() {
   writeSummary(row, newProblems);
 
   // Fail (GitHub emails) only for new problems, or when the row couldn't be recorded
-  // (without it, tomorrow can't tell new from old).
+  // (without it, tomorrow can't tell new from old). Another site's run only records: the
+  // Lenches run raises its problems.
+  if (!MAIN) return;
   if (newProblems.length || !recorded) process.exitCode = 1;
 }
 
-main().catch((err) => {
-  console.error('Fatal:', err && err.stack ? err.stack : err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Fatal:', err && err.stack ? err.stack : err);
+    process.exit(1);
+  });
+}
+
+module.exports = { checkOtherSites, problems, notes };

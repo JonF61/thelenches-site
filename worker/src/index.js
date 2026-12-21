@@ -424,7 +424,9 @@ async function runSchedule(env, ms) {
 }
 
 // The sites other than the Lenches whose newsletter is on: Settings newsletter_mode set and not
-// "off" (Harvington stage 5a). A Sheet that can't be read is left out, with a log line.
+// "off" (Harvington stage 5a). A site whose Sheet can't be read here is kept in (22 Dec 2026): its
+// run reads the Sheet again, with retries, and fails loudly if it still can't, where leaving it
+// out skipped that week's newsletter in silence.
 async function newsletterSites(env, read = readSettingsPairs) {
   const out = [];
   for (const site of siteIds().slice(1)) {
@@ -434,7 +436,8 @@ async function newsletterSites(env, read = readSettingsPairs) {
       const mode = String((pairs.find((p) => p.key === 'newsletter_mode') || {}).value || '').trim().toLowerCase();
       if (mode && mode !== 'off') out.push(site);
     } catch (e) {
-      console.error(`Newsletter mode for ${site} not read: ${e.message}`);
+      console.error(`Newsletter mode for ${site} not read, so its run is started anyway: ${e.message}`);
+      out.push(site);
     }
   }
   return out;
@@ -539,30 +542,38 @@ async function runRimmer(env, ms) {
 
 /* ------------------------------------------------------------- watchdog -- */
 
-// Latest run of a workflow for one trigger event, or null.
-async function latestRun(env, workflow, event) {
-  const r = await github(env, `/repos/${env.REPO}/actions/workflows/${workflow}/runs?event=${event}&per_page=1`);
+// Recent runs of a workflow for one trigger event, newest first, for one site: ingest.yml and
+// newsletter.yml end their run-name in "(site)" (22 Dec 2026). A run with no site in its title
+// (from before that) counts for every site.
+const RUN_SITE = /\(([a-z]+)\)$/;
+async function recentRuns(env, workflow, event, site) {
+  const r = await github(env, `/repos/${env.REPO}/actions/workflows/${workflow}/runs?event=${event}&per_page=30`);
   if (!r.ok) throw new Error(`GitHub API returned HTTP ${r.status} when checking ${workflow} ${event} runs (token revoked or expired?)`);
-  return ((await r.json()).workflow_runs || [])[0] || null;
+  return ((await r.json()).workflow_runs || []).filter((x) => {
+    const m = RUN_SITE.exec(String(x.display_title || ''));
+    return !m || m[1] === site;
+  });
 }
+// "" for the Lenches, so its alerts read as they always have.
+const forSite = (site) => (site === siteIds()[0] ? '' : ` for ${siteConfig(site).name}`);
 
 // Counts both Worker-fired (repository_dispatch) and GitHub-cron (schedule) runs;
 // manual runs don't count, so a forgotten schedule can't hide behind testing.
-async function checkIngestion(env, problems) {
+async function checkIngestion(env, problems, site) {
   try {
     const runs = (await Promise.all([
-      latestRun(env, 'ingest.yml', 'repository_dispatch'),
-      latestRun(env, 'ingest.yml', 'schedule'),
-    ])).filter(Boolean);
+      recentRuns(env, 'ingest.yml', 'repository_dispatch', site),
+      recentRuns(env, 'ingest.yml', 'schedule', site),
+    ])).flat();
     const newest = runs.length ? Math.max(...runs.map((x) => Date.parse(x.created_at))) : 0;
     const hours = newest ? (Date.now() - newest) / 3600000 : Infinity;
     if (hours > INGEST_STALE_HOURS) {
       problems.push(newest
-        ? `No automatic ingestion run for ${Math.floor(hours)} hours (Worker dispatch and GitHub schedule both quiet)`
-        : 'No automatic ingestion run found at all');
+        ? `No automatic ingestion run${forSite(site)} for ${Math.floor(hours)} hours (Worker dispatch and GitHub schedule both quiet)`
+        : `No automatic ingestion run${forSite(site)} found at all`);
     }
   } catch (e) {
-    problems.push(`Ingestion check failed: ${e.message}`);
+    problems.push(`Ingestion check${forSite(site)} failed: ${e.message}`);
   }
 }
 
@@ -571,24 +582,24 @@ async function checkIngestion(env, problems) {
 // alerted). A manual build counts too, so the alert clears once the issue is built by
 // hand. Skipped when the Wed/Thu schedule is switched off. Off Thursdays it never
 // reports, so an open alert closes itself at the first check on Friday.
-async function checkNewsletterBuild(env, problems) {
+async function checkNewsletterBuild(env, problems, site) {
   if (String(env.SCHEDULE || 'on').toLowerCase() !== 'on') return;
   const uk = ukNow(Date.now());
   if (uk.dow !== 'Thu' || uk.hm < NEWSLETTER_DUE_HM) return;
   try {
     const runs = (await Promise.all([
-      latestRun(env, 'newsletter.yml', 'repository_dispatch'),
-      latestRun(env, 'newsletter.yml', 'workflow_dispatch'),
-    ])).filter(Boolean);
+      recentRuns(env, 'newsletter.yml', 'repository_dispatch', site),
+      recentRuns(env, 'newsletter.yml', 'workflow_dispatch', site),
+    ])).flat();
     const startedToday = runs.some((r) => {
       const t = ukNow(Date.parse(r.created_at));
       return t.date === uk.date && t.hm >= '06:00';
     });
     if (!startedToday) {
-      problems.push(`No newsletter build has started today (${uk.date}); the 06:30 UK build was not dispatched. Run "Newsletter build and send" by hand (build).`);
+      problems.push(`No newsletter build${forSite(site)} has started today (${uk.date}); the 06:30 UK build was not dispatched. Run "Newsletter build and send" by hand (build${site === siteIds()[0] ? '' : `, site ${site}`}).`);
     }
   } catch (e) {
-    problems.push(`Newsletter build check failed: ${e.message}`);
+    problems.push(`Newsletter build check${forSite(site)} failed: ${e.message}`);
   }
 }
 
@@ -625,12 +636,13 @@ async function checkDiagnostic(env, problems) {
   }
 }
 
-async function checkSite(env, problems) {
+async function checkSite(env, problems, site) {
   try {
-    const r = await fetch(env.SITE_URL, { redirect: 'follow' });
-    if (!r.ok) problems.push(`Website returned HTTP ${r.status}`);
+    const url = site === siteIds()[0] ? env.SITE_URL : `${String(siteConfig(site).url).replace(/\/+$/, '')}/`;
+    const r = await fetch(url, { redirect: 'follow' });
+    if (!r.ok) problems.push(`Website${forSite(site)} returned HTTP ${r.status}`);
   } catch (e) {
-    problems.push(`Website unreachable: ${e.message}`);
+    problems.push(`Website${forSite(site)} unreachable: ${e.message}`);
   }
 }
 
@@ -669,9 +681,14 @@ async function report(env, problems) {
 
 async function watchdog(env) {
   const problems = [];
+  // Every site with a Sheet (22 Dec 2026; before, only the Lenches was watched).
+  const sites = siteIds().filter((s) => s === siteIds()[0] || String(SITES[s].sheetId || '').trim());
+  // The newsletter check does anything only on Thursdays, so other days read no Settings.
+  const withNews = ukNow(Date.now()).dow === 'Thu' ? [siteIds()[0], ...await newsletterSites(env)] : [];
   await Promise.all([
-    checkIngestion(env, problems), checkDiagnostic(env, problems),
-    checkSite(env, problems), checkNewsletterBuild(env, problems),
+    checkDiagnostic(env, problems),
+    ...sites.flatMap((s) => [checkIngestion(env, problems, s), checkSite(env, problems, s)]),
+    ...withNews.map((s) => checkNewsletterBuild(env, problems, s)),
   ]);
   console.log(problems.length ? `Problems: ${problems.join(' | ')}` : 'All checks passed.');
   try {

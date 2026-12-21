@@ -58,6 +58,7 @@ const own = [
   console.warn = warn;
   assert.deepStrictEqual(alone.map((r) => r.id), ['m1']);
   assert.ok(/unreadable/.test(warned));
+  assert.deepStrictEqual([alone.missing, rows.missing], [[other], []], 'the build is told whose items are missing');
 
   // The draft: shown, but only this site's own items get edit tags.
   const draft = buildDraft({ ...base, today: '2026-11-17', pending: own, shared: rows });

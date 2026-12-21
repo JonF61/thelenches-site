@@ -10,7 +10,7 @@ Jon asked (10 Nov) for failures to be fixed proactively and reported, not left f
 ## 1. List the failures
 - GitHub MCP actions tools: `actions_list`, method `list_workflow_runs`, owner JonF61, repo thelenches-site, `perPage` 100. The result is too big to read inline: it is saved to a file, so filter it with python (keep `conclusion` in failure, timed_out or startup_failure, created in the last ~26 hours; print id, name, event, head_branch, created_at). Use page 2 if 100 runs don't reach back far enough. Where the `gh` CLI works (some routine sessions), `gh run list --limit 100 --json databaseId,workflowName,event,headBranch,conclusion,createdAt` does the same.
 - Leave out runs on closed PR branches, and failures already followed by a later successful run of the same workflow when the cause was clearly transient (a Google 429, a network blip, a GitHub outage). Name these in the report as transient.
-- The **Daily diagnostic** (05:17 UK, fired by the Worker) often fails only because it reports another failure or a check such as "Sites not in step" (lib/parity.js). Fix the thing it reports.
+- The **Daily diagnostic** (05:17 UK, fired by the Worker), one run for both sites (Harvington's problems start "Harvington:"), often fails only because it reports another failure or a check such as "Sites not in step" (lib/parity.js). Fix the thing it reports.
 - Harvington's site is deployed to `JonF61/harvington-site` by build-harvington.yml in this repo, so its failures show here too.
 
 ## 2. Find the cause

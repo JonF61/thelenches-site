@@ -31,6 +31,9 @@
 // both). Each site's run publishes its own Sheet's items for it plus the other Sheet's live items
 // for it, read-only (it never writes to the other Sheet); an item whose image the other site has
 // saved is copied across, else taken from the email. This site's own copy wins a title/date clash.
+// If the other Sheet can't be read, its items already on the site stay as last published until
+// they expire, and the run fails so it is noticed and re-run (22 Dec 2026; before, they were
+// dropped and the run stayed green).
 'use strict';
 
 const { SITE, SITE_REL, otherSites, itemSites, siteConfigFor } = require('../../lib/site.js');
@@ -243,19 +246,35 @@ function windowFor(row, today) {
   return { date, start, list, expires, end, url, road };
 }
 
+// What pipeline.json holds now ({} when missing or unreadable).
+function readPublished() {
+  try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) || {}; } catch { return {}; }
+}
+
+// The published items that came from these sites, unexpired, as main's lists hold them (pure).
+// taken: this run's rows by title and date, whose own copy wins.
+function keptItems(published, sites, today, taken = new Map()) {
+  const keep = (list) => (published[list] || [])
+    .filter((it) => sites.includes(it.from) && str(it.expires) >= today && !taken.has(`${normTitle(it.title)}|${str(it.date)}`))
+    .map((item) => ({ item, start: str(item.added) }));
+  return { events: keep('events'), notices: keep('notices') };
+}
+
 async function main() {
   const today = londonDate(Date.now());
   const forUs = (r) => LIVE.has(str(r.status).toLowerCase()) && str(r.title) && itemSites(r.sites).includes(SITE);
   const rows = (await g.readTable('Pending')).filter(forUs);
-  // The other sites' live items for this site (read-only). An unreadable Sheet only leaves them
-  // out this run.
+  // The other sites' live items for this site (read-only). An unreadable Sheet: its items stay as
+  // last published (keptItems) and the run fails at the end.
   const others = [];
+  const unreadable = [];
   for (const s of otherSites()) {
     if (!str(siteConfigFor(s).sheetId)) continue;
     try {
       others.push(...(await g.readOtherTable(s, 'Pending')).filter(forUs));
     } catch (err) {
-      console.warn(`${s} Pending unreadable, its items left out this run: ${(err && err.message) || err}`);
+      unreadable.push(s);
+      console.error(`${s} Pending unreadable, its items kept as last published: ${(err && err.message) || err}`);
     }
   }
 
@@ -318,6 +337,12 @@ async function main() {
     if (!row._site) own.push({ row, item, kind: list === 'events' ? 'event' : 'notice', road: !!road });
   }
 
+  if (unreadable.length) {
+    const kept = keptItems(readPublished(), unreadable, today, byKey);
+    for (const list of ['events', 'notices']) out[list].push(...kept[list]);
+    console.log(`${kept.events.length + kept.notices.length} item(s) kept from ${unreadable.join(', ')}.`);
+  }
+
   out.events.sort((a, b) => a.item.date.localeCompare(b.item.date) || a.item.title.localeCompare(b.item.title));
   out.notices.sort((a, b) => b.start.localeCompare(a.start));
   const data = {
@@ -361,6 +386,10 @@ async function main() {
   console.log(`${data.events.length} events, ${data.notices.length} notices`
     + `${json === old ? ' (unchanged)' : ' (updated)'}.`);
 
+  if (unreadable.length) {
+    console.error(`Could not read ${unreadable.join(', ')}'s Sheet: nothing removed; run Publish again.`);
+    process.exitCode = 1;
+  }
   if (failures.length) {
     console.error(`Image failures (published without image):\n${failures.join('\n')}`);
     process.exitCode = 1;
@@ -374,4 +403,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, imageFor, imageForOther, chosenImage, windowFor };
+module.exports = { main, imageFor, imageForOther, chosenImage, windowFor, keptItems };

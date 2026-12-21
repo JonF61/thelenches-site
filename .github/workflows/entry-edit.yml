@@ -88,5 +88,5 @@ jobs:
           ISSUE_DATE: ${{ steps.edit.outputs.issue_date }}
         run: |
           sleep 10
-          jq -n --arg d "$ISSUE_DATE" '{event_type: "newsletter", client_payload: {action: "build", issue_date: $d, rebuild: true, step: "build"}}' \
+          jq -n --arg d "$ISSUE_DATE" --arg s "$SITE" '{event_type: "newsletter", client_payload: {site: $s, action: "build", issue_date: $d, rebuild: true, step: "build"}}' \
             | gh api "repos/${GITHUB_REPOSITORY}/dispatches" --input -

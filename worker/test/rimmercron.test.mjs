@@ -27,8 +27,9 @@ const SCHED = '0,30 * * * WED,THU';
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.error(`ok ${name}`); };
 
-await t('newsletter Wed 19:00 GMT', async () => assert.deepEqual(await fire(SCHED, '2026-11-18T19:00:00Z'), ['newsletter']));
-await t('newsletter Wed 19:00 BST', async () => assert.deepEqual(await fire(SCHED, '2027-06-02T18:00:00Z'), ['newsletter']));
+// Once per site (Harvington's Settings can't be read here, so it is started anyway; 22 Dec).
+await t('newsletter Wed 19:00 GMT', async () => assert.deepEqual(await fire(SCHED, '2026-11-18T19:00:00Z'), ['newsletter', 'newsletter']));
+await t('newsletter Wed 19:00 BST', async () => assert.deepEqual(await fire(SCHED, '2027-06-02T18:00:00Z'), ['newsletter', 'newsletter']));
 await t('no newsletter at 18:30', async () => assert.deepEqual(await fire(SCHED, '2026-11-18T18:30:00Z'), []));
 await t('listings Sun 19:17 GMT', async () => assert.deepEqual(await fire(HOURLY, '2026-11-22T19:17:00Z'), ['listings']));
 await t('listings Sun 19:17 BST', async () => assert.deepEqual(await fire(HOURLY, '2027-06-06T18:17:00Z'), ['listings']));

@@ -13,14 +13,8 @@ permissions:
   actions: write   # re-run failed jobs, read job logs, re-enable paused workflows
 
 concurrency:
-  group: diagnostic-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
+  group: diagnostic
   cancel-in-progress: false
-
-env:
-  # Which site this run is for (lib/site.js): the dispatch payload's or Run workflow's `site`,
-  # else the Lenches (schedules, workflow_run). The Sheet is that site's site.json sheetId
-  # (Harvington stage 4, 16 Nov 2026).
-  SITE: ${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
 
 jobs:
   diagnostic:
@@ -36,9 +30,23 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Run diagnostic
+      # Every site each run (22 Dec 2026). Harvington first: its own checks only, saved to its own
+      # Sheet's Health tab. The Lenches run then does the shared checks, carries Harvington's
+      # problems into its own Health row (the one the panel shows) and raises the alert for both.
+      - name: Check Harvington
+        id: harvington
+        continue-on-error: true
         run: node scripts/diagnostic/index.js
         env:
+          SITE: harvington
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+
+      - name: Run diagnostic
+        if: ${{ !cancelled() }}
+        run: node scripts/diagnostic/index.js
+        env:
+          SITE: lenches
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
