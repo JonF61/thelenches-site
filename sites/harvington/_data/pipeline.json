@@ -37,6 +37,23 @@
   ],
   "notices": [
     {
+      "id": "1a29bf0fdf7c8399-1",
+      "title": "Openreach roadworks — St James Close, Harvington",
+      "body": "Openreach is working in St James Close, Harvington, from Tuesday 29 to Thursday 31 December. The works will take up part of the road, but delays are unlikely.",
+      "date": "2026-12-29",
+      "village": "Harvington",
+      "start": "2026-12-29",
+      "end": "2026-12-31",
+      "road": "St James Close",
+      "expires": "2027-01-12",
+      "from": "lenches",
+      "added": "2026-12-22",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB154238871"
+      }
+    },
+    {
       "id": "rss-a983a7ec5527949f-1",
       "title": "Get ready for the digital phone switchover",
       "body": "Worcestershire County Council is asking residents to make sure they are ready for changes to landline phone services, with the UK's switch to digital phone lines due to finish in January 2027.",
