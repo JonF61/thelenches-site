@@ -155,7 +155,7 @@ async function loadInputs(g) {
     today, pending, shared, issues, settings, sources, jpegFor, whatson: loadWhatson(), subscribers, dns,
     bins: readJson(`${SITE_REL}/_data/bins.json`), siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`), onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`),
     planning: readJson(`${SITE_REL}/_data/planning.json`),
-    photos: readJson(`${SITE_REL}/_data/photos.json`),
+    photos: require('../../lib/photolibrary').eventPhotos(),
   };
 }
 

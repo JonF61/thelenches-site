@@ -4,7 +4,7 @@
 // saved to Lenches Photos or sent from here. Writes rows to the "Image suggestions" tab only.
 // Up to 3 per event, in this order:
 //   1. Own photo: approved Lenches Photos images matching venue, village or subject (own.js),
-//      at most 2, so an organiser's image still has room.
+//      at most 2, so an organiser's image still has room. Harvington is offered the same library.
 //   2. Organiser's site: og:image, else twitter:image, else a clear logo (organiser.js).
 //   3. Library: Pexels, else Pixabay, by event type and kind of place only (library.js),
 //      only if the PEXELS_API_KEY or PIXABAY_API_KEY secret is set.
@@ -17,9 +17,10 @@
 // feed item, and image_part_id, image_url and image_choice all blank (needsImage).
 'use strict';
 
-const { SITE_REL } = require('../../lib/site.js');
+const { SITE } = require('../../lib/site.js');
+const { LIBRARY, libraryPhotos } = require('../../lib/photolibrary');
+const { imageFile } = require('../../lib/whatson');
 const fs = require('fs');
-const path = require('path');
 const g = require('../ingest/google');
 const { isRssRow } = require('../../lib/sources');
 const { ownMatches, eventPlace } = require('./own');
@@ -32,7 +33,6 @@ const { villageFor, creditFor, filenameFor, keyOf, targetOf } = require('../even
 const TAB = 'Image suggestions';
 const HEADERS = ['id', 'item', 'event', 'rank', 'source', 'url', 'page', 'credit', 'caption', 'credit_url', 'licence',
   'people', 'check', 'thumb', 'village', 'subject', 'filename', 'target', 'alt', 'status', 'created'];
-const ROOT = path.resolve(__dirname, '..', '..');
 const MAX_PER_EVENT = 3;
 const MAX_OWN = 2;
 const MAX_ITEMS = Number(process.env.MAX_ITEMS || 10);
@@ -81,7 +81,7 @@ async function suggestFor(row, ctx) {
 
   // 1. Own photos.
   for (const m of ownMatches(ev, ctx.photos, ctx.people, MAX_OWN)) {
-    const file = path.join(ROOT, SITE_REL, m.photo.src);
+    const file = imageFile(m.photo.src);
     let thumb = '';
     try { thumb = await thumbnail(fs.readFileSync(file)); } catch { notes.push(`own ${m.photo.slug}: no local file`); continue; }
     out.push({
@@ -156,10 +156,12 @@ async function main(opts = {}) {
   const todo = pending.filter((r) => needsImage(r, today) && !done.has(str(r.id)));
   let people = new Map();
   try {
-    people = new Map((await g.readTable('Photos')).filter((r) => str(r.slug)).map((r) => [str(r.slug), str(r.people)]));
+    // The photo library's own Photos tab says who is in each picture (one library for every site).
+    const tab = SITE === LIBRARY ? await g.readTable('Photos') : await g.readOtherTable(LIBRARY, 'Photos');
+    people = new Map(tab.filter((r) => str(r.slug)).map((r) => [str(r.slug), str(r.people)]));
   } catch (err) { console.warn(`Photos tab unreadable, own photos ranked without people: ${err.message}`); }
   let photos = [];
-  try { photos = JSON.parse(fs.readFileSync(path.join(ROOT, SITE_REL, '_data', 'photos.json'), 'utf8')); } catch { photos = []; }
+  try { photos = libraryPhotos(); } catch { photos = []; }
   const library = opts.library !== undefined ? opts.library : librarySource();
   console.log(`${todo.length} Pending event(s) with no image; looking at up to ${MAX_ITEMS}.${library ? ` Library: ${library.name}.` : ' No PEXELS_API_KEY or PIXABAY_API_KEY: library skipped.'}${DRY_RUN ? ' DRY RUN.' : ''}`);
 

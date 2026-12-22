@@ -44,7 +44,7 @@ const g = require('../ingest/google');
 const { toRaster } = require('../ingest/images');
 const { bodyOf, isOfficial } = require('../../lib/wording');
 const { localSource } = require('../../lib/sources');
-const { loadWhatson } = require('../../lib/whatson');
+const { loadWhatson, imageFile } = require('../../lib/whatson');
 const { isRoad, guessRoad, parseCoords, coordsFromUrl } = require('../../lib/roads');
 const { updateRoadGeo } = require('./roadgeo');
 const { fetchImage } = require('../suggest/web');
@@ -55,7 +55,6 @@ const TZ = 'Europe/London';
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_FILE = path.join(ROOT, SITE_REL, '_data', 'pipeline.json');
 const IMAGE_DIR = path.join(ROOT, SITE_REL, 'images', 'items');
-const PHOTO_DIR = path.join(ROOT, SITE_REL, 'images', 'photos');
 const SUGGESTIONS = 'Image suggestions';
 const IMAGE_URL = '/images/items';
 const IMAGE_EDGE = 1200;  // longest side, px
@@ -123,7 +122,9 @@ async function chosenImage(row, suggestions) {
   if (s.source === 'own') {
     const m = str(s.url).match(/^\/images\/photos\/([a-z0-9-]{1,150})\.webp$/);
     if (!m) throw new Error(`suggestion ${choice}: not one of our photos`);
-    raster = fs.readFileSync(path.join(PHOTO_DIR, `${m[1]}.webp`));
+    const file = imageFile(`/images/photos/${m[1]}.webp`); // this site's copy, else the shared library's
+    if (!file) throw new Error(`suggestion ${choice}: the photo is no longer in the library`);
+    raster = fs.readFileSync(file);
   } else if (s.source === 'organiser' || s.source === 'library') {
     raster = (await fetchImage(str(s.url), { robots: s.source === 'organiser' })).buffer;
   } else {

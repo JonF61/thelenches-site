@@ -10,6 +10,10 @@ on:
     - cron: "41 4 * * *"
   workflow_dispatch:
     inputs:
+      site:
+        description: 'Site (lenches or harvington; blank = both)'
+        required: false
+        default: ''
       full:
         description: 'Read all mail to website@ (true) or the last 8 days (false)'
         required: false
@@ -29,20 +33,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: contacts-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
-  cancel-in-progress: false
-
-env:
-  # Which site this run is for (lib/site.js): the dispatch payload's or Run workflow's `site`,
-  # else the Lenches (schedules, workflow_run). The Sheet is that site's site.json sheetId
-  # (Harvington stage 4, 16 Nov 2026).
-  SITE: ${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
-
 jobs:
   contacts:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Which site(s) this run is for (lib/site.js; the Sheet is that site's site.json sheetId):
+        # the dispatch payload's or Run workflow's `site`, else every site (22 Dec 2026).
+        site: ${{ fromJSON((github.event.client_payload.site || github.event.inputs.site) && format('["{0}"]', github.event.client_payload.site || github.event.inputs.site) || '["lenches","harvington"]') }}
+    concurrency:
+      group: contacts-${{ matrix.site }}
+      cancel-in-progress: false
+    env:
+      SITE: ${{ matrix.site }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

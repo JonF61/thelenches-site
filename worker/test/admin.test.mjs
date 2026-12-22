@@ -103,7 +103,7 @@ function fakeWorld(tables) {
         assert.equal(url.searchParams.get('valueInputOption'), 'RAW');
         assert.equal(url.searchParams.get('insertDataOption'), 'INSERT_ROWS');
         const rows = JSON.parse(init.body).values;
-        calls.appends.push({ tab: ap[1], rows });
+        calls.appends.push({ tab: ap[1], rows, sheet: url.pathname.split('/')[3] });
         tables[ap[1]].push(...rows);
         return Response.json({});
       }
@@ -1033,6 +1033,17 @@ test('Site switcher: the Lenches (no site, or x-site lenches) keeps SHEET_ID and
     assert.deepEqual(calls.dispatches, [{ event_type: 'approval', client_payload: { id: 'm1-1', action: 'approve' } }]);
     assert.ok(calls.sheetIds.length && calls.sheetIds.every((id) => id === 'sheet123'), String(calls.sheetIds));
   }
+});
+
+test('Suggested images on Harvington: the choice stays in its Sheet, the library copy goes to the Lenches Image fetch tab', async () => {
+  const tables = suggestTables();
+  const calls = fakeWorld(tables);
+  const r = await postSite('/admin/api/suggest', { id: 'm1-1', sid: 'm1-1#2', expected: '' }, 'harvington');
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(choiceOf(tables, 'm1-1'), 'm1-1#2');
+  assert.equal(calls.appends.length, 1);
+  assert.equal(calls.appends[0].tab, 'Image fetch');
+  assert.notEqual(calls.appends[0].sheet, HARV_SHEET);
 });
 
 test('Site switcher: x-site harvington reads the Harvington Sheet and its decisions carry site', async () => {

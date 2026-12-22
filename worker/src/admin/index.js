@@ -526,7 +526,9 @@ async function doAction(env, body) {
   return json({ ok: true, message: `${ACTIONS[plan.p.a][1]}. It takes a minute or two to show in the Sheet.` });
 }
 
-async function doSuggest(env, body) {
+// lenv: the Lenches' Sheet, whose Image fetch tab feeds the one photo library (its Apps Script
+// saves to Lenches Photos); another site's own Image fetch tab is read by nothing.
+async function doSuggest(env, body, lenv = env) {
   const id = String(body.id ?? '');
   const sid = String(body.sid ?? '');
   const [{ headers, rows }, sugg] = await Promise.all([
@@ -545,9 +547,9 @@ async function doSuggest(env, body) {
   let message = 'Chosen. It becomes the image when you approve the item.';
   if (plan.save) {
     try {
-      const fetchHeaders = (await readTable(env, 'Image fetch')).headers;
+      const fetchHeaders = (await readTable(lenv, 'Image fetch')).headers;
       if (!fetchHeaders.includes('url')) throw new Error('the Image fetch tab has no url column');
-      await appendValues(env, 'Image fetch', [fetchHeaders.map((h) => (h && plan.save[h] !== undefined ? plan.save[h] : ''))]);
+      await appendValues(lenv, 'Image fetch', [fetchHeaders.map((h) => (h && plan.save[h] !== undefined ? plan.save[h] : ''))]);
       await checkedWrite(env, { tab: SUGGEST_TAB, keyCol: 'id', key: sid, field: 'status', expected: found[0].status || '', value: 'saved' });
       message += ' A copy goes to Lenches Photos within the hour.';
     } catch (e) {
@@ -1281,7 +1283,7 @@ export async function handleAdmin(request, rawEnv) {
       if (!body) return json({ ok: false, error: 'Bad request' }, 400);
       if (path === '/admin/api/edit') return await doEdit(String(body.tab || '') === 'Health' ? lenv : env, body);
       if (path === '/admin/api/action') return await doAction(env, body);
-      if (path === '/admin/api/suggest') return await doSuggest(env, body);
+      if (path === '/admin/api/suggest') return await doSuggest(env, body, lenv);
       if (path === '/admin/api/contact') return await doContact(env, body);
       if (path === '/admin/api/contact-delete') return await doContactDelete(env, body);
       if (path === '/admin/api/nudge') return await doNudge(env, body);

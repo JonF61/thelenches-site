@@ -54,6 +54,14 @@ module.exports = async function (eleventyConfig) {
         copies[`sites/${other}/images/items/${name}`] = `images/items/${name}`;
       }
     }
+    // Library photos tagged for an event (22 Dec 2026; lib/photolibrary.js): shown on this site too.
+    for (const p of require("./lib/photolibrary.js").eventPhotos()) {
+      if (!/^\/images\/photos\/[\w-]+\.webp$/.test(String(p.src))) continue;
+      for (const rel of [p.src, p.src.replace(/\.webp$/, ".jpg")]) {
+        const src = `sites/lenches${rel}`;
+        if (!fs.existsSync(path.join(__dirname, SITE_REL, rel)) && fs.existsSync(path.join(__dirname, src))) copies[src] = rel.slice(1);
+      }
+    }
     if (Object.keys(copies).length) eleventyConfig.addPassthroughCopy(copies);
   }
   // Hand-written items (sites/<site>/items/, read by src/_data/whatson.js): rebuild on change when serving
@@ -318,11 +326,13 @@ module.exports = async function (eleventyConfig) {
   // (letters and digits only, so "event:gloquiz" matches "Glo-Quiz — The Lenches Club").
   // Set in the Photos tab: status approved, target event:<key>. Returns { url, alt } or null.
   const squash = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const libraryEventPhotos = require("./lib/photolibrary.js").eventPhotos();
   eleventyConfig.addFilter("eventImage", (e, photos) => {
     if (e && e.image && e.image.url) return e.image;
     const title = squash(e && e.title);
     if (!title) return null;
-    for (const p of photos || []) {
+    // photos: this site's photos.json; then the shared library's event photos (lib/photolibrary.js).
+    for (const p of [...(photos || []), ...libraryEventPhotos]) {
       for (const t of p.targets || []) {
         const m = String(t).match(/^event:(.+)$/);
         if (m && squash(m[1]) && title.includes(squash(m[1])) && p.src) {
@@ -344,7 +354,7 @@ module.exports = async function (eleventyConfig) {
     if (/\.webp$/i.test(url)) {
       const jpg = url.replace(/\.webp$/i, ".jpg");
       const rel = jpg.replace(/^\//, "");
-      if (fs.existsSync(path.join(SITE_REL, rel)) || fs.existsSync(path.join("src", rel))) url = jpg;
+      if (require("./lib/whatson.js").imageFile(jpg) || fs.existsSync(path.join("src", rel))) url = jpg;
     }
     return String(siteUrl || "").replace(/\/$/, "") + url;
   });

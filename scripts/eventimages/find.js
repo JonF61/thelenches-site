@@ -10,7 +10,7 @@ const sharp = require('sharp');
 const { webFetch } = require('../../lib/webfetch');
 
 const UA = 'LenchesPipeline/1.0 (+https://thelenches.org.uk)';
-const BLOCKED_HOSTS = /(^|\.)(facebook\.com|fb\.com|fb\.me|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|thelenches\.org\.uk)$/i;
+const BLOCKED_HOSTS = /(^|\.)(facebook\.com|fb\.com|fb\.me|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|thelenches\.org\.uk|harvingtonvillage\.org\.uk)$/i;
 const STOCK_HOSTS = /(gettyimages|shutterstock|istockphoto|alamy|adobestock|stock\.adobe|dreamstime|depositphotos|123rf|unsplash|pexels|pixabay|bigstockphoto|canstockphoto)/i;
 const BAD_WORDS = /(logo|icon|avatar|favicon|sprite|placeholder|default|spacer|pixel|blank|button|badge|gravatar|emoji)/i;
 const MAX_HTML = 2 * 1024 * 1024;
