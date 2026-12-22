@@ -199,6 +199,9 @@ async function fetchFeed(url, { fetchImpl = webFetch, timeoutMs = FETCH_TIMEOUT_
 async function processItem(entry, ctx, h) {
   const { feed, item, key } = entry;
   const received = h.londonDateTime(item.publishedMs);
+  // As index.js processMessage: items an earlier run added but never logged aren't added twice.
+  const added = (ctx.existing || []).filter((r) => r.message_id === key);
+  if (added.length) return { status: 'ok', received, source: feed.source, items: added.length, error: 'Items already added by an earlier run; not added again' };
   const link = cleanLink(item.link);
   if (!link) throw new Error(`No usable link for "${item.title}"`);
 
@@ -244,6 +247,11 @@ async function processItem(entry, ctx, h) {
       decided = { ...decided, status: 'pending' }; // never published as a new item, in any mode
     }
     decided = holdRegular(it, decided, noteParts);
+    const hold = ctx.holiday && decided.status === 'auto' && h.holidayHold ? h.holidayHold(it) : '';
+    if (hold) {
+      noteParts.push(`Waiting although holiday mode is on: ${hold}`);
+      decided = { ...decided, status: 'pending' };
+    }
     if (unreadNote) {
       noteParts.push(unreadNote);
       decided = { ...decided, status: 'pending' }; // Jon checks the page first, in any mode
@@ -306,7 +314,7 @@ async function processItem(entry, ctx, h) {
   };
 }
 
-// h: helpers from index.js { londonDateTime, findRepeat, decideStatus }.
+// h: helpers from index.js { londonDateTime, findRepeat, decideStatus, holidayHold }.
 // Returns { processed, failed, gaveUp, feedErrors, skipped }.
 async function run(ctx, logById, startMs, h) {
   const feeds = ctx.sources.filter((s) => /^https?:\/\//i.test(s.match) && s.mode !== 'ignore');

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -29,6 +29,22 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+
+      # Today's copy of each site's Sheet (scripts/backup). A failure doesn't stop the checks: they
+      # report a missing copy.
+      - name: Back up the Harvington Sheet
+        continue-on-error: true
+        run: node scripts/backup/index.js
+        env:
+          SITE: harvington
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+
+      - name: Back up the Lenches Sheet
+        continue-on-error: true
+        run: node scripts/backup/index.js
+        env:
+          SITE: lenches
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
 
       # Every site each run (22 Dec 2026). Harvington first: its own checks only, saved to its own
       # Sheet's Health tab. The Lenches run then does the shared checks, carries Harvington's

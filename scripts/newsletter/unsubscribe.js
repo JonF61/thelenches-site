@@ -3,13 +3,13 @@
 // Worker's /u endpoint carries an opaque subscriber id (see unsub.js). Finds the
 // matching address in Subscribers and adds it to Do Not Send, once.
 // Never logs the address: this repo's Actions logs are public.
-// Then deletes their Subscribers row(s) and Holly emails Jon (14 Nov).
+// Then Holly emails Jon (14 Nov), and the workflow's tidy job deletes their Subscribers row(s).
 // Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, APPROVAL_SIGNING_KEY, SUB_ID.
 'use strict';
 
 const g = require('../ingest/google');
 const { subscriberId } = require('./unsub');
-const { removeFromSubscribers } = require('../ingest/subscriptions');
+const { tellJon, askForTidy, doNotSendRow } = require('../ingest/subscriptions');
 
 const TZ = 'Europe/London';
 const str = (v) => String(v ?? '').trim();
@@ -35,19 +35,19 @@ async function main() {
     return;
   }
   if (dns.some((r) => lc(r.email) === match)) {
-    console.log('Already on Do Not Send.');
+    console.log('Already on Do Not Send.'); // Jon has been told
   } else {
-    const now = stamp();
-    // appendRows fills only the headers that exist on the tab.
-    await g.appendRows('Do Not Send', [{
-      email: match, reason: 'unsubscribe link', source: 'unsubscribe link',
-      date: now.slice(0, 10), added_at: now, notes: 'one-click unsubscribe',
-    }]);
+    const theirs = subscribers.filter((r) => lc(r.email) === match);
+    await g.appendRows('Do Not Send', [doNotSendRow(match, {
+      reason: 'unsubscribe link', source: 'unsubscribe link', notes: 'one-click unsubscribe',
+    }, stamp(), theirs)]);
     console.log('Added to Do Not Send.');
+    askForTidy(); // before the email, so a failed email never leaves the row behind
+    await tellJon(match, 'link', theirs.length);
+    console.log('Holly emailed Jon.');
+    return;
   }
-  // They matched a Subscribers row, so delete it and tell Jon (Jon, 14 Nov).
-  const removed = await removeFromSubscribers(match, 'link');
-  console.log(`Deleted ${removed} Subscribers row(s); Holly emailed Jon.`);
+  askForTidy();
 }
 
 main().catch((err) => {

@@ -1,9 +1,11 @@
 // scripts/newsletter/tidy-subscribers.js
-// One-off tidy (Jon, 14 Nov): deletes every Subscribers row whose address is on Do Not Send
-// (people who unsubscribed before unsubscribing started deleting the row), then Holly emails
-// Jon the list. Do Not Send is untouched, so they stay off the newsletter. Safe to re-run.
-// Run by unsubscribe.yml's manual run. Logs counts only (the Actions logs are public).
-// Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER.
+// Deletes every Subscribers row whose address is on Do Not Send, which is untouched, so they stay
+// off the newsletter. Safe to re-run. Run after each unsubscribe by the `tidy` job of
+// unsubscribe.yml and ingest.yml (TIDY_QUIET: Holly has already emailed Jon about that person),
+// and by unsubscribe.yml's manual run (14 Nov), which emails Jon the list. The only code that
+// deletes Subscribers rows, and those jobs share one queue per site, because rows are deleted by
+// number (22 Dec 2026). Logs counts only (the Actions logs are public).
+// Env: GOOGLE_SA_KEY, SHEET_ID, GMAIL_USER, TIDY_QUIET.
 'use strict';
 
 const { siteConfig } = require('../../lib/site');
@@ -18,7 +20,6 @@ function tidyEmail(emails) {
     'Hi Jon,', '',
     `I've deleted ${emails.length} row${emails.length === 1 ? '' : 's'} from the Subscribers tab for people who had already unsubscribed (they're all on Do Not Send, which keeps them off the newsletter):`, '',
     ...emails.map((e) => `- ${e}`), '',
-    'From now on I\'ll do this each time someone unsubscribes, and let you know.', '',
     'Best wishes,', ...String(siteConfig().hollySignoff || 'Holly / Lenches website assistant').split(' / '), '',
   ].join('\n');
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -33,6 +34,7 @@ async function main() {
   if (!rows.length) { console.log('No Subscribers rows are on Do Not Send. Nothing to do.'); return; }
   const deleted = await g.deleteRows('Subscribers', rows.map((r) => r._row));
   console.log(`Deleted ${deleted} Subscribers row(s) on Do Not Send.`);
+  if (/^true$/i.test(process.env.TIDY_QUIET || '')) return;
   const emails = [...new Set(rows.map((r) => lc(r.email)))];
   const { settings } = await g.readSettings();
   await g.sendMail({ to: process.env.ALERT_TO || process.env.GMAIL_USER, ...tidyEmail(emails), fromName: g.fromNameFor(settings) });

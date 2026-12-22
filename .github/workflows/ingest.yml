@@ -37,6 +37,8 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      tidy: ${{ steps.run.outputs.tidy }}
     steps:
       - name: Gate on UK time
         id: gate
@@ -70,6 +72,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - if: steps.gate.outputs.run == 'true'
+        id: run
         name: Run ingestion
         run: node scripts/ingest/index.js
         env:
@@ -84,3 +87,28 @@ jobs:
           RIMMER_REPLIES: ${{ vars.RIMMER_REPLIES }}
           APPROVAL_SIGNING_KEY: ${{ secrets.APPROVAL_SIGNING_KEY }}
           WORKER_URL: https://approvals.lenches.workers.dev
+
+  # Deletes the Subscribers rows of people on Do Not Send, one job at a time per site (shared with
+  # unsubscribe.yml): rows are deleted by number, so two at once could delete the wrong person. If a
+  # waiting job is replaced by a newer one, the newer one does both.
+  tidy:
+    needs: ingest
+    if: ${{ !cancelled() && needs.ingest.outputs.tidy == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: subscribers-tidy-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Remove Do Not Send people from Subscribers
+        run: node scripts/newsletter/tidy-subscribers.js
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          TIDY_QUIET: "true"

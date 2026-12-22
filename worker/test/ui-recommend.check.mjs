@@ -1,5 +1,5 @@
 // worker/test/ui-recommend.check.mjs
-// Browser check of the Recommend buttons on the built Local trades and Where to eat pages
+// Browser check of the Recommend buttons on the built Where to eat page (Local trades is retired)
 // (src/_includes/recommend.njk), on desktop and phone sizes: every card has a button, a click
 // moves the one form into that card, Send posts kind + entry + email + the Turnstile token
 // to the Worker's /r (Turnstile and the Worker are mocked), the thanks message shows, and a
@@ -19,7 +19,7 @@ try { ({ chromium } = require('playwright')); } catch {
 }
 const SHOTS = process.env.SHOTS || '';
 const ROOT = path.resolve('_site');
-if (!fs.existsSync(path.join(ROOT, 'living-here/trades/index.html'))) {
+if (!fs.existsSync(path.join(ROOT, 'living-here/eat/index.html'))) {
   console.error('ui-recommend: build the site first (npx @11ty/eleventy)');
   process.exit(1);
 }
@@ -50,9 +50,8 @@ for (const [name, viewport] of [['desktop', { width: 1200, height: 900 }], ['pho
   });
   await page.route(/cloudflareinsights|static\.cloudflare/, (route) => route.abort());
 
-  const nTrades = require('../../sites/lenches/_data/trades.json').trades.length;
   const nEat = require('../../sites/lenches/_data/eat.json').places.length;
-  for (const [url, kind, n] of [['/living-here/trades/', 'trades', nTrades], ['/living-here/eat/', 'eat', nEat]]) {
+  for (const [url, kind, n] of [['/living-here/eat/', 'eat', nEat]]) {
     await page.goto(base + url);
     // each card has its own anchor (the suggester's thank-you email links to it)
     assert.equal(await page.locator(`.card[id^="${kind === 'eat' ? 'eat' : 'trade'}-"]`).count(), n, `${url}: one anchor per card`);

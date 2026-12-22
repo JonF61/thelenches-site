@@ -594,6 +594,7 @@ async function replaceTab(tab, rows) {
 
 module.exports = {
   RETRY_CONFIG,
+  sheetsApi: () => sheets(), // the raw client, for scripts/backup
   setSheetsClient: (c) => { sheetsClient = c; Object.keys(headerCache).forEach((k) => delete headerCache[k]); }, // offline tests
   listMessageIds,
   readOtherTable,

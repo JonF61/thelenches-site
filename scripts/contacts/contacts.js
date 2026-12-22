@@ -33,7 +33,7 @@ const TAB = 'Contacts';
 const HEADERS = ['email', 'name', 'organisation', 'village', 'role', 'profile', 'contributions',
   'contribution_count', 'first_contact', 'last_contact', 'message_count', 'status', 'notes',
   'profile_source', 'updated_at'];
-const WEBSITE = 'website@thelenches.org.uk';
+const WEBSITE = String(require('../../lib/site').siteConfig().email || 'website@thelenches.org.uk').toLowerCase();
 const MAX_RECIPIENTS = 10;      // a reply-all to a bigger list is not someone writing to us
 const MAX_CONTRIBUTIONS = 40;   // listed in the cell (the count covers all)
 const PROFILE_FIELDS = ['name', 'organisation', 'village', 'role', 'profile'];

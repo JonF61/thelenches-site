@@ -306,6 +306,22 @@
       "task": "Act first / one inbox: after the first live submission, check its thanks waited (Replies status waiting), was written once the item was live with the right link, and that the Inbox card looked right.",
       "added": "2026-12-18",
       "kryten": true
+    },
+    {
+      "task": "Repo review fixes (22 Dec): after the first Harvington submission is approved, check its thanks was written once the item was live; after the next unsubscribe, check the tidy job deleted the row and Do Not Send has the date.",
+      "waiting": "next Harvington submission and next unsubscribe",
+      "added": "2026-12-22",
+      "kryten": true
+    },
+    {
+      "task": "Harvington website address: www.harvingtonvillage.org.uk has no security certificate and http:// doesn't switch to https:// (found by the first Harvington diagnostic, 21 Dec). Fix in the harvington-site repo's Pages settings.",
+      "waiting": "Jon",
+      "added": "2026-12-22"
+    },
+    {
+      "task": "Decide whether Harvington should have the Lenches' daily Contacts update, event pictures and image suggestions (their schedules run for the Lenches only).",
+      "waiting": "Jon",
+      "added": "2026-12-22"
     }
   ]
 }

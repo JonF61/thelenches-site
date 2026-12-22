@@ -1,0 +1,49 @@
+name: Tests
+
+# Every pull request (22 Dec 2026, from the repo review: the tests only ran when someone
+# remembered): all the offline script and Worker tests, and a build of both sites. No secrets,
+# read-only. main itself isn't protected, because approvals and publishing commit straight to it;
+# Kryten merges only when this is green.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # some tests read the recent history
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Script and Worker tests
+        run: scripts/run-tests.sh
+
+      - name: Build the Lenches site
+        if: ${{ !cancelled() }}
+        run: npx @11ty/eleventy --output=/tmp/lenches
+        env:
+          SITE: lenches
+
+      - name: Build the Harvington site
+        if: ${{ !cancelled() }}
+        run: npx @11ty/eleventy --output=/tmp/harvington
+        env:
+          SITE: harvington

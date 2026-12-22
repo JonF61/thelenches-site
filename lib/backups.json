@@ -1,0 +1,24 @@
+{
+  "_help": "The weekday copies of each site's pipeline Sheet (scripts/backup, 22 Dec 2026): one spreadsheet per UK weekday, overwritten each week, in Jon's Drive folder \"Pipeline Sheet backups (automatic, by weekday)\". Made by hand because the service account can't own files. prefix: every copy's title starts with it, and scripts/backup refuses to write to anything else.",
+  "folder": "1hnkjro9GBAfp1UjU6efM0mLZsXkkkvlE",
+  "lenches": {
+    "prefix": "Lenches Pipeline daily copy",
+    "Mon": "1N96qJP3_kzpOU3DLhqzHIUVdxhLHc-ZAXSeJxKBlcGs",
+    "Tue": "1xzE7-0mV9IOyZWkH3-fjGeZU7eB_eBj1U-HeqOvmRSI",
+    "Wed": "1Fbm4Q2MXZiVq2JuixIejkMAvqonp6gdXlOcX5d58ReE",
+    "Thu": "1u4kymx5o4DoK28Upndys07_dn5GYdE-SQLoqMlNj88U",
+    "Fri": "1BFZebVYvnjY8zyGqm1umizc6aXinxKUmZeLVoZRj2Gw",
+    "Sat": "1BBHlLRd5Mdoj3eGxnApzaYXgIW4Iv1GmkV30YzN6rcg",
+    "Sun": "1Tt483upCTMpWKSby3euwIM0XVMej0XIv5_pmHx_wcac"
+  },
+  "harvington": {
+    "prefix": "Harvington Pipeline backup",
+    "Mon": "1a4os92XGTZGSMIXZIFDr2ozG4obOgFhV4-bwVFWvwh0",
+    "Tue": "1LA8AJ15EBJfA89DdSBbsvUHOIeaqGyR8GH3ooO-fYtU",
+    "Wed": "1-rCHaHLJEiCe-MCyEzoMyKx5ZLyxDDW7QSgeDREUptU",
+    "Thu": "1ZPZZW9FtbxbDoLyqNVEtE3Yf5gT9Bp23RWBTIgV9II0",
+    "Fri": "1u68VrDS2HRBhzpbq9ZqjD1lyMMSmMbUwDJYdW5Zmd0w",
+    "Sat": "12hhfY1ivAdvVY8mHiwFANNXNYsFmCMgaUrij539mQOw",
+    "Sun": "1MjwOcJw1ONbZCrIPRuVmCE4HeF9FOitqtamhVslpMMs"
+  }
+}
