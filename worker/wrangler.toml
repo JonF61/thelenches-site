@@ -12,7 +12,8 @@
 # Account Analytics: Read only) and CF_ACCOUNT_ID, added by hand the same way.
 # Kryten's quick Sheet access (POST /k, src/kryten.js): secret KRYTEN_TOKEN (40+ random
 # letters and digits), added by hand the same way; the same value is in Kryten's cloud
-# environment. Until it is set, /k answers 404.
+# environment. Until it is set, /k answers 404. KRYTEN_READ_TOKEN is an optional second,
+# read-only key, added the same way.
 name = "approvals"
 main = "src/index.js"
 compatibility_date = "2026-09-01"

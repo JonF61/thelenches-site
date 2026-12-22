@@ -150,7 +150,7 @@ async function main() {
     siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`),
     onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`),
     planning: readJson(`${SITE_REL}/_data/planning.json`),
-    photos: readJson(`${SITE_REL}/_data/photos.json`),
+    photos: require('../../lib/photolibrary').eventPhotos(),
   });
   const issue = render(model);
   console.log(`Issue ${issueDate}: ${model.keys.length} items (${model.events.length} events, `

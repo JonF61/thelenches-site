@@ -1,5 +1,6 @@
 name: Event images
 
+# One run covers both sites' events: there is one photo library (lib/photolibrary.js).
 # Finds share images for upcoming events that have a link but no image and adds
 # them to the Sheet's "Image fetch" tab. Apps Script saves them to Drive and the
 # Drive photos run (05:41 UTC) describes them; nothing publishes until a Photos

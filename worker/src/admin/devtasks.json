@@ -306,14 +306,15 @@
       "kryten": true
     },
     {
-      "task": "Harvington website address: www.harvingtonvillage.org.uk has no security certificate and http:// doesn't switch to https:// (found by the first Harvington diagnostic, 21 Dec). Fix in the harvington-site repo's Pages settings.",
+      "task": "Read-only Sheet key (22 Dec): Jon adds the Worker secret KRYTEN_READ_TOKEN in Cloudflare and puts the same value in a cloud environment without KRYTEN_TOKEN; then move the look-up-only scheduled sessions to it. The code is live and answers 401 to it until then.",
       "waiting": "Jon",
       "added": "2026-12-22"
     },
     {
-      "task": "Decide whether Harvington should have the Lenches' daily Contacts update, event pictures and image suggestions (their schedules run for the Lenches only).",
-      "waiting": "Jon",
-      "added": "2026-12-22"
+      "task": "Harvington Contacts and event pictures (22 Dec): after a week, check the Harvington Contacts tab gained sensible rows, the Harvington image suggestions appeared for an emailed event with no picture, and a library photo tagged for an event shows on both sites.",
+      "waiting": "about 29 Dec",
+      "added": "2026-12-22",
+      "kryten": true
     }
   ]
 }

@@ -49,7 +49,7 @@ const DELETED_TAB = 'Deleted contacts';
 const DELETED_HEADERS = ['email', 'deleted_at'];
 
 // Never contacts: our own mail, platforms and services.
-const EXCLUDED_DOMAINS = /(^|\.)(thelenches\.org\.uk|facebook\.com|facebookmail\.com|mailerlite\.com|feedrabbit\.com|google\.com|github\.com|cloudflare\.com|anthropic\.com|123-reg\.co\.uk)$/i;
+const EXCLUDED_DOMAINS = /(^|\.)(thelenches\.org\.uk|harvingtonvillage\.org\.uk|facebook\.com|facebookmail\.com|mailerlite\.com|feedrabbit\.com|google\.com|github\.com|cloudflare\.com|anthropic\.com|123-reg\.co\.uk)$/i;
 const AUTO_LOCAL = /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounces?|notifications?)([+._-]|$)/i;
 const AUTO_SUBJECT = /^\s*\[?\s*(automatic reply|auto[-\s]?reply|autoreply|out of (the )?office|undeliverable|delivery status notification)\b/i;
 
@@ -212,6 +212,18 @@ function locked(existing) {
   return Boolean(existing) && norm(existing.status) === 'ignore';
 }
 
+// Addresses Jon has set to ignore, on any site's Contacts tab: blocked means blocked everywhere.
+function ignoredAddresses(rows) {
+  return new Set((rows || []).filter(locked).flatMap(addressesOf));
+}
+
+// Which contacts a run adds to its newsletter. The Lenches: every contact (Jon, 31 Oct).
+// Another site: only people who have sent it something to publish, which is what its privacy
+// page says, until Jon decides otherwise (22 Dec 2026).
+function newsletterContacts(rows, site) {
+  return (rows || []).filter((r) => !locked(r) && (site === 'lenches' || Number(r.contribution_count) > 0)).map((r) => r.email);
+}
+
 // Fields to blank on an ignore row (everything but email and status), or null if already clear.
 function clearIgnored(existing) {
   const out = {};
@@ -224,5 +236,5 @@ function clearIgnored(existing) {
 module.exports = {
   TAB, HEADERS, WEBSITE, PROFILE_FIELDS, STATUSES, OLD_AUTO, CUTOFF, DELETED_TAB, DELETED_HEADERS,
   norm, ymd, addressesIn, addressesOf, rowsByAddress, joinSenders, excludedAddress, skipReason, tooOld, deletedMap, validStatus, displayName, contributionsFor, groupBySender,
-  mergeRow, locked, clearIgnored, statusFor, shouldAdd,
+  mergeRow, locked, ignoredAddresses, newsletterContacts, clearIgnored, statusFor, shouldAdd,
 };

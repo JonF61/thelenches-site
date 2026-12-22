@@ -126,6 +126,33 @@ test('the token: off without the secret, 401 for a wrong one, POST only', async 
   assert.equal((await worker.fetch(req({ op: 'read', tab: 'Rimmer' }), {})).status, 404);
 });
 
+test('the read-only key: reads and the Routine runs row, nothing else', async () => {
+  const READ = 'r'.repeat(40);
+  const env = { KRYTEN_TOKEN: TOKEN, KRYTEN_READ_TOKEN: READ };
+  const s = fake({ ...base(), 'Routine runs': [['routine', 'at']] });
+  assert.equal((await call({ op: 'read', tab: 'Rimmer' }, s, env, READ)).status, 200);
+  assert.equal((await call({ op: 'rankings' }, s, env, READ)).status, 200);
+  for (const body of [
+    { op: 'set', tab: 'Rimmer', range: 'B2', values: 'x', expect: 'kryten' },
+    { op: 'set', tab: 'Routine runs', range: 'A2', values: 'x' },
+    { op: 'append', tab: 'Rimmer', values: ['K2'] },
+    { op: 'undo', undo_id: 'w1' },
+    { op: 'draft', kind: 'contactmail', email: 'a@b.c', brief: 'x' },
+  ]) {
+    const r = await call(body, s, env, READ);
+    assert.equal(r.status, 403, body.op);
+    assert.match(r.json.error, /read-only key/);
+  }
+  assert.equal(s.tabs.Rimmer[1][1], 'kryten');
+  assert.equal(s.tabs['Kryten log'], undefined);
+  assert.equal((await call({ op: 'append', tab: 'Routine runs', values: ['review', 'now'] }, s, env, READ)).status, 200);
+  assert.equal((await call({ op: 'set', tab: 'Rimmer', range: 'B2', values: 'x', expect: 'kryten' }, s, env, TOKEN)).status, 200);
+  // Works alone; a short one is off; a wrong one is refused.
+  assert.equal((await call({ op: 'read', tab: 'Rimmer' }, s, { KRYTEN_READ_TOKEN: READ }, READ)).status, 200);
+  assert.equal((await call({ op: 'read', tab: 'Rimmer' }, s, { KRYTEN_READ_TOKEN: 'short' }, 'short')).status, 404);
+  assert.equal((await call({ op: 'read', tab: 'Rimmer' }, s, { KRYTEN_TOKEN: TOKEN }, READ)).status, 401);
+});
+
 test('/k: site names another Sheet; an unknown site is refused', async () => {
   const r = await k.handleKryten(req({ op: 'read', tab: 'Pending', site: 'evesham' }, TOKEN), { KRYTEN_TOKEN: TOKEN });
   assert.equal(r.status, 400);

@@ -4,6 +4,9 @@
 // contributed (from the Pending tab). Creates the tab if missing.
 //   FULL=true    read all mail to website@ (the first backfill, or a rebuild)
 //   otherwise    mail from the last SINCE_DAYS days (default 8)
+// One site per run (SITE; contacts.yml runs both daily since 22 Dec 2026): that site's website@
+// address, Contacts tab, Pending and newsletter. An address set to ignore on either site is
+// never added on the other.
 //   DRY_RUN=true count only: no Claude calls, no Sheet writes
 //   RECLASSIFY=true  one-off: no mail read; Claude picks a status for every row whose status is
 //                still a phase-1 one (blank, contributor, lead, dormant) from what the row holds;
@@ -15,6 +18,7 @@
 // Logs may be public: they print counts only, never names, addresses or profiles.
 'use strict';
 
+const { SITE, otherSites, siteConfig } = require('../../lib/site');
 const g = require('../ingest/google');
 const { subscribeContacts } = require('../ingest/subscriptions');
 const c = require('./contacts');
@@ -70,8 +74,10 @@ async function main() {
   const W = c.WEBSITE;
   const within = `-in:sent -in:chats -in:drafts after:${c.CUTOFF.replace(/-/g, '/')}${full ? '' : ` newer_than:${sinceDays}d`}`;
   const deleted = await readDeleted();
-  const ids = await g.searchAllMessageIds(`{to:${W} cc:${W} deliveredto:${W} label:Pipeline} ${within}`);
-  const labelled = new Set(await g.searchAllMessageIds(`label:Pipeline ${within}`));
+  // Another site uses its own label: "Pipeline" is the Lenches' old one.
+  const label = SITE === 'lenches' ? 'label:Pipeline' : `label:"${siteConfig().gmailLabel}"`;
+  const ids = await g.searchAllMessageIds(`{to:${W} cc:${W} deliveredto:${W} ${label}} ${within}`);
+  const labelled = new Set(await g.searchAllMessageIds(`${label} ${within}`));
   const counted = [];
   const skipped = {};
   for (const id of ids) {
@@ -87,6 +93,9 @@ async function main() {
   if (!dry) await g.ensureTab(c.TAB, c.HEADERS);
   const existingRows = dry ? await g.readTable(c.TAB).catch(() => []) : await g.readTable(c.TAB);
   const pending = await g.readTable('Pending');
+  // An unreadable Sheet fails the run rather than adding someone Jon has blocked.
+  const blocked = new Set();
+  for (const s of otherSites()) for (const a of c.ignoredAddresses(await g.readOtherTable(s, c.TAB))) blocked.add(a);
   const byAddress = c.rowsByAddress(existingRows);
   // One sender per row: mail from a row's other_emails joins the row's own.
   const senders = c.joinSenders(bySender, byAddress);
@@ -101,7 +110,7 @@ async function main() {
 
   for (const sender of senders.values()) {
     const existing = byAddress.get(sender.email) || null;
-    if (c.locked(existing)) { ignored++; continue; }
+    if (c.locked(existing) || (!existing && blocked.has(sender.email))) { ignored++; continue; }
     const contrib = c.contributionsFor(existing ? c.addressesOf(existing) : sender.email, pending, g.addressOf);
     const fresh = existing
       ? sender.messages.filter((m) => !existing.last_contact || c.ymd(m.internalDate) > existing.last_contact)
@@ -150,9 +159,10 @@ async function main() {
   if (adds.length) await g.appendRows(c.TAB, adds);
 
   // Every contact gets the newsletter unless they've unsubscribed (Jon, 31 Oct): each
-  // row's own address (not ignore rows, not other_emails) is added to Subscribers.
+  // row's own address (not ignore rows, not other_emails) is added to Subscribers. Another site:
+  // only people who have sent it something (contacts.js newsletterContacts).
   try {
-    const addresses = [...existingRows.filter((r) => !c.locked(r)), ...adds].map((r) => r.email);
+    const addresses = c.newsletterContacts([...existingRows, ...adds], SITE);
     const r = await subscribeContacts(addresses, stamp);
     console.log(`Newsletter: ${r.added} contacts added to Subscribers, ${r.already} already there, ${r.offList} unsubscribed (left off), ${r.unusable} unusable.`);
   } catch (err) {

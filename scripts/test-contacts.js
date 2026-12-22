@@ -32,6 +32,19 @@ assert.strictEqual(c.skipReason(msg({ from: 'a@b.com', recipients: `${big}, ${c.
 assert.strictEqual(c.skipReason(msg({ from: 'a@b.com', recipients: `${big}, ${c.WEBSITE}` })), '', 'an original broadcast counts');
 assert.ok(!c.excludedAddress('davejet35@googlemail.com'));
 
+assert.strictEqual(c.skipReason(msg({ from: 'website@harvingtonvillage.org.uk' })), 'excluded sender', 'the other site is us too');
+
+// Two sites (22 Dec): an ignore row blocks every address on it on both sites; the newsletter takes
+// every Lenches contact, but on another site only people who have sent it something.
+const twoSites = [
+  { email: 'Gone@x.org', other_emails: 'gone2@x.org', status: 'ignore', contribution_count: '3' },
+  { email: 'sent@x.org', status: 'organiser', contribution_count: '2' },
+  { email: 'asked@x.org', status: 'official', contribution_count: '0' },
+];
+assert.deepStrictEqual([...c.ignoredAddresses(twoSites)], ['gone@x.org', 'gone2@x.org']);
+assert.deepStrictEqual(c.newsletterContacts(twoSites, 'lenches'), ['sent@x.org', 'asked@x.org']);
+assert.deepStrictEqual(c.newsletterContacts(twoSites, 'harvington'), ['sent@x.org']);
+
 // Names and grouping.
 assert.strictEqual(c.displayName('"Ann Hughes" <ann@example.com>'), 'Ann Hughes');
 assert.strictEqual(c.displayName('ann@example.com'), '');

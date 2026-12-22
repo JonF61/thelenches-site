@@ -6,6 +6,13 @@
 
 const Anthropic = require('@anthropic-ai/sdk');
 const { callTool } = require('../ingest/toolcall');
+const { SITE } = require('../../lib/site');
+
+// Whose list it is, for both prompts.
+const PLACES = {
+  lenches: 'the Lenches villages in Worcestershire (Church, Rous, Ab, Atch and Sheriffs Lench)',
+  harvington: 'Harvington in Worcestershire, with Norton and Lenchwick',
+}[SITE];
 
 // Inbound mail is read by Opus (Jon, 2 Nov 2026: real people's messages need its depth);
 // the INBOUND_MODEL repo variable overrides it without a code edit.
@@ -26,7 +33,7 @@ const STATUS_GUIDE = `status: what this person is to the website and newsletter.
 - none: wrote only to subscribe or unsubscribe, ask a question, complain, report a problem with the site, or about something else; not a contributor or potential one. Such people are not kept.`;
 const STATUS_ENUM = ['official', 'organiser', 'business', 'media', 'collaborator', 'contributor', 'lead', 'other', 'none'];
 
-const SYSTEM = `You keep the contact list for a volunteer-run community website and weekly newsletter for the Lenches villages in Worcestershire (Church, Rous, Ab, Atch and Sheriffs Lench). People email website@ with events, notices, photos, questions and news.
+const SYSTEM = `You keep the contact list for a volunteer-run community website and weekly newsletter for ${PLACES}. People email website@ with events, notices, photos, questions and news.
 
 From one person's emails, record who they are and a short profile that helps the team deal with them well. British English, plain and factual, kind. Use only what the emails show; leave a field empty rather than guess. Never record health, religious belief beyond a church role, politics, money troubles or other sensitive personal details, and nothing about third parties.
 
@@ -85,7 +92,7 @@ async function profileFor(sender, existing, contributions) {
   return block.input;
 }
 
-const CLASSIFY_SYSTEM = `You sort the contact list for a volunteer-run community website and weekly newsletter for the Lenches villages in Worcestershire. From what is recorded about one contact, choose their status. Use only what is recorded; if it is unclear whether they supply content, prefer lead over none.
+const CLASSIFY_SYSTEM = `You sort the contact list for a volunteer-run community website and weekly newsletter for ${PLACES.replace(/ \(.*\)$/, '')}. From what is recorded about one contact, choose their status. Use only what is recorded; if it is unclear whether they supply content, prefer lead over none.
 
 ${STATUS_GUIDE}`;
 const CLASSIFY_TOOL = {

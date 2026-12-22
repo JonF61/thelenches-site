@@ -15,7 +15,7 @@ column by its header, never a letter, so a column can't be mistaken. Every write
   k.py undo UNDO_ID [--site S]
   k.py rankings [PHRASE [mobile|desktop]] [--site S]   SEO → Rankings (Ahrefs), or one phrase's top 10; read-only
 
-Needs KRYTEN_TOKEN in the environment (never printed). Output is for Kryten's screen
+Needs KRYTEN_TOKEN in the environment, or KRYTEN_READ_TOKEN for reading only (never printed). Output is for Kryten's screen
 only: never copy it into a commit, PR, workflow input, log or the Plan doc.
 """
 import argparse, csv, io, json, os, sys, urllib.request, urllib.error
@@ -25,9 +25,9 @@ PAGE = 500  # /k's row cap per read
 
 
 def call(body, site):
-    tok = os.environ.get('KRYTEN_TOKEN')
+    tok = os.environ.get('KRYTEN_TOKEN') or os.environ.get('KRYTEN_READ_TOKEN')
     if not tok:
-        sys.exit('KRYTEN_TOKEN is not set: use the Read Sheet tab / Write Sheet cells workflows instead')
+        sys.exit('KRYTEN_TOKEN (or KRYTEN_READ_TOKEN, read-only) is not set: use the Read Sheet tab / Write Sheet cells workflows instead')
     if site and site != 'lenches':
         body = {**body, 'site': site}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), method='POST',

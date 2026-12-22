@@ -7,6 +7,10 @@ on:
     - cron: '47 6-20/2 * * *'
   workflow_dispatch:
     inputs:
+      site:
+        description: 'Site (lenches or harvington; blank = both)'
+        required: false
+        default: ''
       dry_run:
         description: 'Dry run: log what would be added, write nothing'
         type: boolean
@@ -15,20 +19,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: suggest-${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
-  cancel-in-progress: false
-
-env:
-  # Which site this run is for (lib/site.js): the dispatch payload's or Run workflow's `site`,
-  # else the Lenches (schedules, workflow_run). The Sheet is that site's site.json sheetId
-  # (Harvington stage 4, 16 Nov 2026).
-  SITE: ${{ github.event.client_payload.site || github.event.inputs.site || 'lenches' }}
-
 jobs:
   suggest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Which site(s) this run is for (lib/site.js; the Sheet is that site's site.json sheetId):
+        # the dispatch payload's or Run workflow's `site`, else every site (22 Dec 2026).
+        site: ${{ fromJSON((github.event.client_payload.site || github.event.inputs.site) && format('["{0}"]', github.event.client_payload.site || github.event.inputs.site) || '["lenches","harvington"]') }}
+    concurrency:
+      group: suggest-${{ matrix.site }}
+      cancel-in-progress: false
+    env:
+      SITE: ${{ matrix.site }}
     steps:
       - uses: actions/checkout@v7
         with:

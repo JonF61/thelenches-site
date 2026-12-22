@@ -22,7 +22,11 @@
 // Auth: header "authorization: Bearer <KRYTEN_TOKEN>" (Worker secret, added by hand in the
 // Cloudflare dashboard; the same value is in Kryten's cloud environment). Without the secret
 // (or with one under 32 characters) /k answers 404 as if it did not exist. Outside /admin,
-// so Cloudflare Access does not cover it: the token is the only key. Nothing is logged but
+// so Cloudflare Access does not cover it: the token is the only key.
+// Read-only key (22 Dec 2026, Jon): a second Worker secret, KRYTEN_READ_TOKEN, for jobs that only
+// look things up. It allows read and rankings, plus adding a row to the Routine runs tab (how a
+// scheduled session reports that it ran), and nothing else; it can be off (unset) on its own.
+// Nothing is logged but
 // the operation and tab.
 
 import { accessToken, SCOPES } from './admin/google.js';
@@ -240,13 +244,20 @@ export function tokenOk(header, secret) {
   return diff === 0;
 }
 
+export const READ_OPS = ['read', 'rankings'];
+export const READ_KEY_APPENDS = ['routine runs'];
+const readKeyAllows = (op, body) => READ_OPS.includes(op) || (op === 'append' && READ_KEY_APPENDS.includes(norm(body && body.tab)));
+
 export async function handleKryten(request, env, client = null) {
-  if (String(env.KRYTEN_TOKEN || '').length < 32) return new Response('Lenches approvals', { status: 404, headers: { 'content-type': 'text/plain' } });
+  if (String(env.KRYTEN_TOKEN || '').length < 32 && String(env.KRYTEN_READ_TOKEN || '').length < 32) return new Response('Lenches approvals', { status: 404, headers: { 'content-type': 'text/plain' } });
   if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
-  if (!tokenOk(request.headers.get('authorization'), env.KRYTEN_TOKEN)) return json({ error: 'Not allowed' }, 401);
+  const auth = request.headers.get('authorization');
+  const full = tokenOk(auth, env.KRYTEN_TOKEN);
+  if (!full && !tokenOk(auth, env.KRYTEN_READ_TOKEN)) return json({ error: 'Not allowed' }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: 'Body must be JSON' }, 400); }
   const op = norm(body && body.op);
+  if (!full && !readKeyAllows(op, body)) return json({ error: 'This is the read-only key: it can only read' }, 403);
   // "site" (4c-1): another site's Sheet (harvington); none = the Lenches, as before.
   const site = body && body.site !== undefined ? String(body.site) : '';
   if (site && !knownSite(site)) return json({ error: `Unknown site "${site.slice(0, 40)}"` }, 400);

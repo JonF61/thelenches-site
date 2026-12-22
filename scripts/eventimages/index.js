@@ -6,12 +6,14 @@
 // "Image fetch" tab. Apps Script (image-fetch.gs) saves it to Drive; the Photos job
 // describes it and pre-fills target/credit (and people_ok for performer promo shots).
 // Nothing publishes until Jon sets the Photos row to approved.
+// Every site's events (22 Dec 2026, Jon): one run, one Image fetch tab and one photo library (the
+// Lenches'); an approved picture shows on whichever site lists the event (lib/photolibrary.js).
 // Events that yield nothing are recorded as status "skipped" so they aren't retried:
 // delete the row to retry; for a skipped row that has a url, clear status to use it anyway.
 // Links that can never give an image (mailto:, PDFs) are left out without a row.
 'use strict';
 
-const { SITE_REL } = require('../../lib/site.js');
+const { SITE_REL, SITES } = require('../../lib/site.js');
 const fs = require('fs');
 const path = require('path');
 const g = require('../ingest/google');
@@ -24,6 +26,7 @@ const TAB = 'Image fetch';
 const REQUIRED = ['url', 'village', 'subject', 'filename', 'credit', 'source_page', 'status', 'notes',
   'event', 'suggested_target', 'found_via', 'check'];
 const DATA = path.resolve(__dirname, '..', '..', SITE_REL, '_data');
+const dataFor = (site) => path.resolve(__dirname, '..', '..', 'sites', site, '_data');
 const WINDOW_DAYS = Number(process.env.WINDOW_DAYS || 28);
 const MAX_EVENTS = Number(process.env.MAX_EVENTS || 15);
 const SAME_IMAGE_LIMIT = 3; // one image found for this many events = a site-wide default
@@ -39,8 +42,8 @@ function addDays(iso, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-function readJson(name) {
-  try { return JSON.parse(fs.readFileSync(path.join(DATA, name), 'utf8')); } catch { return null; }
+function readJson(name, dir = DATA) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); } catch { return null; }
 }
 function normUrl(s) {
   try {
@@ -94,6 +97,15 @@ function creditFor(organiser, siteName, host) {
   return a.includes(b) || b.includes(a) ? organiser : `${organiser} via ${site}`;
 }
 
+// Every site's upcoming events, hand-written then published ones, the Lenches' first; main()
+// drops repeats by date and title (most items are on both sites).
+function allEvents() {
+  return SITES.flatMap((site) => [
+    ...(loadWhatson({ site }).events || []),
+    ...((readJson('pipeline.json', dataFor(site)) || {}).events || []),
+  ]);
+}
+
 async function main() {
   const headers = await sheetHeaders(TAB).catch((err) => {
     throw new Error(`Can't read the "${TAB}" tab: ${err.message}`);
@@ -112,13 +124,11 @@ async function main() {
     if (u) imageUses.set(u, (imageUses.get(u) || 0) + 1);
   }
 
-  const whatson = loadWhatson();
-  const pipeline = readJson('pipeline.json') || {};
   const photos = readJson('photos.json') || [];
   const from = ukToday();
   const to = addDays(from, WINDOW_DAYS);
   const seen = new Set();
-  const events = [...(whatson.events || []), ...(pipeline.events || [])]
+  const events = allEvents()
     .filter((e) => e && e.title && /^\d{4}-\d{2}-\d{2}/.test(String(e.date || '')))
     .filter((e) => { const d = String(e.date).slice(0, 10); return d >= from && d <= to; })
     .filter((e) => e.link && webLink(e.link.url) && !covered(e, photos))
@@ -215,4 +225,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { villageFor, creditFor, filenameFor, keyOf, targetOf };
+module.exports = { allEvents, villageFor, creditFor, filenameFor, keyOf, targetOf };
