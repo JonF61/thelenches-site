@@ -137,10 +137,6 @@
       "added": "2026-11-14"
     },
     {
-      "task": "Unsubscribing: on the next real unsubscribe (link or email), check the Subscribers row is deleted and Holly's \"Unsubscribed:\" email reaches Jon",
-      "added": "2026-11-14"
-    },
-    {
       "task": "Panel 429 retry: check that approving several items quickly now just goes slower instead of failing; if 429s still get through, cut the Sheet reads per Approve",
       "added": "2026-11-10"
     },
@@ -266,10 +262,6 @@
     {
       "task": "After the Wednesday 2 Dec weekly planning run, check planning.json check.problems is empty on both sites and the new week was added (scripts/planning now reads Wychavon with curl). Also (PRs 602-607, 28 Nov): the log shows 'map points N added' and no 'page could not be read' (application pages now read with curl); the 3 Dec issues show Comments close soon (Lenches 2, Harvington 2); and the first planning question to Holly gets stage, dates and both links, no opinion.",
       "added": "2026-11-27",
-      "kryten": true
-    },
-    {
-      "task": "Failed sign-ups to Jon (27 Nov): the alert rows and emails worked on 27 Nov. Still to check: that the Summary card's Reviewed button works on the next real failure. Kryten set the 27 Nov rows to reviewed through /k, not the button.",
       "kryten": true
     },
     {
