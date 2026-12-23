@@ -225,13 +225,14 @@ function link2Of(it) {
 function binsFor(bins, issueDate) {
   const lookup = WYCHAVON_LOOKUP;
   const collections = ((bins && bins.collections) || [])
-    .map((c) => ({ date: ymd(c.date), bins: (c.bins || []).map(str).filter(Boolean), note: str(c.note), moved: (c.moved && typeof c.moved === 'object') ? c.moved : {} }))
+    .map((c) => ({ date: ymd(c.date), bins: (c.bins || []).map(str).filter(Boolean), note: str(c.note), notes: (c.notes && typeof c.notes === 'object') ? c.notes : {}, moved: (c.moved && typeof c.moved === 'object') ? c.moved : {} }))
     .filter((c) => c.date && c.bins.length)
     .sort((a, b) => cmp(a.date, b.date));
   const groups = [];
   for (const area of (bins && bins.areas) || []) {
     const offset = num(area.offset);
-    // A collection's `moved` map (offset -> date) holds the council's holiday dates (Christmas).
+    // A collection's `moved` map (offset -> date) holds the council's holiday dates (Christmas);
+    // `notes` (offset -> text) a note for one collection day only, else `note` goes on them all.
     const dayOf = (x) => ymd(x.moved[String(offset)]) || addDays(x.date, offset);
     const c = collections.find((x) => dayOf(x) >= issueDate);
     // Calendar run out (validTo passed): point to Wychavon instead of guessing.
@@ -240,7 +241,7 @@ function binsFor(bins, issueDate) {
     const id = `${date}|${c.bins.join(',')}`;
     let grp = groups.find((x) => x.id === id);
     if (!grp) {
-      grp = { id, date, bins: c.bins, names: [], note: c.note };
+      grp = { id, date, bins: c.bins, names: [], note: str(c.notes[String(offset)]) || c.note };
       groups.push(grp);
     }
     grp.names.push(str(area.name));
