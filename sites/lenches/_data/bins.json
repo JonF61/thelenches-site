@@ -35,7 +35,7 @@
     { "date": "2026-12-07", "bins": ["green", "brown"] },
     { "date": "2026-12-14", "bins": ["black"] },
     { "date": "2026-12-21", "bins": ["green", "brown"], "moved": { "0": "2026-12-19", "4": "2026-12-24" }, "note": "Christmas change: Wychavon has moved this collection" },
-    { "date": "2026-12-28", "bins": ["black"], "moved": { "4": "2027-01-02" }, "note": "Christmas week: Monday collections as normal, Friday moved to Saturday" },
+    { "date": "2026-12-28", "bins": ["black"], "moved": { "4": "2027-01-02" }, "notes": { "0": "Monday collection as normal", "4": "Christmas change: moved from Friday to Saturday" } },
     { "date": "2027-01-04", "bins": ["green", "brown"] },
     { "date": "2027-01-11", "bins": ["black"] },
     { "date": "2027-01-18", "bins": ["green", "brown"] },
