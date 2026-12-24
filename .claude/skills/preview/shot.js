@@ -109,7 +109,7 @@ async function newsletterMode() {
   const { meta, html } = buildDraft({
     today, pending, issues: [], settings: {}, sources: [], jpegFor, whatson: loadWhatson(),
     bins: readJson(`${SITE_REL}/_data/bins.json`), siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`),
-    onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`),
+    onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`), features: readJson(`${SITE_REL}/_data/newsletterfeature.json`),
     planning: readJson(`${SITE_REL}/_data/planning.json`),
     photos: readJson(`${SITE_REL}/_data/photos.json`),
   });

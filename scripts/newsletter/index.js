@@ -148,7 +148,7 @@ async function main() {
     whatson: loadWhatson(),
     bins: readJson(`${SITE_REL}/_data/bins.json`),
     siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`),
-    onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`),
+    onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`), features: readJson(`${SITE_REL}/_data/newsletterfeature.json`),
     planning: readJson(`${SITE_REL}/_data/planning.json`),
     photos: require('../../lib/photolibrary').eventPhotos(),
   });

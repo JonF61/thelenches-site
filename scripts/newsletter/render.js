@@ -165,6 +165,26 @@ function forwardBand(f) {
     + `${esc(f.body)}${line}${btn}</td></tr></table></td></tr>`;
 }
 
+// A one-off feature (24 Dec 2026, Jon; select.js featureFor): a boxed message under the masthead, and
+// at the end a picture and button that both open the full file.
+function featureTop(f) {
+  return `<tr><td class="px" style="padding:16px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
+    + `<td style="background:${C.cream};border:2px solid ${C.green};border-radius:4px;padding:14px 18px;font-family:${SERIF};font-size:15px;line-height:1.55;color:${C.ink};">`
+    + `<div style="font-family:${SERIF};font-size:20px;font-weight:bold;color:${C.green};margin:0 0 6px;">${esc(f.heading)}</div>${esc(f.text)}</td></tr></table></td></tr>`;
+}
+
+function featureBottom(f) {
+  const url = siteUrl(f.url);
+  return [sectionHead(f.heading),
+    `<tr><td class="px" align="center" style="padding:12px 24px 0;font-family:${SERIF};font-size:15px;line-height:1.55;color:${C.ink};text-align:left;">${esc(f.text)}`
+    + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;"><tr>`
+    + `<td bgcolor="${C.green}" style="background:${C.green};border-radius:4px;padding:10px 18px;">`
+    + `<a href="${esc(url)}" style="color:#ffffff;font-family:${SANS};font-size:15px;font-weight:bold;text-decoration:none;">${esc(f.button)} &rarr;</a></td></tr></table>`
+    + `<a href="${esc(url)}"><img src="${esc(f.src)}" width="552" alt="${esc(f.alt)}" style="display:block;width:100%;max-width:552px;height:auto;border:0;outline:none;text-decoration:none;"></a>`
+    + (f.credit ? `<div style="font-family:${SANS};font-size:12px;color:${C.muted};padding-top:6px;">${esc(f.credit)}</div>` : '')
+    + `</td></tr>`];
+}
+
 // Planning this week (25 Nov 2026, Jon; select.js planningFor, lib/planning.js): Wychavon's weekly
 // list for the site's parishes, one line each (address, proposal, the reference linking to
 // Wychavon), in three parts. A part with nothing says so; a list Wychavon hasn't published yet says
@@ -405,6 +425,7 @@ function renderHtml(m, subject) {
     // Contributions line at the top (Jon, 11 Nov; the footer keeps its own).
     + `<div style="font-family:${SANS};font-size:13px;line-height:1.5;color:${C.ink};margin-top:8px;"><strong>Got something for the newsletter?</strong> Email ${a(`mailto:${LINKS.submit}`, LINKS.submit, C.accentText)} by 6pm Wednesday for the next issue.</div>`
     + `</td></tr>`);
+  if (m.feature) rows.push(featureTop(m.feature.top));
   // "On this day" line (select.js onThisDay); no row when there is none, as for site updates.
   if (m.onThisDay) {
     rows.push(`<tr><td class="px" style="background:${C.cream};padding:10px 24px;border-bottom:1px solid ${C.line};">`
@@ -483,6 +504,8 @@ function renderHtml(m, subject) {
       + `</td></tr>`);
   }
 
+  if (m.feature) rows.push(...featureBottom(m.feature.bottom));
+
   const cream = C.cream;
   rows.push(`<tr><td style="padding:20px 0 0;"></td></tr>`);
   rows.push(`<tr><td class="px" style="background:${C.greenDark};color:${cream};padding:16px 24px;font-family:${SANS};font-size:12px;line-height:1.6;">`
@@ -520,6 +543,7 @@ function renderText(m) {
   };
 
   out.push(NAME.toUpperCase(), ...(TAGLINE ? [TAGLINE] : []), `${p.long} · ${LINKS.site}`, '', `Got something for the newsletter? Email ${LINKS.submit} by 6pm Wednesday for the next issue.`, '');
+  if (m.feature) out.push(m.feature.top.heading.toUpperCase(), m.feature.top.text, '');
   if (m.onThisDay) out.push(`On this day: ${m.onThisDay.text}`, '');
   if ((m.siteUpdates || []).length) {
     if (m.siteUpdateLinks) out.push('Website and newsletter update:', ...siteEntries(m.siteUpdates).flatMap((u) => [`${String(u.text).trim()} Have a look at ${u.url || LINKS.site}`, '']));
@@ -605,6 +629,11 @@ function renderText(m) {
   if (m.elsewhere.length) {
     head('Elsewhere');
     for (const e of m.elsewhere) out.push(`${e.title} · ${e.link.text}: ${e.link.url}`);
+  }
+  if (m.feature) {
+    const f = m.feature.bottom;
+    head(f.heading);
+    out.push(f.text, '', `${f.button}: ${siteUrl(f.url)}`, ...(f.credit ? [f.credit] : []));
   }
   out.push('', '--', `Got news for next week? Email ${LINKS.submit} by 6pm Wednesday.`,
     `To unsubscribe: ${UNSUB_MARK} (or reply with UNSUBSCRIBE).`,

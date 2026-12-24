@@ -297,6 +297,24 @@ function cartoonFor(cartoons, issueDate, jpegFor) {
   return after ? { src, alt: str(e.alt) || 'Cartoon', caption, after } : { src, alt: str(e.alt) || 'Cartoon', caption };
 }
 
+// A one-off feature for the issue (24 Dec 2026, Jon: the Christmas map; sites/<site>/_data/newsletterfeature.json,
+// keyed YYYY-MM-DD): `top`, a short message under the masthead, and `bottom`, a picture with a button at the
+// end of the issue. null when there is none or the picture isn't in the repo (then neither half shows,
+// because the top points to the bottom).
+function featureFor(features, issueDate, jpegFor) {
+  const e = features && features.entries && features.entries[issueDate];
+  const t = (e && e.top) || {};
+  const b = (e && e.bottom) || {};
+  if (!str(t.heading) || !str(t.text) || !str(b.heading) || !str(b.text)) return null;
+  if (!/^\/images\/[\w./-]+\.jpe?g$/i.test(str(b.image)) || !/^\/[\w./-]+$/.test(str(b.url)) || !str(b.button) || typeof jpegFor !== 'function') return null;
+  const src = jpegFor(str(b.image));
+  if (!src) return null;
+  return {
+    top: { heading: str(t.heading), text: str(t.text) },
+    bottom: { heading: str(b.heading), text: str(b.text), src, alt: str(b.alt) || str(b.heading), url: str(b.url), button: str(b.button), credit: str(b.credit) },
+  };
+}
+
 // Short name for the subject line: the title before " — " / " – " / " - " (titles are "What — Where").
 function shortName(title) {
   return str(String(title || '').split(/\s+[—–-]\s+/)[0]).replace(/[.:;,]+$/, '');
@@ -369,7 +387,7 @@ function planningFor(data, issueDate) {
   return { ...w, parishes: [...parishes], ...extra };
 }
 
-function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, cartoons, planning, issues, settings, sources, jpegFor, cutoff, photos }) {
+function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, cartoons, features, planning, issues, settings, sources, jpegFor, cutoff, photos }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate || '')) throw new Error(`Bad issue date "${issueDate}"`);
   const deadline = str(cutoff);
   if (deadline && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(deadline)) throw new Error(`Bad cutoff "${cutoff}"`);
@@ -579,6 +597,8 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     siteUpdateLinks: true,
     onThisDay: onThisDayFor(onthisday, issueDate),
     cartoon: cartoonFor(cartoons, issueDate, jpegFor),
+    // Absent without an entry for this issue, and in older snapshots, which render as before.
+    ...(featureFor(features, issueDate, jpegFor) ? { feature: featureFor(features, issueDate, jpegFor) } : {}),
     // Planning this week (25 Nov, Jon): the Wychavon weekly list for this site's parishes
     // (lib/planning.js weekForIssue); absent without data, and in older snapshots, which render as before.
     ...(planningFor(planning, issueDate) ? { planning: planningFor(planning, issueDate) } : {}),
