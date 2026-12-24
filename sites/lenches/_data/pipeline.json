@@ -1,22 +1,6 @@
 {
   "events": [
     {
-      "id": "1a1c605c25d4b905-6",
-      "title": "Christmas Prize Bingo — The Lenches Club",
-      "body": "Festive prize bingo for all the family at The Lenches Club on Wednesday 23 December. Tickets go on sale at 7.15pm and eyes down is at 8pm, finishing at 11pm. There are prizes on the book and flyer, and a cash flyer for over-18s at the end of the evening.",
-      "date": "2026-12-23",
-      "village": "Lenches",
-      "expires": "2026-12-23",
-      "link": {
-        "text": "Email Rhona",
-        "url": "mailto:rhona.cresswell@yahoo.co.uk"
-      },
-      "image": {
-        "url": "/images/items/1a1c605c25d4b905-6.webp",
-        "alt": "Red festive poster for Christmas Bingo at The Lenches Club, Wednesday 23 December, eyes down 8pm"
-      }
-    },
-    {
       "id": "1a17d10d5d56383f-7",
       "title": "90s and 00s January Party Night — The Vale Golf & Country Club",
       "body": "A 90s and 00s themed party night with DJ at The Vale Golf and Country Club, Bishampton. Saturday 23 January, 7pm, £39 per person. Booking via the club's website.",
@@ -176,18 +160,6 @@
       "link": {
         "text": "Details on one.network",
         "url": "https://one.network?GB153942477"
-      }
-    },
-    {
-      "id": "rss-7116174588811bde-1",
-      "title": "Report road and path problems online — Harvington",
-      "body": "Harvington Parish Council is asking residents to use Worcestershire County Council's online Report It service for problems on roads and paths around the village. It sends reports straight to the right highways team and gives you a reference number to follow progress. You can use it for potholes, blocked drains, damaged signs, overgrown verges, broken street lights and requests such as crossings or traffic calming. Speeding worries should go to West Mercia Police or the local Safer Neighbourhood Team instead.",
-      "village": "Harvington",
-      "expires": "2026-12-23",
-      "added": "2026-12-02",
-      "link": {
-        "text": "Read more at Harvington PC",
-        "url": "https://harvington-pc.gov.uk/news/8028"
       }
     }
   ]
