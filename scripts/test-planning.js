@@ -125,8 +125,24 @@ Total Number of Appeals = 1
   assert.ok(l.applications.url.startsWith('https://www.wychavon.gov.uk/component/fileman/'));
   assert.ok(l.applications.url.includes('folder=Documents%2FPlanning') || l.applications.url.includes('folder=Documents/Planning'));
   assert.strictEqual(P.pdfLinks(PAGE).length, 4, 'enforcement appeals and tree works ignored');
+  const renamed = P.newestLinks(PAGE.replace('Decisions%20Made%20', 'Decisions%20Weekly%20List%20'), P.LIST_PAGE);
+  assert.strictEqual(renamed.decisions.name, 'Decisions Weekly List 16 - 20 November 2026.pdf', 'renamed Dec 2026');
   ok('newest link of each kind, odd names, others ignored');
 }
+
+// ---- A firewall check page is asked for again, a few times only
+(async () => {
+  const { getExpected } = require('./planning/index.js');
+  const isPdf = (b) => b.toString().startsWith('%PDF-');
+  let n = 0;
+  const get = () => { n += 1; return Buffer.from(n < 3 ? '<html>check</html>' : '%PDF-1.7'); };
+  assert.ok(isPdf(await getExpected('u', isPdf, 'Not a PDF', { get, wait: 0 })));
+  assert.strictEqual(n, 3);
+  n = 0;
+  await assert.rejects(getExpected('u', isPdf, 'Not a PDF', { get: () => { n += 1; return Buffer.from('<html>'); }, wait: 0 }), /firewall check page, 4 tries/);
+  assert.strictEqual(n, 4, 'gives up after 4 tries');
+  ok('blocked reads retried, then reported');
+})().catch((e) => { console.error(e); process.exit(1); });
 
 // ---- Parsing
 {

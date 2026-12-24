@@ -33,13 +33,26 @@ function curlGet(url) {
   }
 }
 
-async function fetchText(url) {
-  return curlGet(url).toString('utf8');
+// 24 Dec 2026: the firewall now answers some requests, at random, with its browser-check page (HTTP
+// 200, HTML) instead of the page or PDF; the same plain request often works a little later. So a
+// wrong answer is asked for again, at most TRIES times, WAIT_MS apart. The check is never solved.
+const TRIES = 4;
+const WAIT_MS = 8000;
+async function getExpected(url, ok, what, { get = curlGet, wait = WAIT_MS } = {}) {
+  for (let i = 1; i <= TRIES; i += 1) {
+    const buf = get(url);
+    if (ok(buf)) return buf;
+    if (i < TRIES) await new Promise((r) => { setTimeout(r, wait); });
+  }
+  throw new Error(`${what}: firewall check page, ${TRIES} tries`);
+}
+
+async function fetchText(url, opts) {
+  return (await getExpected(url, (b) => /\.pdf/i.test(b.toString('utf8')), 'No PDF links', opts)).toString('utf8');
 }
 
 async function fetchPdfText(url) {
-  const buf = curlGet(url);
-  if (buf.slice(0, 5).toString() !== '%PDF-') throw new Error('Not a PDF');
+  const buf = await getExpected(url, (b) => b.slice(0, 5).toString() === '%PDF-', 'Not a PDF');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planning-'));
   const file = path.join(dir, 'list.pdf');
   fs.writeFileSync(file, buf);
@@ -320,4 +333,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
 }
 
-module.exports = { readLists, apply, refreshOpen, searchOpen, placeAll };
+module.exports = { getExpected, readLists, apply, refreshOpen, searchOpen, placeAll };

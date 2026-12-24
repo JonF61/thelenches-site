@@ -2,19 +2,73 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-17",
+    "at": "2026-12-24",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-12-14",
+      "to": "2026-12-18",
+      "lists": {
+        "appeals": true,
+        "decisions": true,
+        "applications": true
+      },
+      "applications": [],
+      "decisions": [
+        {
+          "ref": "W/26/02039/HP",
+          "location": "Fairhaven, Oak Tree Road, Harvington",
+          "proposal": "Hipped to gable loft conversion and alterations to existing roof.",
+          "type": "Householder",
+          "date": "2026-12-16",
+          "parish": "Harvington",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02039/HP",
+          "decision": "Approval",
+          "lat": 52.14337,
+          "lng": -1.92997,
+          "place": "postcode"
+        },
+        {
+          "ref": "W/26/02210/HP",
+          "location": "Blairfindy, Twyford Bank, Twyford",
+          "proposal": "Two-storey front, side and rear extensions together with the comprehensive remodelling of the existing dwelling, including alterations to the roof form, external materials, windows and doors",
+          "type": "Householder",
+          "date": "2026-12-18",
+          "parish": "Norton and Lenchwick",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02210/HP",
+          "decision": "Approval",
+          "lat": 52.11204,
+          "lng": -1.94384,
+          "place": "postcode"
+        }
+      ],
+      "appeals": []
+    },
     {
       "from": "2026-12-07",
       "to": "2026-12-11",
       "lists": {
         "applications": true,
-        "appeals": true
+        "appeals": true,
+        "decisions": true
       },
       "applications": [],
-      "decisions": [],
+      "decisions": [
+        {
+          "ref": "W/26/02715/AGR",
+          "location": "Ellenden Farm, Evesham Road, Harvington",
+          "proposal": "Erection of general purpose agricultural storage building",
+          "type": "Agricultural",
+          "date": "2026-12-08",
+          "parish": "Harvington",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02715/AGR",
+          "decision": "Objection",
+          "lat": 52.1416,
+          "lng": -1.92687,
+          "place": "postcode"
+        }
+      ],
       "appeals": []
     },
     {
@@ -304,6 +358,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02210/HP",
       "valid": "2026-11-02",
       "consultationEnd": "2026-12-11",
+      "decision": "Approval",
+      "decisionDate": "2026-12-18",
       "lat": 52.11204,
       "lng": -1.94384,
       "place": "postcode"

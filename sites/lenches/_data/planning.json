@@ -2,19 +2,97 @@
   "_help": "Written by scripts/planning (planning.yml): Wychavon weekly planning lists for this site's parishes (site.json planningParishes), newest week first, 8 weeks. Reference, location, proposal, type, date, decision and link only; tree works left out. Don't edit by hand.",
   "source": "https://www.wychavon.gov.uk/planning/other-planning-services/planning-weekly-list",
   "check": {
-    "at": "2026-12-17",
+    "at": "2026-12-24",
     "problems": []
   },
   "weeks": [
+    {
+      "from": "2026-12-14",
+      "to": "2026-12-18",
+      "lists": {
+        "appeals": true,
+        "decisions": true,
+        "applications": true
+      },
+      "applications": [],
+      "decisions": [
+        {
+          "ref": "W/26/02320/HP",
+          "location": "Hill Barn Orchard, Evesham Road, Church Lench",
+          "proposal": "Two storey side and rear extensions including installation of solar panels",
+          "type": "Householder",
+          "date": "2026-12-15",
+          "parish": "South Lenches",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02320/HP",
+          "decision": "Approval",
+          "lat": 52.15286,
+          "lng": -1.9638,
+          "place": "postcode"
+        },
+        {
+          "ref": "W/26/01984/FUL",
+          "location": "Stables Opposite, Tudor Cottage, Mill Lane, Radford",
+          "proposal": "Conversion to domestic storage building including external alterations and change of use of land to garden use",
+          "type": "Full planning permission",
+          "date": "2026-12-16",
+          "parish": "Rous Lench",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/01984/FUL",
+          "decision": "Approval",
+          "place": "none"
+        },
+        {
+          "ref": "W/26/02318/FUL",
+          "location": "The Annexe At, Radford Mill, Mill Lane, Radford",
+          "proposal": "Change of use of outbuilding to holiday let with garage associated with the main dwelling (retrospective)",
+          "type": "Full planning permission",
+          "date": "2026-12-16",
+          "parish": "Rous Lench",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02318/FUL",
+          "decision": "Approval",
+          "lat": 52.19223,
+          "lng": -1.98849,
+          "place": "postcode"
+        },
+        {
+          "ref": "W/26/02518/PIP",
+          "location": "Woodlands, Low Road, Church Lench",
+          "proposal": "Permission in Principle for minimum of 3 dwellings and maximum 5 dwellings.",
+          "type": "Permission in principle",
+          "date": "2026-12-14",
+          "parish": "South Lenches",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02518/PIP",
+          "decision": "Refusal",
+          "lat": 52.16395,
+          "lng": -1.96182,
+          "place": "postcode"
+        }
+      ],
+      "appeals": []
+    },
     {
       "from": "2026-12-07",
       "to": "2026-12-11",
       "lists": {
         "applications": true,
-        "appeals": true
+        "appeals": true,
+        "decisions": true
       },
       "applications": [],
-      "decisions": [],
+      "decisions": [
+        {
+          "ref": "W/26/02564/PIP",
+          "location": "Manor Farm House, Abbots Lench Lane, Abbots Lench, Church Lench",
+          "proposal": "Permission in Principle for the proposed erection of 1 no. dwelling",
+          "type": "Permission in principle",
+          "date": "2026-12-07",
+          "parish": "South Lenches",
+          "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02564/PIP",
+          "decision": "Approval",
+          "lat": 52.16449,
+          "lng": -1.98425,
+          "place": "postcode"
+        }
+      ],
       "appeals": []
     },
     {
@@ -226,7 +304,7 @@
       "parish": "South Lenches",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02669/PIP",
       "valid": "2026-11-17",
-      "consultationEnd": "2026-12-01",
+      "consultationEnd": "2026-12-21",
       "homes": 1,
       "homesLabel": "1 new home",
       "lat": 52.13979,
@@ -323,6 +401,8 @@
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02493/HP",
       "valid": "2026-11-17",
       "consultationEnd": "2026-12-17",
+      "decision": "Approval",
+      "decisionDate": "2026-12-21",
       "lat": 52.16395,
       "lng": -1.96182,
       "place": "postcode"
@@ -376,6 +456,7 @@
       "parish": "Rous Lench",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02439/CCO",
       "valid": "2026-10-22",
+      "consultationEnd": "2027-01-08",
       "lat": 52.19456,
       "lng": -1.99025,
       "place": "postcode"
@@ -388,6 +469,7 @@
       "parish": "Rous Lench",
       "link": "https://plan.wychavon.gov.uk/Planning/Display/W/26/02471/CCO",
       "valid": "2026-10-21",
+      "consultationEnd": "2027-01-08",
       "lat": 52.19456,
       "lng": -1.99025,
       "place": "postcode"
