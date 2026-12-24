@@ -1,0 +1,20 @@
+{
+  "_note": "One-off feature for an issue, keyed by its date (24 Dec 2026, Jon: the Christmas map). top: a message under the masthead. bottom: a picture with a button at the end of the issue, before the footer. See docs/kryten/features.md, Newsletter feature.",
+  "entries": {
+    "2026-12-24": {
+      "top": {
+        "heading": "Merry Christmas to everyone in the Lenches",
+        "text": "We have a small present for you: a map of the Lenches and the Vale of Evesham, drawn in the old style. You'll find it at the end of this newsletter, free to download, print and share. Happy Christmas, and thank you for reading."
+      },
+      "bottom": {
+        "heading": "Your Christmas present: a map of the Lenches",
+        "text": "Here is our map of the Lenches and the Vale of Evesham, with old village names from Domesday or thereabouts in brown. Open the full version to zoom in and explore. You are free to download it, print it (up to A3) and share it with anyone you like.",
+        "image": "/images/maps/map-of-the-lenches-2026-12-24.jpg",
+        "alt": "An old-style illustrated map of the Lenches and the Vale of Evesham, with villages, woods, hills, rivers and roads.",
+        "url": "/images/maps/map-of-the-lenches-2026-12-24.pdf",
+        "button": "Open the full map (PDF, 5 MB)",
+        "credit": "Map data © OpenStreetMap contributors"
+      }
+    }
+  }
+}

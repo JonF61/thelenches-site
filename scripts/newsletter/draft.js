@@ -67,7 +67,7 @@ function buildDraft(inputs) {
   if (!model) {
     model = select({
       issueDate, pending: inputs.shared || inputs.pending, issues, settings: inputs.settings, sources: inputs.sources, jpegFor: inputs.jpegFor,
-      cutoff: deadlineFor(issueDate), whatson: inputs.whatson, bins: inputs.bins, siteupdates: inputs.siteupdates, onthisday: inputs.onthisday, cartoons: inputs.cartoons, planning: inputs.planning, photos: inputs.photos,
+      cutoff: deadlineFor(issueDate), whatson: inputs.whatson, bins: inputs.bins, siteupdates: inputs.siteupdates, onthisday: inputs.onthisday, cartoons: inputs.cartoons, features: inputs.features, planning: inputs.planning, photos: inputs.photos,
     });
   }
   const tagged = editTags(model, inputs);
@@ -153,7 +153,7 @@ async function loadInputs(g) {
   const shared = await require('./shared').sharedPending(g, pending);
   return {
     today, pending, shared, issues, settings, sources, jpegFor, whatson: loadWhatson(), subscribers, dns,
-    bins: readJson(`${SITE_REL}/_data/bins.json`), siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`), onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`),
+    bins: readJson(`${SITE_REL}/_data/bins.json`), siteupdates: readJson(`${SITE_REL}/_data/siteupdates.json`), onthisday: readJson(`${SITE_REL}/_data/onthisday.json`), cartoons: readJson(`${SITE_REL}/_data/cartoons.json`), features: readJson(`${SITE_REL}/_data/newsletterfeature.json`),
     planning: readJson(`${SITE_REL}/_data/planning.json`),
     photos: require('../../lib/photolibrary').eventPhotos(),
   };
