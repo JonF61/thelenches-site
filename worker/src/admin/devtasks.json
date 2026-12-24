@@ -246,6 +246,11 @@
       "added": "2026-11-26"
     },
     {
+      "task": "Build history entry owed (no Docs connector in the daily check): 24 Dec planning lists fix. lib/planning.js also matches 'Decisions Weekly List' (Wychavon's new name from 7-11 Dec); scripts/planning asks again, up to 4 times 8 seconds apart, when Wychavon's firewall answers with its check page; weeks 7-11 Dec (decisions) and 14-18 Dec added to both sites.",
+      "added": "2026-12-24",
+      "kryten": true
+    },
+    {
       "task": "After the Wednesday 2 Dec weekly planning run, check planning.json check.problems is empty on both sites and the new week was added (scripts/planning now reads Wychavon with curl). Also (PRs 602-607, 28 Nov): the log shows 'map points N added' and no 'page could not be read' (application pages now read with curl); the 3 Dec issues show Comments close soon (Lenches 2, Harvington 2); and the first planning question to Holly gets stage, dates and both links, no opinion.",
       "added": "2026-11-27",
       "kryten": true
