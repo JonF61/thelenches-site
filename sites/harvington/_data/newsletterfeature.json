@@ -1,0 +1,20 @@
+{
+  "_note": "One-off feature for an issue, keyed by its date (24 Dec 2026, Jon: the Christmas map). top: a message under the masthead. bottom: a picture with a button at the end of the issue, before the footer. See docs/kryten/features.md, Newsletter feature.",
+  "entries": {
+    "2026-12-24": {
+      "top": {
+        "heading": "Merry Christmas to everyone in Harvington, Norton and Lenchwick",
+        "text": "We have a small present for you: a map of Harvington and the villages around it, drawn in the old style. You'll find it at the end of this newsletter, free to download, print and share. Happy Christmas, and thank you for reading."
+      },
+      "bottom": {
+        "heading": "Your Christmas present: a map of Harvington",
+        "text": "Here is our map of Harvington, Norton, Lenchwick and the villages around them, with old village names from Domesday or thereabouts in brown. Open the full version to zoom in and explore. You are free to download it, print it (up to A3) and share it with anyone you like.",
+        "image": "/images/maps/map-of-harvington-2026-12-24.jpg",
+        "alt": "An old-style illustrated map of Harvington, Norton and Lenchwick and the villages around them, with the River Avon, woods, orchards, hills and roads.",
+        "url": "/images/maps/map-of-harvington-2026-12-24.pdf",
+        "button": "Open the full map (PDF, 3 MB)",
+        "credit": "Map data © OpenStreetMap contributors"
+      }
+    }
+  }
+}
