@@ -13,6 +13,8 @@
 //   apply_many  Apply all ticked (5 Nov, Jon): the same apply for each finding in turn, in one
 //            checkout, so the workflow makes one commit and one site build (and at most one Publish).
 //            One that fails is marked failed with its reason; the others still go ahead.
+// `node scripts/rimmer/fix.js unsaved` (25 Dec): run by the workflow when its commit could not be
+// pushed (another fix to the same entry went in first): the findings are reopened as failed.
 // Jon's instruction is read from the row's fix_note (written by the panel), never from env.
 // Logs print the source kind and counts only (logs are public).
 'use strict';
@@ -465,6 +467,7 @@ function twinsOf(row, entryTitle, others, rivals = []) {
   });
 }
 
+const twinReason = () => `Fixed from the same finding on the ${SITE} website.`;
 async function closeTwins(row, entryTitle, { g, rivals = [] }) {
   if (!g.readOtherTable || !g.updateOtherRow) return 0;
   let n = 0;
@@ -473,7 +476,7 @@ async function closeTwins(row, entryTitle, { g, rivals = [] }) {
       const twins = twinsOf(row, entryTitle, await g.readOtherTable(site, TAB), rivals);
       for (const t of twins) {
         const ok = await g.updateOtherRow(site, TAB, t._row,
-          { status: 'fixed', fixed_at: ukStamp(Date.now()), fix_reason: `Fixed from the same finding on the ${SITE} website.` },
+          { status: 'fixed', fixed_at: ukStamp(Date.now()), fix_reason: twinReason() },
           { id: t.id, status: 'open', fix_status: str(t.fix_status) });
         if (ok) n += 1;
       }
@@ -576,6 +579,43 @@ async function applyMany(ids, { g, root = ROOT }) {
   return out;
 }
 
+// apply marks the finding fixed before the workflow commits. When that commit never reaches main (24
+// Dec 2026: two fixes to one notice, applied seconds apart), the finding must not stay "applied".
+// Run on a checkout reset to main: a finding whose entry there doesn't hold the new text is
+// reopened as failed, with any twin it closed on the other site. Submissions (Pending cells) are
+// already saved in the Sheet, so they are left alone.
+const UNSAVED = 'Another change to the same entry was saved at the same moment, so this one was not. Check the entry, then tap Fix again if it still needs it.';
+async function reopenUnsaved(ids, { g, root = ROOT }) {
+  let n = 0;
+  for (const id of ids) {
+    const row = await findRow(g, id);
+    if (str(row.status) !== 'fixed' || str(row.fix_status) !== 'applied' || str(row.fix_source).startsWith('p:')) continue;
+    const src = sources({ root }).find((s) => s.key === str(row.fix_source));
+    if (!src) continue; // removed or renamed on main: nothing left to change
+    if (str(row.fix_field) !== 'remove' && valueOf(src, str(row.fix_field)) === String(row.fix_new ?? '')) continue;
+    await g.updateRow(TAB, row._row, { status: 'open', fix_status: 'failed', fix_reason: UNSAVED, fixed_at: '' });
+    n += 1;
+    await reopenTwins(row, str(src.entry && (src.entry.title || src.entry.what || src.entry.name)), { g });
+  }
+  console.log(`Rimmer fix: the change was not saved; ${n} finding(s) reopened.`);
+  return n;
+}
+
+async function reopenTwins(row, entryTitle, { g }) {
+  if (!g.readOtherTable || !g.updateOtherRow) return;
+  for (const site of SITES.filter((x) => x !== SITE)) {
+    try {
+      const closed = (await g.readOtherTable(site, TAB)).filter((o) => str(o.status) === 'fixed' && str(o.fix_reason) === twinReason());
+      for (const t of twinsOf(row, entryTitle, closed.map((o) => ({ ...o, status: 'open' })))) {
+        await g.updateOtherRow(site, TAB, t._row, { status: 'open', fixed_at: '', fix_reason: '' },
+          { id: t.id, status: 'fixed', fix_status: str(t.fix_status) });
+      }
+    } catch (e) {
+      console.log(`Rimmer fix: could not reopen the same finding on the ${site} website (${e && e.message ? e.message : 'error'}).`);
+    }
+  }
+}
+
 async function main() {
   let p = {};
   if (process.env.GITHUB_EVENT_PATH) {
@@ -585,11 +625,13 @@ async function main() {
   const action = str(p.action || process.env.FIX_ACTION);
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new Error('Bad finding id');
   const g = require('../ingest/google');
+  const unsaved = process.argv[2] === 'unsaved';
   if (action === 'apply_many') {
     const ids = (Array.isArray(p.ids) ? p.ids : []).map(str);
     if (!ids.length || ids.length > 20 || ids.some((x) => !/^[A-Za-z0-9_-]{1,100}$/.test(x)) || new Set(ids).size !== ids.length) throw new Error('Bad list of finding ids');
-    return applyMany(ids, { g });
+    return unsaved ? reopenUnsaved(ids, { g }) : applyMany(ids, { g });
   }
+  if (unsaved) return reopenUnsaved([id], { g });
   if (action === 'apply') {
     try {
       return await apply(id, { g });
@@ -619,5 +661,5 @@ if (require.main === module) {
 
 module.exports = {
   sources, candidates, fixRequest, checkProposal, fixFields, draftFix, newFacts, dateMentioned, linkKnown, editDistance, valueOf, typeOf,
-  writeRepoField, writeRepoChange, removeArrayEntry, propose, apply, applyMany, twinsOf, closeTwins, SYSTEM, TOOL, PENDING_FIELDS, PENDING_LINKS,
+  writeRepoField, writeRepoChange, removeArrayEntry, propose, apply, applyMany, reopenUnsaved, twinsOf, closeTwins, SYSTEM, TOOL, PENDING_FIELDS, PENDING_LINKS,
 };

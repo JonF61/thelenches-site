@@ -198,6 +198,30 @@ async function wider() {
   assert.match(fs.readFileSync(process.env.GITHUB_OUTPUT, 'utf8'), /commit=true/);
   // A finding no longer waiting is left alone.
   assert.deepEqual((await fix.applyMany(['B1'], { g: g2, root })).map((r) => r.ok), [false]);
+  // The commit never reached main (24 Dec): main lacks B1 and holds B4's text, so only B1 reopens.
+  put(`${SITE_REL}/items/regulars.json`, { regulars: [{ day: 'Monday', time: '9.30am', what: 'Yoga club', where: 'Hall' }, { day: 'Friday', time: '7pm', what: 'Quiz', where: 'Club' }] });
+  Object.assign(rows.find((r) => r.id === 'B1'), { scope: 'listings', target: 't' });
+  const otherRows = [
+    { _row: 5, id: 'T1', status: 'fixed', scope: 'listings', target: 't', where: 'Yoga', quote: 'Yoga', fix_status: '', fix_reason: 'Fixed by hand.' },
+  ];
+  const undone = [];
+  const g3 = { ...g2, readOtherTable: async () => otherRows, updateOtherRow: async (site, tab, r, f, expect) => { undone.push({ r, f, expect }); return true; } };
+  assert.equal(await fix.reopenUnsaved(['B1', 'B2', 'B3', 'B4'], { g: g3, root }), 1);
+  assert.deepEqual(['B1', 'B2', 'B3', 'B4'].map((id) => rows.find((r) => r.id === id)).map((r) => [r.status, r.fix_status]), [['open', 'failed'], ['fixed', 'applied'], ['open', 'failed'], ['fixed', 'applied']]);
+  assert.match(rows.find((r) => r.id === 'B1').fix_reason, /same moment/);
+  assert.equal(undone.length, 0);
+  // A twin this fix closed on the other site reopens with it; a removal not saved reopens; a
+  // submission, saved in the Sheet already, never does.
+  const notice = 'Bins move on Saturday 19 December.';
+  put(`${SITE_REL}/items/notices/bins-test.json`, { title: 'Bin collections', body: notice });
+  const done = { status: 'fixed', fix_status: 'applied', scope: 'newsletter', target: 'i' };
+  rows.push({ ...done, _row: 300, id: 'U1', fix_source: 'h:notices/bins-test.json', fix_field: 'body', fix_old: notice, fix_new: 'Bins are as normal.' });
+  rows.push({ ...done, _row: 301, id: 'U2', fix_source: 'h:notices/bins-test.json', fix_field: 'remove', fix_old: '{}', fix_new: '' });
+  rows.push({ ...done, _row: 302, id: 'U3', fix_source: 'p:p9', fix_field: 'body', fix_old: 'a', fix_new: 'b' });
+  otherRows.push({ _row: 6, id: 'T2', status: 'fixed', scope: 'newsletter', target: 'i', where: 'Notices, Bin collections', quote: 'Saturday 19 December', fix_status: 'cannot', fix_reason: `Fixed from the same finding on the ${require('../lib/site.js').SITE} website.` });
+  assert.equal(await fix.reopenUnsaved(['U1', 'U2', 'U3'], { g: g3, root }), 2);
+  assert.equal(rows.find((r) => r.id === 'U3').status, 'fixed');
+  assert.deepEqual([undone[0].r, undone[0].f.status, undone[0].expect], [6, 'open', { id: 'T2', status: 'fixed', fix_status: 'cannot' }]);
   // Holly is told about dates, links and removing, with a calendar.
   const req = fix.fixRequest({ where: 'w', problem: 'p' }, '', by(hb.replace('2026-11-29', '2026-12-06')), today);
   assert.match(req.messages[0].content, /Calendar:\n/);

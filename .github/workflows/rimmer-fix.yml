@@ -55,6 +55,7 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
 
       - name: Commit the fix and rebuild the site
+        id: commit
         if: ${{ success() && steps.fix.outputs.commit == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,10 +67,24 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "${{ github.event.client_payload.action == 'apply_many' && 'Fixes' || 'Fix' }} from Rimmer's check (admin panel)"
           # Another run may push in between (2 Dec: a Rimmer fix was lost): retry.
-          for i in 1 2 3 4; do git pull --rebase && git push && break; [ $i = 4 ] && exit 1; sleep $((i*5)); done
+          # A failed rebase is undone, so the next try starts clean.
+          for i in 1 2 3 4; do git pull --rebase && git push && break; git rebase --abort 2>/dev/null || true; [ $i = 4 ] && exit 1; sleep $((i*5)); done
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
           gh workflow run build.yml --ref main
           # Hand-written items are shared by both sites (17 Nov 2026), so rebuild Harvington too.
           gh workflow run build-harvington.yml --ref main
+
+      # The finding was marked fixed before the commit: when the commit never reached main (24 Dec:
+      # two fixes to one notice seconds apart), reopen it as failed so it isn't lost.
+      - name: Reopen the finding (its change was not saved)
+        if: ${{ failure() && steps.commit.outcome == 'failure' && steps.commit.outputs.pushed != 'true' }}
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+          node scripts/rimmer/fix.js unsaved
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
 
       - name: Redeploy the Worker (Local trades or Where to eat changed)
         if: ${{ success() && steps.fix.outputs.worker == 'true' }}

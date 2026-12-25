@@ -292,6 +292,11 @@
       "waiting": "about 29 Dec",
       "added": "2026-12-22",
       "kryten": true
+    },
+    {
+      "task": "Build history entry owed (no Docs connector in the daily check): 25 Dec Rimmer fix race. When a Rimmer fix's commit can't be pushed (two fixes to one entry seconds apart), rimmer-fix.yml now reopens its finding as failed (fix.js reopenUnsaved) instead of leaving it marked applied.",
+      "added": "2026-12-25",
+      "kryten": true
     }
   ]
 }
