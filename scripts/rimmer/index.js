@@ -98,6 +98,9 @@ function htmlToText(html) {
     // a #fbe6d6 cell): shown as a marker, so it never reads as a stray word in the heading (5 Nov).
     .replace(/<span\b[^>]*\blenches-badge\b[^>]*>[\s\S]*?<\/span>/gi, ' [Lenches badge] ')
     .replace(/<td\b[^>]*#fbe6d6[^>]*>\s*Lenches\s*<\/td>/gi, ' [Lenches badge] ')
+    // A fold-out's button (<details><summary>, e.g. the Notices page's "Read the full statement"): marked,
+    // so it never reads as a leftover label above text that is really hidden until tapped (27 Dec 2026).
+    .replace(/<summary\b[^>]*>([\s\S]*?)<\/summary>/gi, (m, inner) => `\n[fold-out button: ${inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}]\n`)
     .replace(/<img\b[^>]*?\balt="([^"]*)"[^>]*>/gi, (m, alt) => (alt ? ` [image: ${alt}] ` : ' '))
     .replace(/<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (m, href, inner) => {
       const words = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -195,6 +198,8 @@ Do not report matters of taste or style, British spellings, the order of items, 
 would have written differently, or anything you would have to look up outside what you are given.
 "[Lenches badge]" after a title is the small label that marks an event in the Lenches villages: it
 is meant to be there, so never report it as a stray or repeated word.
+"[fold-out button: …]" is a working button: the text after it stays hidden until a reader taps it,
+so never report the button as a stray label or the text after it as repeated.
 Statements from parish councils, councillors and other official bodies are kept in their own
 words on purpose: report only obvious typos or broken links in them.
 Use severity "problem" when you are sure it is wrong, "check" when it may be wrong and a person
