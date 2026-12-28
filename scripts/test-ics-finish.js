@@ -18,4 +18,9 @@ const nye = { date: '2026-12-31', title: 'Party — Club', body: 'A DJ plays fro
 const ics = eventIcs(nye, { id: 'x', url: 'https://example.org/' });
 assert.ok(ics.includes('DTSTART:20261231T193000') && ics.includes('DTEND:20270101T000000'), ics);
 assert.ok(googleCalendarUrl(nye, { url: 'https://example.org/' }).includes('dates=20261231T193000%2F20270101T000000'));
+// No finish given (28 Dec 2026, Jon): the start time only, never a made-up hour.
+const party = { date: '2027-01-23', title: 'Party — Club', body: 'Saturday 23 January, 7pm.' };
+const only = eventIcs(party, { id: 'y', url: 'https://example.org/' });
+assert.ok(only.includes('DTSTART:20270123T190000') && !only.includes('DTEND'), only);
+assert.ok(googleCalendarUrl(party, { url: 'https://example.org/' }).includes('dates=20270123T190000%2F20270123T190000'));
 console.log('ics finish: all tests passed');

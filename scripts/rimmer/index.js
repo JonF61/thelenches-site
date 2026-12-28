@@ -64,7 +64,10 @@ function gcalSummary(url) {
   try { u = new URL(url); } catch { return ''; }
   if (u.hostname !== 'calendar.google.com' || !u.pathname.startsWith('/calendar/render')) return '';
   const q = u.searchParams;
-  const parts = [q.get('text'), q.get('dates'), q.get('location')].filter(Boolean);
+  // Same start and end = no finish time given (28 Dec 2026): said in words, so it isn't reported as a mistake.
+  const [from, to] = String(q.get('dates') || '').split('/');
+  const dates = from && from === to ? `${from}, start time only (no finish given)` : q.get('dates');
+  const parts = [q.get('text'), dates, q.get('location')].filter(Boolean);
   return parts.length ? `Google Calendar, prefilled: ${parts.join('; ')}` : 'Google Calendar, nothing prefilled';
 }
 
@@ -200,6 +203,7 @@ would have written differently, or anything you would have to look up outside wh
 is meant to be there, so never report it as a stray or repeated word.
 "[fold-out button: …]" is a working button: the text after it stays hidden until a reader taps it,
 so never report the button as a stray label or the text after it as repeated.
+A calendar link with "start time only" is right when the event's text gives no finish time.
 Statements from parish councils, councillors and other official bodies are kept in their own
 words on purpose: report only obvious typos or broken links in them.
 Use severity "problem" when you are sure it is wrong, "check" when it may be wrong and a person
