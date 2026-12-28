@@ -101,7 +101,11 @@ assert.equal(c.htmlToText('<table><tr><td>The Club</td><td></td><td>Lenches</td>
   const out = await c.run('listings', { g, client, nowMs: now });
   assert.equal(sent.tool_choice.type, 'auto');
   // Every listing page in this build (Local trades retired 27 Nov: readPages skips a missing one).
-  const built = (p) => require('fs').existsSync(require('path').join(__dirname, '..', '_site', p, 'index.html'));
+  // An address that only sends visitors on (moved.njk) is not a listings page, and readPages skips it too.
+  const built = (p) => {
+    const file = require('path').join(__dirname, '..', '_site', p, 'index.html');
+    return require('fs').existsSync(file) && !require('fs').readFileSync(file, 'utf8').includes('http-equiv="refresh"');
+  };
   for (const p of c.LISTING_PAGES.filter(built)) assert.ok(JSON.stringify(sent.messages[0].content).includes(`=== ${p} ===`), p);
   assert.deepEqual(updates, [[2, { status: 'replaced' }]]);
   assert.equal(appended.length, 1);
