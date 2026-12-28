@@ -28,7 +28,7 @@ export function sentIssues(issues, sends, dns) {
     if (ISSUE.test(k)) sentBy.set(k, (sentBy.get(k) || 0) + 1);
   }
   const bounceDates = (dns || []).filter((r) => /bounce/i.test(`${str(r.reason)} ${str(r.notes)}`))
-    .map((r) => ymd(r.added_at) || ymd(r.date)).filter(Boolean);
+    .map((r) => ymd(r.unsubscribed_date) || ymd(r.added_at) || ymd(r.date)).filter(Boolean);
   const out = [];
   for (const r of issues || []) {
     const date = ymd(r.issue_date) || ymd(r.issue_id);

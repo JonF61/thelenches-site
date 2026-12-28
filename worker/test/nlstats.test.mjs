@@ -11,3 +11,13 @@ test('issues before counts began are marked early', () => {
   assert.equal(COUNTS_FROM, '2026-10-28');
   assert.deepEqual(out.map((x) => [x.date, !!x.early]), [['2026-11-05', false], ['2026-10-29', false], ['2026-10-22', true], ['2026-10-15', true]]);
 });
+
+test('bounces: hard bounces in the week after, dated by unsubscribed_date', () => {
+  const issues = ['2026-11-26', '2026-12-03'].map((d) => ({ issue_date: d, status: 'sent', recipients: '450' }));
+  const dns = [
+    { email: 'a', reason: 'Hard bounce (daily diagnostic)', unsubscribed_date: '2026-12-01' },
+    { email: 'b', reason: 'unsubscribe link', unsubscribed_date: '2026-12-01 09:00:00' },
+    { email: 'c', reason: 'bounced', unsubscribed_date: '' },
+  ];
+  assert.deepEqual(sentIssues(issues, [], dns).map((x) => [x.date, x.bounced]), [['2026-12-03', 0], ['2026-11-26', 1]]);
+});

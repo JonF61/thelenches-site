@@ -134,11 +134,11 @@ const firstDate = (r, keys) => {
 };
 
 // Counts since `since` (YYYY-MM-DD, that day included). Subscribers rows: active or blank
-// status; Do Not Send: unsubscribes, bounces and blocks alike.
+// status; Do Not Send: unsubscribes, bounces and blocks alike, by its unsubscribed_date.
 export function subscriberChanges(subs, dns, since) {
   const active = (r) => !str(r.status) || low(r.status) === 'active';
   const joined = (subs || []).filter((r) => active(r) && firstDate(r, ['added_at', 'subscribed_date', 'date']) >= since).length;
-  const left = (dns || []).filter((r) => firstDate(r, ['added_at', 'date']) >= since).length;
+  const left = (dns || []).filter((r) => firstDate(r, ['unsubscribed_date', 'added_at', 'date']) >= since).length;
   const total = (subs || []).filter((r) => active(r) && str(r.email)).length;
   return { since, joined, left, total };
 }

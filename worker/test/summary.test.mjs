@@ -73,6 +73,15 @@ test('subscriberChanges: counts since the date, whichever date column a row has'
   ];
   const dns = [{ email: 'x', date: '2026-10-25' }, { email: 'y', date: '2026-10-01' }];
   assert.deepEqual(subscriberChanges(subs, dns, '2026-10-22'), { since: '2026-10-22', joined: 2, left: 1, total: 3 });
+  // The live tab's own column (27 Dec 2026: it was never read, so left was always 0). A row
+  // without a date (before 22 Dec) isn't counted.
+  const live = [
+    { email: 'x', subscribed_date: '2026-10-25 08:00:00', unsubscribed_date: '2026-10-25 00:03:00' },
+    { email: 'y', subscribed_date: '2026-02-13 14:24:16', unsubscribed_date: '2026-10-22' },
+    { email: 'z', subscribed_date: '2026-10-23 08:00:00', unsubscribed_date: '' },
+    { email: 'w', subscribed_date: '', unsubscribed_date: '2026-10-21 23:59:00' },
+  ];
+  assert.equal(subscriberChanges(subs, live, '2026-10-22').left, 2);
 });
 
 test('comingWeek: events and works on any of the next 7 days', () => {
