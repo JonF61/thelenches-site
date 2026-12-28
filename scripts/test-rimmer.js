@@ -59,6 +59,7 @@ for (const k of Object.keys(nr[0])) assert.ok(c.HEADERS.includes(k), k);
 assert.equal(c.htmlToText('<h3>Quiz — The Lenches Club <span class="lenches-badge" data-pagefind-ignore>Lenches</span></h3>'), '### Quiz — The Lenches Club [Lenches badge]');
 assert.match(c.htmlToText('<table><tr><td style="x">Quiz</td><td><table><tr><td bgcolor="#fbe6d6" style="background:#fbe6d6;">Lenches</td></tr></table></td></tr></table>'), /^Quiz \[Lenches badge\]$/);
 assert.match(c.SYSTEM, /\[Lenches badge\]/);
+assert.match(c.htmlToText('<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Party&amp;dates=20270123T190000%2F20270123T190000">Google Calendar</a>'), /Party; 20270123T190000, start time only/);
 // A fold-out's button is marked as one (27 Dec 2026), never read as a stray label.
 assert.equal(c.htmlToText('<p>First.</p><details><summary>Read the <b>full</b> statement</summary><p>Rest.</p></details>'), 'First.\n\n[fold-out button: Read the full statement]\nRest.');
 assert.equal(c.htmlToText('<p><a href="mailto:bids@club.org">Bid: email the club</a></p>'), 'Bid: email the club (bids@club.org)');
