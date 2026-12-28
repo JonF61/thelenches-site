@@ -37,7 +37,7 @@
       "kryten": true
     },
     {
-      "task": "Local trades retired on both sites (27 Nov, Jon): return to them around 27 Dec. To bring back: restore sites/lenches/living-here/trades.njk and sites/harvington/living-here/trades.njk from git history, re-add the Living here cards, footer links and seo.json phrases, point sites/lenches/moved.njk's old farming-services address back to /living-here/trades/, and empty RETIRED_LISTINGS in worker/src/admin/orgoutreach.mjs so yearly listing checks resume. trades.json, recommends and the Worker's Recommend/Suggest code were left in place.",
+      "task": "Local trades retired on both sites (27 Nov, Jon): return to them around 27 Dec. To bring back: restore sites/lenches/living-here/trades.njk and sites/harvington/living-here/trades.njk from git history, re-add the Living here cards, footer links and seo.json phrases, point sites/lenches/moved.njk's old farming-services address back to /living-here/trades/, delete the /living-here/trades/ line from both sites' moved.njk (28 Dec: it sends the old address to Living here), and empty RETIRED_LISTINGS in worker/src/admin/orgoutreach.mjs so yearly listing checks resume. trades.json, recommends and the Worker's Recommend/Suggest code were left in place.",
       "kryten": true,
       "added": "2026-11-27"
     },
@@ -293,6 +293,11 @@
       "task": "Build history entry owed (no Docs connector in the daily check): 25 Dec Rimmer fix race. When a Rimmer fix's commit can't be pushed (two fixes to one entry seconds apart), rimmer-fix.yml now reopens its finding as failed (fix.js reopenUnsaved) instead of leaving it marked applied.",
       "added": "2026-12-25",
       "kryten": true
+    },
+    {
+      "task": "Build history entry owed for the 28 Dec weekly review (the retired /living-here/trades/ address, still first on Google for \"harvington local trades\", now sends visitors to Living here on both sites instead of page not found; sites/harvington/moved.njk is new; 7 event files over 30 days past deleted): the Claude Docs connector wasn't available in the routine session.",
+      "kryten": true,
+      "added": "2026-12-28"
     }
   ]
 }
