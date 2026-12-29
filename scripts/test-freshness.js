@@ -5,7 +5,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { freshnessProblems, routineProblems, comingThursday } = require('../lib/freshness');
+const { freshnessProblems, routineProblems, comingThursday, quietDays } = require('../lib/freshness');
 
 let checks = 0;
 const ok = (cond, what) => { assert.ok(cond, what); checks += 1; };
@@ -35,6 +35,14 @@ ok(!freshnessProblems({ today: '2026-12-28', site: 'harvington', readJson: data(
 const bins = { collections: [{ date: '2027-01-04' }, { date: '2026-12-28' }] };
 ok(!freshnessProblems({ today: '2026-12-10', site: 'x', readJson: data({ bins }) }).length, 'bins 25 days ahead');
 ok(freshnessProblems({ today: '2026-12-20', site: 'x', readJson: data({ bins }) }).some((x) => /bin dates end 2027-01-04/.test(x)), 'bins run out');
+
+// Quiet feeds: 24 Dec to 1 Jan doesn't count.
+const at = (d) => Date.parse(`${d}T05:20:00Z`);
+const seen = Date.parse('2026-12-22T00:00:00Z');
+ok(quietDays(seen, at('2026-12-29')) === 2, 'Christmas week: not a quiet feed');
+ok(quietDays(seen, at('2027-01-06')) === 6 && quietDays(seen, at('2027-01-07')) === 7, 'still quiet on 7 Jan: reported');
+ok(quietDays(Date.parse('2026-12-28T00:00:00Z'), at('2027-01-04')) === 2, 'last item inside the break');
+ok(quietDays(Date.parse('2026-11-01T00:00:00Z'), at('2026-11-08')) === 7, 'ordinary week unchanged');
 
 // Routine runs.
 const now = Date.parse('2026-12-10T08:00:00Z');
