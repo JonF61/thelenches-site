@@ -484,6 +484,7 @@ async function checkRss(ctx, prevNotes) {
   const live = Number.isFinite(startMs) && Date.now() >= startMs;
   const report = live ? problem : (text, detail) => notes.push(`(before start) ${text}${detail ? `: ${detail}` : ''}`);
   const { parseFeed, fetchFeed } = require('../ingest/rss'); // same request as ingestion
+  const { quietDays } = require('../../lib/freshness');
 
   const [settingsRows, logRows] = await Promise.all([g.readTable('Settings'), g.readTable('Log')]);
   const logged = new Set();
@@ -528,8 +529,8 @@ async function checkRss(ctx, prevNotes) {
 
     if (live && Number.isFinite(silentDays)) {
       const lastSeen = Math.max(startMs, newestFeed, newestLog[feed.source] ?? -Infinity);
-      const quiet = Math.floor((Date.now() - lastSeen) / DAY);
-      if (quiet >= silentDays) problem(`RSS ${feed.source}: no new items for ${silentDays}+ days`, `last seen ${quiet} days ago`);
+      const quiet = quietDays(lastSeen, Date.now()); // Christmas closure left out
+      if (quiet >= silentDays) problem(`RSS ${feed.source}: no new items for ${silentDays}+ days`, `quiet for ${quiet} days, not counting 24 Dec to 1 Jan`);
     }
   }
   stats.rss = `RSS ${fetched}/${feeds.length} fetched`;
