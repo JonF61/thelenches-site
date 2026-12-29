@@ -813,6 +813,77 @@
       ]
     }
   },
+  "radford road|rous lench": {
+    "road": "Radford Road",
+    "village": "Rous Lench",
+    "looked_up": "2026-12-29",
+    "source": "nominatim",
+    "geometry": {
+      "type": "MultiLineString",
+      "coordinates": [
+        [
+          [
+            -1.98825,
+            52.19245
+          ],
+          [
+            -1.9884,
+            52.1915
+          ],
+          [
+            -1.98908,
+            52.18919
+          ],
+          [
+            -1.98881,
+            52.18817
+          ],
+          [
+            -1.98869,
+            52.1869
+          ],
+          [
+            -1.98854,
+            52.18642
+          ],
+          [
+            -1.98791,
+            52.18531
+          ],
+          [
+            -1.98714,
+            52.18428
+          ],
+          [
+            -1.98688,
+            52.18356
+          ],
+          [
+            -1.98608,
+            52.18285
+          ]
+        ],
+        [
+          [
+            -1.98608,
+            52.18285
+          ],
+          [
+            -1.98411,
+            52.18094
+          ],
+          [
+            -1.98199,
+            52.17864
+          ],
+          [
+            -1.98148,
+            52.17825
+          ]
+        ]
+      ]
+    }
+  },
   "rectory close|harvington": {
     "road": "Rectory Close",
     "village": "Harvington",
@@ -833,6 +904,19 @@
           -1.92115,
           52.13858
         ]
+      ]
+    }
+  },
+  "rous lench green to low road|rous lench": {
+    "road": "Rous Lench Green to Low Road",
+    "village": "Rous Lench",
+    "looked_up": "2026-12-29",
+    "source": "village",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        -1.9811,
+        52.1779
       ]
     }
   },
@@ -919,6 +1003,19 @@
             52.13535
           ]
         ]
+      ]
+    }
+  },
+  "the green|rous lench": {
+    "road": "The Green",
+    "village": "Rous Lench",
+    "looked_up": "2026-12-29",
+    "source": "village",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        -1.9811,
+        52.1779
       ]
     }
   }

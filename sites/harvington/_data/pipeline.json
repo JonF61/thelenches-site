@@ -20,6 +20,23 @@
   ],
   "notices": [
     {
+      "id": "1a2bffd92a302100-4",
+      "title": "Temporary traffic lights on Gooms Hill — Abbots Morton",
+      "body": "Openreach is working on Gooms Hill, Abbots Morton, from Tuesday 29 to Thursday 31 December, with two-way temporary traffic lights. Some delays are possible.",
+      "date": "2026-12-29",
+      "village": "Abbots Morton",
+      "start": "2026-12-29",
+      "end": "2026-12-31",
+      "road": "Gooms Hill",
+      "expires": "2027-01-19",
+      "from": "lenches",
+      "added": "2026-12-29",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB154286021"
+      }
+    },
+    {
       "id": "1a29bf0fdf7c8399-1",
       "title": "Openreach roadworks — St James Close, Harvington",
       "body": "Openreach is working in St James Close, Harvington, from Tuesday 29 to Thursday 31 December. The works will take up part of the road, but delays are unlikely.",

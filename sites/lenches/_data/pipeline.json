@@ -19,6 +19,82 @@
   ],
   "notices": [
     {
+      "id": "1a2bffd92a302100-1",
+      "title": "Radford Road closed — Rous Lench",
+      "body": "Radford Road in Rous Lench will be closed from Monday 4 to Saturday 9 January for Openreach works. A diversion is planned, so expect delays and allow extra time.",
+      "date": "2027-01-04",
+      "village": "Rous Lench",
+      "start": "2027-01-04",
+      "end": "2027-01-09",
+      "road": "Radford Road",
+      "expires": "2027-01-19",
+      "added": "2026-12-29",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153839301"
+      },
+      "link2": {
+        "text": "Road closure details",
+        "url": "https://one.network?GBTMI48295005"
+      }
+    },
+    {
+      "id": "1a2bffd92a302100-2",
+      "title": "The Green closed — Rous Lench",
+      "body": "The Green in Rous Lench will be closed from Monday 4 to Saturday 9 January for Openreach works. A diversion is planned, so expect delays and allow extra time.",
+      "date": "2027-01-04",
+      "village": "Rous Lench",
+      "start": "2027-01-04",
+      "end": "2027-01-09",
+      "road": "The Green",
+      "expires": "2027-01-19",
+      "added": "2026-12-29",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153839354"
+      },
+      "link2": {
+        "text": "Road closure details",
+        "url": "https://one.network?GBTMI48295009"
+      }
+    },
+    {
+      "id": "1a2bffd92a302100-3",
+      "title": "Rous Lench Green to Low Road closed — Rous Lench",
+      "body": "The road from Rous Lench Green to Low Road will be closed from Monday 4 to Saturday 9 January for Openreach works. A diversion is planned, so expect delays and allow extra time.",
+      "date": "2027-01-04",
+      "village": "Rous Lench",
+      "start": "2027-01-04",
+      "end": "2027-01-09",
+      "road": "Rous Lench Green to Low Road",
+      "expires": "2027-01-19",
+      "added": "2026-12-29",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB153839403"
+      },
+      "link2": {
+        "text": "Road closure details",
+        "url": "https://one.network?GBTMI48295008"
+      }
+    },
+    {
+      "id": "1a2bffd92a302100-4",
+      "title": "Temporary traffic lights on Gooms Hill — Abbots Morton",
+      "body": "Openreach is working on Gooms Hill, Abbots Morton, from Tuesday 29 to Thursday 31 December, with two-way temporary traffic lights. Some delays are possible.",
+      "date": "2026-12-29",
+      "village": "Abbots Morton",
+      "start": "2026-12-29",
+      "end": "2026-12-31",
+      "road": "Gooms Hill",
+      "expires": "2027-01-19",
+      "added": "2026-12-29",
+      "link": {
+        "text": "Details on one.network",
+        "url": "https://one.network?GB154286021"
+      }
+    },
+    {
       "id": "rss-a983a7ec5527949f-1",
       "title": "Get ready for the digital phone switchover",
       "body": "Worcestershire County Council is asking residents to make sure they are ready for changes to landline phone services, with the UK's switch to digital phone lines due to finish in January 2027.",
