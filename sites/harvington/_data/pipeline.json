@@ -121,7 +121,10 @@
       "body": "Worcestershire County Council plans to close Leys Road in Harvington between Handgate Lane and Orchard Place on Wednesday 13 January for council tree maintenance. The work is expected to take one day. Access will be kept for properties that have no other way in. The signed diversion goes the long way round via the B4088 Evesham Road, Kings Lane, Lenchwick Lane, Chadbury Road, the A44, Fladbury Hill, Hill Furze, Badgers Hill and Handgate Lane.",
       "date": "2027-01-13",
       "village": "Harvington",
-      "expires": "2027-01-05",
+      "roads": true,
+      "start": "2027-01-13",
+      "road": "Leys Road",
+      "expires": "2027-01-13",
       "from": "lenches",
       "added": "2026-12-09",
       "link": {
