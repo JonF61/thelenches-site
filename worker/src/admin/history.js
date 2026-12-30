@@ -30,6 +30,10 @@ function nameOf(from) {
   return m ? m[1].trim() : v;
 }
 
+// A feed's road closure or roadworks story: as lib/roads.js isRoadNews (test/history.test.mjs checks they agree).
+export const isRoadNews = (r) => (/^rss-/i.test(str(r.id)) || /^rss:/i.test(str(r.message_id)))
+  && /\broad\s*works\b|\b(?:closure|closed)\b/i.test(str(r.title)) && /\b(?:road|lane|street|hill)\b/i.test(str(r.title));
+
 // As scripts/publish: which page and for how long, or null if it never goes on the site.
 export function siteWindow(r) {
   const status = str(r.status).toLowerCase();
@@ -46,7 +50,7 @@ export function siteWindow(r) {
   } else {
     until = later(date, addDays(from, NOTICE_DAYS));
   }
-  const roads = /one\.network/i.test(str(r.link_url));   // as lib/roads.js isRoad
+  const roads = /one\.network/i.test(str(r.link_url)) || (page === 'Notices' && isRoadNews(r));   // as scripts/publish windowFor
   const end = roads ? ymd(r.end_date) : '';
   if (end) until = later(until, end);
   // as scripts/publish: a notice's end_date is the last day it matters (8 Nov)

@@ -3,7 +3,8 @@
 // Run: node --test worker/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { submissionHistory, siteWindow } from '../src/admin/history.js';
+import roads from '../../lib/roads.js';
+import { submissionHistory, siteWindow, isRoadNews } from '../src/admin/history.js';
 import { planPending } from '../src/admin/actions.js';
 import { dispatchFor } from '../src/core.js';
 
@@ -45,6 +46,15 @@ test('site window: roadworks run to their end date; rejected never shown', () =>
   assert.deepEqual(siteWindow({ status: 'approved', decided_at: '2026-10-01 09:00', link_url: 'https://one.network/?x', end_date: '2026-12-01' }),
     { page: 'Roads', from: '2026-10-01', until: '2026-12-01' });
   assert.equal(siteWindow({ status: 'rejected', decided_at: '2026-10-01 09:00' }), null);
+});
+
+test('a feed road closure is on the Roads page until the works end, as scripts/publish', () => {
+  const leys = { id: 'rss-a-1', status: 'approved', category: 'notice', title: 'Leys Road closure for tree work — Harvington',
+    received: '2026-12-09 09:41', decided_at: '2026-12-09 10:00', event_date: '2027-01-13' };
+  assert.deepEqual(siteWindow(leys), { page: 'Roads', from: '2026-12-09', until: '2027-01-13' });
+  for (const r of [leys, { ...leys, id: 'm1' }, { ...leys, title: 'Parish council meeting' }, { ...leys, id: 'm2', message_id: 'rss:q' }]) {
+    assert.equal(isRoadNews(r), roads.isRoadNews(r));
+  }
 });
 
 test('Reject reason: cleaned, only on reject, dispatched to approval', () => {

@@ -187,6 +187,7 @@ module.exports = async function (eleventyConfig) {
   // Roads page: "Closure" or "Roadworks" tag, and the title without a "Road closure —" prefix
   eleventyConfig.addFilter("roadKind", roads.roadKind);
   eleventyConfig.addFilter("roadTitle", roads.roadTitle);
+  eleventyConfig.addFilter("roadLinkText", roads.linkText);
 
   // Roads page map data: one entry per current road item (pipeline, then sites/<site>/items/), with its
   // dates and cached geometry (sites/<site>/_data/roadgeo.json; else a pin at the village). The page's
