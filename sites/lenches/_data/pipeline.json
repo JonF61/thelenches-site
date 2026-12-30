@@ -182,58 +182,6 @@
         "text": "Read more at Harvington PC",
         "url": "https://harvington-pc.gov.uk/news/proposed-road-closure-leys-road-between-orchard-place-and-handgate-lane"
       }
-    },
-    {
-      "id": "1a253dbaf1087503-2",
-      "title": "Badgers Hill closed — Sheriffs Lench",
-      "body": "The road at Sheriffs Lench from Badgers Hill to Handgate Lane will be closed from Tuesday 15 to Thursday 17 December for Openreach works, and delays are likely. A diversion will be signed. The diversion route is shown on one.network.",
-      "date": "2026-12-15",
-      "village": "Sheriffs Lench",
-      "start": "2026-12-15",
-      "end": "2026-12-17",
-      "road": "Badgers Hill",
-      "expires": "2026-12-29",
-      "added": "2026-12-08",
-      "link": {
-        "text": "Badgers Hill closure on one.network",
-        "url": "https://one.network?GBTMI46916873"
-      },
-      "link2": {
-        "text": "Diversion route",
-        "url": "https://one.network?GBTMI46916874"
-      }
-    },
-    {
-      "id": "1a253dbaf1087503-4",
-      "title": "Temporary lights on Gooms Hill — Abbots Morton",
-      "body": "Two-way temporary lights will be on Gooms Hill, Abbots Morton, from Wednesday 9 to Friday 11 December for Openreach works. Delays are possible.",
-      "date": "2026-12-09",
-      "village": "Abbots Morton",
-      "start": "2026-12-09",
-      "end": "2026-12-11",
-      "road": "Gooms Hill",
-      "expires": "2026-12-29",
-      "added": "2026-12-08",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153987994"
-      }
-    },
-    {
-      "id": "1a253dbaf1087503-5",
-      "title": "Temporary lights on Evesham Road — Inkberrow",
-      "body": "Two-way temporary lights will be on Evesham Road, Inkberrow, from Wednesday 9 to Friday 11 December for Openreach works. Delays are possible.",
-      "date": "2026-12-09",
-      "village": "Inkberrow",
-      "start": "2026-12-09",
-      "end": "2026-12-11",
-      "road": "Evesham Road",
-      "expires": "2026-12-29",
-      "added": "2026-12-08",
-      "link": {
-        "text": "Details on one.network",
-        "url": "https://one.network?GB153942477"
-      }
     }
   ]
 }
