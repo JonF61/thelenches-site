@@ -42,7 +42,7 @@
       <h3>{{ r.title | roadTitle | escape }}{% set kind = r | roadKind %}<span class="rd-tag {{ 'rd-closure' if kind == 'Closure' else 'rd-works' }}">{{ kind }}</span></h3>
       {% set from = r.start or r.date %}{% if r.village or from %}<p class="rd-meta">{{ r.village | escape }}{% if r.village and from %} &middot; {% endif %}{% if from %}From {{ from | shortDate }}{% endif %}</p>{% endif %}
       {% for p in r.body | paras %}<p data-field="body">{{ p | escape }}</p>{% endfor %}
-      {% if r.link %}<p><a href="{{ r.link.url | escape }}" target="_blank" rel="noopener">Details on one.network &rarr;</a></p>{% endif %}
+      {% if r.link %}<p><a href="{{ r.link.url | escape }}" target="_blank" rel="noopener">{{ r | roadLinkText | escape }} &rarr;</a></p>{% endif %}
     </div>
 {% endmacro %}
 <main class="container">
@@ -144,7 +144,7 @@
         (w.village ? '<p>' + esc(w.village) + '</p>' : '') +
         '<p>' + esc(w.kind) + ' &middot; ' + esc(when(w)) + '</p>' +
         (w.pinned ? '<p><em>Exact spot not known: shown at the village.</em></p>' : '') +
-        (w.url ? '<p><a href="' + esc(w.url) + '" target="_blank" rel="noopener">Details on one.network &rarr;</a></p>' : '') +
+        (w.url ? '<p><a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.linkText) + ' &rarr;</a></p>' : '') +
         '</div>');
       bounds.extend(line.getBounds());
     }

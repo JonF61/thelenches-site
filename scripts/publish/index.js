@@ -45,7 +45,7 @@ const { toRaster } = require('../ingest/images');
 const { bodyOf, isOfficial } = require('../../lib/wording');
 const { localSource } = require('../../lib/sources');
 const { loadWhatson, imageFile } = require('../../lib/whatson');
-const { isRoad, guessRoad, parseCoords, coordsFromUrl } = require('../../lib/roads');
+const { isRoad, isRoadNews, guessRoad, parseCoords, coordsFromUrl } = require('../../lib/roads');
 const { updateRoadGeo } = require('./roadgeo');
 const { fetchImage } = require('../suggest/web');
 const changenotice = require('./changenotice');
@@ -235,7 +235,7 @@ function windowFor(row, today) {
     expires = later(date, addDays(start, NOTICE_DAYS));
   }
   const url = safeUrl(row.link_url);
-  const road = isRoad({ link: { url } });
+  const road = isRoad({ link: { url } }) || (list === 'notices' && isRoadNews(row));
   const end = road ? ymd(row.end_date) : '';
   if (end) expires = later(expires, end);
   const until = !road && list === 'notices' ? ymd(row.end_date) : '';
@@ -308,6 +308,7 @@ async function main() {
     const village = str(row.village);
     if (village) item.village = village;
     if (road) {
+      if (!isRoad({ link: { url } })) item.roads = true; // a feed's road closure story (isRoadNews)
       const name = str(row.road) || guessRoad(item.title);
       if (date) item.start = date;
       if (end) item.end = end;

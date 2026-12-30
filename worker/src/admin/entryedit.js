@@ -23,6 +23,7 @@ import { siteRel } from '../sites.js';
 import { decide, github } from '../core.js';
 import { readSource, showsText, validPagePath } from './pageedit.js';
 import { readTable } from './sheet.js';
+import { isRoadNews } from './history.js';
 import { draftHtml, DRAFT_IMG_SRC } from './draft.js';
 import SPEC from '../../../lib/entryfields.json' with { type: 'json' };
 
@@ -78,7 +79,8 @@ export function pageFor(kind, entry) {
   if (kind === 'trades') return '/living-here/trades/';
   if (kind === 'pending') {
     if (/one\.network/i.test(str(e.link_url))) return '/living-here/roads/';
-    return str(e.category).toLowerCase() === 'event' ? '/events/' : '/notices/';
+    if (str(e.category).toLowerCase() === 'event') return '/events/';
+    return isRoadNews(e) ? '/living-here/roads/' : '/notices/';
   }
   return '/';
 }

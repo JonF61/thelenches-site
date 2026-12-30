@@ -10,6 +10,7 @@
 const crypto = require('crypto');
 const { anchorUrl, eventPageUrl, calendarUrl, googleCalendarLink, isCancelled } = require('../../lib/anchors');
 const { siteConfig } = require('../../lib/site');
+const { roadKind } = require('../../lib/roads');
 const { mapUrl, daysLeftText } = require('../../lib/planning');
 
 // The site's own name, address, contributions address and colours (site.json; Harvington stage 5a,
@@ -405,7 +406,7 @@ function roadsAndBins(m) {
   const lines = [];
   for (const r of m.roads) {
     const when = r.date ? ` (from ${dateParts(r.date).short})` : '';
-    lines.push(`<div style="margin-bottom:8px;"${entryAttrs(r, 'Road item')}><span style="color:${C.accentText};">Roadworks</span> · `
+    lines.push(`<div style="margin-bottom:8px;"${entryAttrs(r, 'Road item')}><span style="color:${C.accentText};">${roadKind(r)}</span> · `
       + `<strong>${esc(r.title)}</strong>${esc(when)}`
       + (r.body ? (TAGS ? `<div${fieldAttr('body')}>${para(r.body)}</div>` : para(r.body)) : '')
       + (r.link ? `<div>${a(r.link.url, r.link.text, C.accentText)}</div>` : '') + `</div>`);
@@ -625,7 +626,7 @@ function renderText(m) {
   const bl = binLines(m.bins);
   if (bl.length) out.push('Bins this week:', ...bl, `Check your day on our Bins page: ${LINKS.bins}`, '');
   else out.push(`Bins: check your collection day: ${m.bins.lookup}`, '');
-  for (const r of m.roads) item(`Roadworks · ${r.title}${r.date ? ` (from ${dateParts(r.date).short})` : ''}`, '', r.body, r.link);
+  for (const r of m.roads) item(`${roadKind(r)} · ${r.title}${r.date ? ` (from ${dateParts(r.date).short})` : ''}`, '', r.body, r.link);
   if (m.elsewhere.length) {
     head('Elsewhere');
     for (const e of m.elsewhere) out.push(`${e.title} · ${e.link.text}: ${e.link.url}`);

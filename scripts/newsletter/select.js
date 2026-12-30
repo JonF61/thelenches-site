@@ -16,7 +16,7 @@
 //               Evesham Journal signposts (lib/sources.js) are notices too: title, one
 //               line, link, and the source as meta.
 //   (model.news is always empty; render.js keeps it only so older snapshots still render.)
-//   Roads       one.network Pending rows starting in the 14-day window (up to 3 issues),
+//   Roads       one.network Pending rows (and feed road closure stories) starting in the 14-day window (up to 3 issues),
 //               or new as for Notices (once).
 //   Bins        each area's next collection on or after the issue date, within 7 days.
 //   Elsewhere   other RSS signposts, new as for Notices, links only, once.
@@ -55,6 +55,7 @@ const { SITE: THIS_SITE, siteConfig } = require('../../lib/site');
 const inLenches = (x) => THIS_SITE === 'lenches' && inLenchesArea(x);
 const { bodyOf } = require('../../lib/wording');
 const { localSource } = require('../../lib/sources');
+const { isRoadNews } = require('../../lib/roads');
 const anchors = require('../../lib/anchors');
 const { isCancelled } = anchors;
 const { weekForIssue, closingSoon, atCommittee } = require('../../lib/planning');
@@ -416,8 +417,6 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     .filter((s) => /one\.network/i.test(s.match))
     .map((s) => str(s.source).toLowerCase()));
   const isRoad = (row) => roadSources.has(str(row.source).toLowerCase()) || /one\.network/i.test(str(row.from));
-  const isRoadNews = (row) => /\broad\s*works\b|\b(?:closure|closed)\b/i.test(str(row.title))
-    && /\b(?:road|lane|street|hill)\b/i.test(str(row.title));
   const isRss = (row) => /^rss-/i.test(str(row.id)) || /^rss:/i.test(str(row.message_id));
 
   const events = [];
@@ -505,7 +504,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     // A feed's road closure or roadworks story (e.g. Harvington PC's "Leys Road closure for tree
     // work") goes under Roads with its date and text, not as a bare link under Elsewhere
     // (10 Dec 2026, Jon, from Rimmer's finding).
-    if (isRss(row) && isRoadNews(row)) {
+    if (isRoadNews(row)) {
       if ((inWindow(date) && count < MAX_APPEARANCES) || isNew) roads.push(base);
       continue;
     }

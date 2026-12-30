@@ -19,4 +19,23 @@ const e = { title: 'Ab Lench Road closed — Church Lench', road: 'Ab Lench Road
 const f = { title: 'Road Closure — Ab Lench Road, Church Lench', road: 'Ab Lench Road', village: 'Church Lench', date: '2026-10-26' };
 const out = r.dedupeRoads([a, b, c, d, e, f]);
 assert.deepEqual(out, [a, d, e, f], 'one per road, village and start; the one with an end date kept; different days kept');
+
+// A feed's road closure story is a road item (30 Dec 2026, Rimmer: Leys Road was on the News page only,
+// and would have come down on 5 January, before the closure on the 13th).
+process.env.ANTHROPIC_API_KEY = 'x';
+const { windowFor } = require('./publish/index.js');
+const leys = { id: 'rss-ae48-1', message_id: 'rss:x', category: 'notice', title: 'Leys Road closure for tree work — Harvington',
+  event_date: '2027-01-13', received: '2026-12-09 09:41', decided_at: '2026-12-09 10:00', link_url: 'https://harvington-pc.gov.uk/news/x' };
+assert(r.isRoadNews(leys));
+assert(!r.isRoadNews({ ...leys, id: 'abc', message_id: 'abc' }), 'emailed notices keep their place');
+assert(!r.isRoadNews({ ...leys, title: 'Parish council meeting — Harvington' }));
+const lw = windowFor(leys, '2026-12-30');
+assert.equal(lw.road, true);
+assert.equal(lw.expires, '2027-01-13', 'stays until the works end');
+assert.equal(r.guessRoad(leys.title), 'Leys Road');
+assert.equal(r.guessRoad('Badgers Hill to Handgate Lane, Sheriffs Lench'), 'Badgers Hill');
+assert.equal(r.linkText({ link: { text: 'Read more at Harvington PC', url: leys.link_url } }), 'Read more at Harvington PC');
+assert.equal(r.linkText({ link: { text: 'More', url: 'https://one.network?GB1' } }), 'Details on one.network');
+assert.equal(r.roadKind({ title: 'The Green closed' }), 'Closure');
+assert.equal(r.roadKind({ title: 'Temporary traffic lights on Gooms Hill' }), 'Roadworks');
 console.log('roads split: all tests passed');
