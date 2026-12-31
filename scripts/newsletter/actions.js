@@ -21,7 +21,8 @@ function expiry(issueDate) {
 }
 
 // { send, rebuild, pending, pendingTotal, note }. send is null if the mode is off or there's no hash.
-function buttons({ issueDate, hash, settings, subscribers, dns, pending }) {
+// unbuilt (the reminder for an issue nobody has built): the build button says Build.
+function buttons({ issueDate, hash, settings, subscribers, dns, pending, unbuilt = false }) {
   const items = pending
     .filter((r) => str(r.status).toLowerCase() === 'pending' && str(r.title) && str(r.id))
     .sort((x, y) => str(x.title).localeCompare(str(y.title)));
@@ -46,8 +47,8 @@ function buttons({ issueDate, hash, settings, subscribers, dns, pending }) {
     ? { label, url: signToken({ a: 'nlsend', i: issueDate, t: label, h: hash.slice(0, 16), n, m: mode, e }) }
     : null;
   const rebuild = {
-    label: 'Rebuild with approvals',
-    url: signToken({ a: 'nlbuild', i: issueDate, t: `Rebuild the ${issueDate} issue`, e }),
+    label: unbuilt ? 'Build the newsletter' : 'Rebuild with approvals',
+    url: signToken({ a: 'nlbuild', i: issueDate, t: `${unbuilt ? 'Build' : 'Rebuild'} the ${issueDate} issue`, e }),
   };
   const shown = items.slice(0, MAX_PENDING).map((r) => ({
     title: str(r.title), approve: signedLink(r, 'approve'), reject: signedLink(r, 'reject'),

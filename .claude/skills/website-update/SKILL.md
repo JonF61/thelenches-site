@@ -10,7 +10,7 @@ Each site's `sites/<site>/_data/siteupdates.json` feeds the **WEBSITE UPDATE** b
 Jon decides every entry. Propose, show the wording, and only commit after he approves. Routine new events or notices never get one.
 
 ## 1. Work out the issue
-- Find the issue date (a Thursday). The cutoff is 6pm the Wednesday before, but an entry can still go in until the issue is built (06:30 Thursday). After a Rebuild it is in.
+- Find the issue date (a Thursday). The cutoff is 6pm the Wednesday before, but an entry can still go in until the issue is built (Thursday, when Jon taps Build; 06:30 in holiday mode). After a Rebuild it is in.
 - Read the entries already due for that issue on that site: `from` ≤ issue date, `until` blank or ≥ issue date, and **not already in a sent issue** (old entries without `until` stay in the file after they've gone out). This lists them, reading sent keys from the Issues tab (`item_keys`) with the `sheet-access` helper. Set `S` (site) and `I` (issue date):
   ```
   S=lenches I=2026-11-26; python3 .claude/skills/sheet-access/k.py read Issues --site $S --where status=sent --json | S=$S I=$I python3 -c "

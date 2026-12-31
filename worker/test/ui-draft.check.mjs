@@ -90,9 +90,10 @@ const server = http.createServer(async (req, res) => {
     for await (const c of req) b += c;
     const body = JSON.parse(b);
     nlPosts.push(body);
+    if (body.action === 'build') rows = draftRows({ ...draft.meta, mode: 'frozen', status: 'tested', ...SEND }, draft.html, '2026-10-28T13:15:00.000Z');
     if (body.action === 'rebuild') rows = draftRows({ ...draft.meta, mode: 'frozen', status: 'built', built_at: SEND.built_at, hash: SEND.hash, send_mode: 'live', send_count: 2 }, draft.html, '2026-10-28T13:20:00.000Z');
     if (body.action === 'test') rows = draftRows({ ...draft.meta, mode: 'frozen', status: 'tested', ...SEND }, draft.html, '2026-10-28T13:31:00.000Z');
-    return send({ ok: true, message: { rebuild: 'Rebuilding: nothing is sent.', test: 'Test send started.', send: 'Send started.' }[body.action] });
+    return send({ ok: true, message: { build: 'Building.', rebuild: 'Rebuilding: nothing is sent.', test: 'Test send started.', send: 'Send started.' }[body.action] });
   }
   if (url.pathname === '/admin/api/edit' && req.method === 'POST') {
     let b = '';
@@ -217,8 +218,19 @@ try {
     await page.clock.runFor(16000);
     await main.locator('.meta', { hasText: String(draft.meta.items + 1) + ' item' }).waitFor();
     assert.match(await main.locator('iframe.draft-frame').getAttribute('src'), /13%3A05/);
-    // Rebuild (live draft: no Test send yet), confirmed, then the frozen build shows Test send.
+    // Build (31 Dec, Jon builds it when ready): a live draft has no Rebuild or Test send; once built, Send to all shows.
     assert.equal(await main.locator('button', { hasText: 'Test send' }).count(), 0);
+    assert.equal(await main.locator('button', { hasText: 'Rebuild' }).count(), 0);
+    await main.locator('button:text-is("Build")').click();
+    await page.locator('.overlay', { hasText: '1 item that came in after the Wednesday deadline is held' }).waitFor();
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `draft-build-${name}.png`), fullPage: false });
+    await page.locator('.overlay button[type=submit]').click();
+    await main.locator('button', { hasText: 'Building…' }).waitFor();
+    assert.deepEqual(nlPosts.pop(), { action: 'build', issue_date: draft.meta.issue_date });
+    await page.clock.runFor(16000);
+    await main.locator('.badge', { hasText: 'Built: as it will go out (tested)' }).waitFor();
+    assert.equal(await main.locator('button', { hasText: 'Send to all' }).count(), 1);
+    // Rebuild, confirmed: Send to all goes until the next Test send.
     await main.locator('button', { hasText: 'Rebuild' }).click();
     await page.locator('.overlay', { hasText: 'Nothing is sent' }).waitFor();
     await page.locator('.overlay button[type=submit]').click();

@@ -107,7 +107,8 @@
 //                                   (draft.js; scripts/newsletter/draft.js), framed by the panel
 //   GET  /admin/api/draft           that draft's meta only (as_of, issue_date, mode, counts)
 //   POST /admin/api/draft-refresh   runs newsletter-draft.yml now (repository_dispatch); sends nothing
-//   POST /admin/api/newsletter      { action: rebuild|test|send, issue_date[, hash, count, mode] } through decide():
+//   POST /admin/api/newsletter      { action: build|rebuild|test|send, issue_date[, hash, count, mode] } through decide():
+//                                   build (nlfirst) builds the week's issue, test copy and preview;
 //                                   rebuild (nlquiet) sends nothing; test (nltest) sends only the
 //                                   preview, with its Send button, to preview_to (Jon); send (nlsend,
 //                                   4 Nov) is the preview email's Send decision, checked by send.js
@@ -1334,6 +1335,7 @@ export async function handleAdmin(request, rawEnv) {
         if (plan.error) return json({ ok: false, error: plan.error }, plan.status);
         if (!(await decide(env, plan.p))) return json({ ok: false, error: 'GitHub did not accept the request. Try again in a few minutes.' }, 502);
         return json({ ok: true, message: {
+          nlfirst: 'Building: the test copy and preview arrive in a few minutes, then Send to all shows here.',
           nlquiet: 'Rebuilding: nothing is sent. The draft shows the new build in a few minutes.',
           nltest: 'Test send started: the preview should reach your inbox in a few minutes.',
           nlsend: 'Send started: Activity shows the Newsletter run. If anything no longer matches, nothing is sent and the run says why.',

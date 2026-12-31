@@ -967,10 +967,12 @@ test('Newsletter draft: Rebuild and Test send map to nlquiet / nltest, panel onl
   assert.equal(planNewsletter({ action: 'test', issueDate: 'x' }, today).status, 400);
   assert.equal(planNewsletter({ action: 'test', issueDate: '2026-10-22' }, today).status, 409);
   assert.equal(planNewsletter({ action: 'test', issueDate: '2026-11-06' }, today).status, 409);
+  assert.deepEqual(planNewsletter({ action: 'build', issueDate: '2026-10-29' }, today).p, { a: 'nlfirst', i: '2026-10-29' });
+  assert.deepEqual(dispatchFor({ a: 'nlfirst', i: '2026-10-29' }), ['newsletter', { action: 'build', issue_date: '2026-10-29' }]);
   assert.deepEqual(dispatchFor({ a: 'nlquiet', i: '2026-10-29' }), ['newsletter', { action: 'build', issue_date: '2026-10-29', rebuild: true, step: 'build' }]);
   assert.deepEqual(dispatchFor({ a: 'nltest', i: '2026-10-29' }), ['newsletter', { action: 'build', issue_date: '2026-10-29', step: 'preview' }]);
   assert.equal(validPayload({ a: 'nltest', i: 'abc' }), false);
-  assert.deepEqual(PANEL_ONLY, ['nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj']);
+  assert.deepEqual(PANEL_ONLY, ['nlfirst', 'nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj']);
 });
 
 test("Replace with the organiser's version: an already-listed item only, never official or the same sender, panel only", async () => {
@@ -1140,8 +1142,9 @@ test('4c-2: visitor counts per site host; none for a site without the analytics 
 
 /* ------------------------------------------- newsletter per site (5a) -- */
 
-async function fireThu(hmUtc, mode) {
+async function fireThu(hmUtc, mode, holiday = 'TRUE') {
   const tables = tablesFor();
+  tables.SettingsKV = [...tables.SettingsKV.filter((r) => r[0] !== 'holiday_mode'), ['holiday_mode', holiday]];
   if (mode) tables.SettingsKV = [...tables.SettingsKV, ['newsletter_mode', mode]];
   const calls = fakeWorld(tables);
   const waits = [];
@@ -1151,11 +1154,13 @@ async function fireThu(hmUtc, mode) {
   return calls.dispatches.filter((d) => d.event_type === 'newsletter');
 }
 
-test('5a: Thursday build fires for the Lenches as before, and for Harvington only while its newsletter is on', async () => {
+test('5a: the 06:30 build fires only in holiday mode, for Harvington only while its newsletter is on', async () => {
   // fakeWorld serves one Settings tab for every Sheet: "off" there = Harvington off.
   assert.deepEqual(await fireThu('06:30', 'off'), [{ event_type: 'newsletter', client_payload: { action: 'build', issue_date: '2026-11-19' } }]);
   assert.deepEqual(await fireThu('06:30', ''), [{ event_type: 'newsletter', client_payload: { action: 'build', issue_date: '2026-11-19' } }]);
-  assert.deepEqual(await fireThu('08:00', 'shadow'), [
+  assert.deepEqual(await fireThu('06:30', 'live', 'FALSE'), [], 'Jon builds it himself (31 Dec)');
+  assert.deepEqual((await fireThu('06:30', 'live')).map((d) => d.client_payload.site || 'lenches'), ['lenches', 'harvington']);
+  assert.deepEqual(await fireThu('08:00', 'shadow', 'FALSE'), [
     { event_type: 'newsletter', client_payload: { action: 'autosend', issue_date: '2026-11-19' } },
     { event_type: 'newsletter', client_payload: { action: 'autosend', issue_date: '2026-11-19', site: 'harvington' } },
   ]);

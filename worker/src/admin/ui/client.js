@@ -22,13 +22,13 @@
 // Summary (28 Oct): first in the menu and the page the panel opens on; one short section per
 // screen, written by code from /admin/api/state and /admin/api/summary, each linking to its screen.
 // Newsletter draft (28 Oct): the next issue as it would be built now (or as built, once it is),
-// framed from /admin/draft, with Refresh (runs newsletter-draft.yml), Rebuild (nlquiet: sends
-// nothing) and, once built, Test send (nltest: the preview to Jon only); the top bar's Newsletter chip
+// framed from /admin/draft, with Refresh (runs newsletter-draft.yml), Build (nlfirst, until it is
+// built) and, once built, Rebuild (nlquiet: sends nothing) and Test send (nltest: the preview to Jon only); the top bar's Newsletter chip
 // opens it (it replaced the Feedback chip).
 // Written without backticks or dollar-brace so it can live inside String.raw below.
 
 // Bump when the script or stylesheet changes, so browsers fetch the new one.
-export const UI_VERSION = '62';
+export const UI_VERSION = '63';
 
 export const CLIENT_JS = String.raw`
 (function () {
@@ -91,7 +91,7 @@ export const CLIENT_JS = String.raw`
   // A reminder of what each page holds, shown at its top (wording agreed with Jon 26 Oct).
   var INTROS = {
     seo: 'How the site does in Google: where we rank for each search phrase (Rankings), Search Console’s figures, each page’s set-up (On-page SEO) and which other websites link to us (Inbound links).',
-    draft: 'The next newsletter as it would be built now from what is approved. It updates after each approval and every 3 hours. Once the issue is built on Thursday, this shows it exactly as built. Edit text lets you change entries\' wording and links here.',
+    draft: 'The next newsletter as it would be built now from what is approved. It updates after each approval and every 3 hours. Tap Build on Thursday when you are ready; from then on this shows it exactly as built. Edit text lets you change entries\' wording and links here.',
     visitors: 'How many people use the website: page views and visits by day and by month, the most viewed pages, where visitors come from and how fast pages load. Counts only: nobody can be identified.',
     stats: 'How each newsletter did: how many it went to, bounces, and anonymous opens and link clicks. Counts are totals only: nobody can see who opened or clicked.',
     summary: 'What needs you now, and what is coming up, in one place. Tap a heading to open its page.',
@@ -147,7 +147,8 @@ export const CLIENT_JS = String.raw`
       ['Ignore / Count again', 'leave a test or a slip out of the counts and of Holly\'s learning, or put it back.']],
     draft: [
       ['Live draft', 'changes as items are approved; Refresh rebuilds this preview now.'],
-      ['Built', 'Thursday\'s issue is made and frozen exactly as it will go out.'],
+      ['Build', 'makes and freezes Thursday\'s issue from the draft, and emails you the test copy and preview; then Send to all shows. Nothing is built until you tap it, and each site has its own. If you haven\'t by noon on Thursday, a reminder email comes with a Build button. In holiday mode it builds itself at 6.30am and goes out at 8am.'],
+      ['Built', 'the issue is frozen exactly as it will go out. Later changes need a Rebuild.'],
       ['Rebuild', 're-makes a built issue with anything approved since. It sends nothing.'],
       ['Test send', 'emails the preview of the built issue to you only.'],
       ['Edit text', 'outlines each event, notice, regular activity and submission in the draft in blue: click one to change its wording or links, then Save and publish. It changes the website too (Saving → Building → Live ✓). Titles, dates and official statements stay with Kryten. If the issue is already built it is rebuilt with the change, so Test send again before Send to all.'],
@@ -638,7 +639,7 @@ export const CLIENT_JS = String.raw`
     var hol = S.data.holiday;
     var turnOn = !hol.on;
     var msg = turnOn
-      ? 'Turn holiday mode ON?\n\nWhile it is on, nobody is choosing: the newsletter can send itself on Thursday and replies that normally wait for you can go out automatically. Most emailed items publish without you; those from new or anonymous senders, or that Holly is unsure of, still wait.\n\nEach site has its own switch.'
+      ? 'Turn holiday mode ON?\n\nWhile it is on, nobody is choosing: the newsletter builds itself at 6.30am on Thursday and sends itself at 8am, and replies that normally wait for you can go out automatically. Most emailed items publish without you; those from new or anonymous senders, or that Holly is unsure of, still wait.\n\nEach site has its own switch.'
       : 'Turn holiday mode OFF?\n\nSends and replies wait for your approval again.';
     if (!window.confirm(msg)) return;
     var r = await edit('Settings', '', 'holiday_mode', hol.value, turnOn ? 'TRUE' : 'FALSE');
@@ -4113,8 +4114,9 @@ export const CLIENT_JS = String.raw`
   // through decide(), after a confirm. Rebuild then watches for the new build as Refresh does.
   function nlConfirm(action, m) {
     var rebuild = action === 'rebuild';
-    var btn = h('button', { class: 'btn primary', type: 'submit' }, rebuild ? 'Rebuild' : 'Test send');
-    overlay(rebuild ? 'Rebuild the newsletter' : 'Test send', h('form', { onsubmit: async function (e) {
+    var build = action === 'build';
+    var btn = h('button', { class: 'btn primary', type: 'submit' }, build ? 'Build' : rebuild ? 'Rebuild' : 'Test send');
+    overlay(build ? 'Build the newsletter' : rebuild ? 'Rebuild the newsletter' : 'Test send', h('form', { onsubmit: async function (e) {
       e.preventDefault();
       btn.disabled = true;
       var before = str((draftMetaOf(S.data) || {}).as_of);
@@ -4123,9 +4125,12 @@ export const CLIENT_JS = String.raw`
       if (!r.ok) { toast(r.json.error || ('HTTP ' + r.status), true); return; }
       toast(r.json.message || 'Started');
       // After a Test send the draft is redone too (newsletter-draft.yml), bringing Send to all.
-      pollDraft(before, rebuild ? 'Rebuilding…' : 'Test sending…', 40);
+      pollDraft(before, build ? 'Building…' : rebuild ? 'Rebuilding…' : 'Test sending…', 40);
     } },
-    h('p', null, rebuild
+    h('p', null, build
+      ? 'Builds the ' + day(m.issue_date) + ' issue from this draft and emails you the test copy and preview. Send to all shows here once that is done; no subscriber gets anything yet.'
+        + (m.held ? ' ' + plural(m.held, 'item') + ' that came in after the Wednesday deadline ' + (m.held === 1 ? 'is' : 'are') + ' held for next week; Rebuild afterwards lets ' + (m.held === 1 ? 'it' : 'them') + ' in.' : '')
+      : rebuild
       ? 'Builds the ' + day(m.issue_date) + ' issue again with everything approved, including items that came in after the Wednesday deadline. Nothing is sent. Any Send button in an earlier preview stops working; use Test send for a new one.'
       : 'Sends the preview of the ' + day(m.issue_date) + ' issue, exactly as built, to your thelenches.org.uk inbox only, with the usual Send, Rebuild, Approve and Reject buttons. No subscriber and no test copy gets anything.'),
     h('div', { class: 'actions' }, btn)));
@@ -4282,7 +4287,8 @@ export const CLIENT_JS = String.raw`
           : h('span', { class: 'badge info' }, 'Live draft: changes as items are approved')) : null),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', disabled: S.draftBusy ? true : null, onclick: refreshDraft }, S.draftBusy || 'Refresh'),
-        m ? h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Build this issue again now; sends nothing', onclick: function () { nlConfirm('rebuild', m); } }, 'Rebuild') : null,
+        m && m.mode !== 'frozen' ? h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Build this issue now and email you the test copy and preview', onclick: function () { nlConfirm('build', m); } }, 'Build') : null,
+        m && m.mode === 'frozen' ? h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Build this issue again now; sends nothing', onclick: function () { nlConfirm('rebuild', m); } }, 'Rebuild') : null,
         m && m.mode === 'frozen' ? h('button', { class: 'btn', disabled: S.draftBusy ? true : null, title: 'Email the preview, with its Send button, to you only', onclick: function () { nlConfirm('test', m); } }, 'Test send') : null,
         canSend(m) && !sentFor(m) ? h('button', { class: 'btn send-all', disabled: S.draftBusy ? true : null, title: 'Send this built issue to every subscriber (asks first)', onclick: function () { sendConfirm(m); } }, m.send_mode === 'live' ? 'Send to all' : m.send_mode === 'canary' ? 'Canary send' : 'Shadow run') : null,
         m ? h('button', { class: S.draftEdit ? 'btn primary' : 'btn', title: 'Click an entry in the draft to change its wording or links (the website changes too)', 'aria-pressed': S.draftEdit ? 'true' : 'false',

@@ -28,8 +28,10 @@ export const ACTIONS = {
   close: ['Close, no reply needed', 'Closed', 'reject'],
   nlsend: ['Send newsletter', 'Send started', 'approve'],
   nlbuild: ['Rebuild newsletter', 'Rebuild started', 'approve'],
-  // Admin panel only (the Newsletter draft screen; /a refuses them): nlquiet rebuilds and
+  // Admin panel only (the Newsletter draft screen; /a refuses them): nlfirst is the week's build,
+  // exactly as the 06:30 one was (deadline kept, test copy and preview sent); nlquiet rebuilds and
   // sends nothing; nltest sends only the preview of that build (with its Send button) to Jon.
+  nlfirst: ['Build newsletter', 'Build started', 'approve'],
   nlquiet: ['Rebuild newsletter', 'Rebuild started', 'approve'],
   nltest: ['Test send', 'Test send started', 'approve'],
   unsub: ['Unsubscribe', 'Unsubscribed', 'reject'],
@@ -78,7 +80,7 @@ export const ACTIONS = {
 };
 
 // Never valid in a signed email link (index.js /a).
-export const PANEL_ONLY = ['nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj'];
+export const PANEL_ONLY = ['nlfirst', 'nlquiet', 'nltest', 'contactmail', 'linkask', 'done', 'merge', 'replace', 'sug_ok', 'sug_no', 'rfix', 'rfix_ok', 'rfix_all', 'entryedit', 'rec_adj'];
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -87,7 +89,7 @@ export function validPayload(p) {
   // A link for another site names it (scripts/ingest/links.js; none = the Lenches).
   if (p.s !== undefined && !knownSite(p.s)) return false;
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(p.i || ''))) return false;
-  if (['nlsend', 'nlbuild', 'nlquiet', 'nltest'].includes(p.a)) {
+  if (['nlsend', 'nlbuild', 'nlfirst', 'nlquiet', 'nltest'].includes(p.a)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.i)) return false;
   }
   if (p.a === 'edit' && (typeof p.b !== 'string' || p.b.length > 3000)) return false;
@@ -171,6 +173,7 @@ export function dispatchFor(p, reason = '', body = '') {
   // Listing edit: the changes as JSON, read by scripts/entryedit from the event file, never env.
   if (p.a === 'entryedit') return ['entry-edit', { id: p.i, body: body || p.b }];
   if (p.a === 'nlbuild') return ['newsletter', { action: 'build', issue_date: p.i, rebuild: true }];
+  if (p.a === 'nlfirst') return ['newsletter', { action: 'build', issue_date: p.i }];
   if (p.a === 'nlquiet') return ['newsletter', { action: 'build', issue_date: p.i, rebuild: true, step: 'build' }];
   if (p.a === 'nltest') return ['newsletter', { action: 'build', issue_date: p.i, step: 'preview' }];
   // Pending reject (3 Nov): Jon's optional reason, saved in Pending reject_reason, never sent.
@@ -182,7 +185,7 @@ export function dispatchFor(p, reason = '', body = '') {
   return ['approval', { id: p.i, action: p.a }];
 }
 
-// One decision (approve, reject, trust, send, skip, edit, redraft, close, nlsend, nlbuild, nlquiet, nltest,
+// One decision (approve, reject, trust, send, skip, edit, redraft, close, nlsend, nlbuild, nlfirst, nlquiet, nltest,
 // nudge, orgcheck, contactmail, linkask, lesson_ok / lesson_no, sug_ok / sug_no, rfix / rfix_ok / rfix_all, entryedit and rec_adj) to GitHub. True when GitHub accepted it. Single use and every safeguard are downstream.
 export async function decide(env, p, reason = '', body = '') {
   const [eventType, payload] = dispatchFor(p, reason, body);

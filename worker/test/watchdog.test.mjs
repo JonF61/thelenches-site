@@ -2,16 +2,21 @@
 // Also: a site whose Settings can't be read still gets its scheduled newsletter run.
 // Run: node worker/test/watchdog.test.mjs
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import worker from '../src/index.js';
 
-const env = { REPO: 'x/y', DISPATCH_TOKEN: 'x', SCHEDULE: 'on', SITE_URL: 'https://thelenches.org.uk/' };
+const env = { REPO: 'x/y', DISPATCH_TOKEN: 'x', SCHEDULE: 'on', SITE_URL: 'https://thelenches.org.uk/', SHEET_ID: 'sheet',
+  GOOGLE_SA_KEY: JSON.stringify({ client_email: 'sa@example.org', private_key: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) }) };
 const realNow = Date.now;
 let runs = {};
 let down = '';
+let holiday = ''; // Settings holiday_mode on both Sheets; '' = Settings can't be read
 let sent = [];
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, opts = {}) => {
   const u = String(url);
+  if (u.includes('oauth2')) return json({ access_token: 't', expires_in: 3600 });
+  if (u.includes('sheets.googleapis.com')) return holiday ? json({ values: [['key', 'value'], ['holiday_mode', holiday], ['newsletter_mode', 'live']] }) : json({}, 403);
   if (u.endsWith('/dispatches')) { sent.push(JSON.parse(opts.body)); return new Response(null, { status: 204 }); }
   const m = /workflows\/([a-z-]+\.yml)\/runs(?:\?event=(\w+))?/.exec(u);
   if (m) return json({ workflow_runs: (runs[m[1]] || []).filter((r) => !m[2] || m[2] === 'per_page' || r.event === m[2]) });
@@ -52,11 +57,17 @@ assert.deepEqual(await problems(TUE), ['Website for Harvington returned HTTP 503
 down = '';
 
 const THU = '2026-12-24T09:23:00Z';
+holiday = 'FALSE';
 runs = { 'ingest.yml': [run('', '2026-12-24T08:17:00Z')], 'diagnostic.yml': [run('', '2026-12-24T05:17:00Z')], 'newsletter.yml': [run('lenches', '2026-12-24T06:30:00Z')] };
+assert.deepEqual(await problems(THU), [], 'holiday mode off: Jon builds it himself, so no alert');
+holiday = 'TRUE';
 const thu = await problems(THU);
 assert.ok(thu.length === 1 && /No newsletter build for Harvington has started today/.test(thu[0]) && /site harvington/.test(thu[0]), String(thu));
 
-// No Google key here, so Harvington's Settings can't be read: its build is still started.
+holiday = 'FALSE';
+assert.deepEqual((await fire('0,30 * * * WED,THU', '2026-12-24T06:30:00Z')).filter((b) => b.event_type === 'newsletter'), [], 'holiday mode off: nothing built at 06:30');
+// Settings that can't be read: the build is still started.
+holiday = '';
 const builds = (await fire('0,30 * * * WED,THU', '2026-12-24T06:30:00Z')).filter((b) => b.event_type === 'newsletter');
 assert.deepEqual(builds.map((b) => b.client_payload.site || 'lenches'), ['lenches', 'harvington']);
 process.stdout.write('watchdog: all passed\n');

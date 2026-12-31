@@ -713,12 +713,12 @@ function actionsBlock(info) {
     : '');
   const html = (total
     ? `<div style="margin-top:8px;"><strong>Awaiting approval (${total}):</strong><br>${pend.map(item).join('<br>')}`
-      + `<div style="color:${C.muted};font-size:12px;">Approvals reach this issue only when you Rebuild.</div></div>`
+      + `<div style="color:${C.muted};font-size:12px;">${info.unbuilt ? 'Approve before you Build, or Rebuild afterwards.' : 'Approvals reach this issue only when you Rebuild.'}</div></div>`
     : '<div style="margin-top:8px;">Nothing awaiting approval.</div>')
     + `<div style="margin-top:10px;">${btn(info.send, C.green)}${btn(info.rebuild, C.accentText)}</div>`
     + (info.send ? `<div style="margin-top:6px;color:${C.muted};font-size:12px;">${esc(SEND_NOTE)}</div>` : '')
     + (info.note ? `<div style="margin-top:6px;color:${C.muted};font-size:12px;">${esc(info.note)}</div>` : '');
-  const lines = [total ? `Awaiting approval (${total}; approvals reach this issue only when you Rebuild):` : 'Nothing awaiting approval.'];
+  const lines = [total ? `Awaiting approval (${total}; ${info.unbuilt ? 'approve before you Build, or Rebuild afterwards' : 'approvals reach this issue only when you Rebuild'}):` : 'Nothing awaiting approval.'];
   for (const p of pend) {
     lines.push(`- ${p.title}`);
     if (p.approve) lines.push(`  Approve: ${p.approve}`, `  Reject: ${p.reject}`);
