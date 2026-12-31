@@ -16,7 +16,8 @@
 //   claudeSpend         Claude API spend this month and last, by job (the "Claude usage" tab,
 //                       written by lib/claudeusage.js after each run; dollars and counts only)
 
-import onThisDayData from '../../../sites/lenches/_data/onthisday.json' with { type: 'json' };
+import onThisDayLenches from '../../../sites/lenches/_data/onthisday.json' with { type: 'json' };
+import onThisDayHarvington from '../../../sites/harvington/_data/onthisday.json' with { type: 'json' };
 import newsletterWindow from '../../../lib/newsletterwindow.json' with { type: 'json' };
 import devTasksData from './devtasks.json' with { type: 'json' };
 
@@ -91,7 +92,9 @@ export function lastSentDate(today, issues) {
 
 // coming: the site's coming-up.json ({ events }) or null. The item count is a guide, not
 // the issue: the build applies more rules (each item at most 3 issues, the deadline cut).
-export function nextIssue({ today, issues = [], pending = [], coming = null }) {
+// site: whose On this day line to show (each site has its own file; default the Lenches).
+const ON_THIS_DAY = { lenches: onThisDayLenches, harvington: onThisDayHarvington };
+export function nextIssue({ today, issues = [], pending = [], coming = null, site = 'lenches' }) {
   const date = issueDateFor(today, issues);
   const deadline = `${addDays(date, -1)} ${DEADLINE_HM}`;
   const rows = issues.filter((r) => ymd(r.issue_date) === date);
@@ -110,7 +113,8 @@ export function nextIssue({ today, issues = [], pending = [], coming = null }) {
       const rec = minuteKey(r.received);
       return d >= newFrom && d <= date && !(rec && rec > deadline);
     }).length;
-  const entry = onThisDayData.entries && onThisDayData.entries[date.slice(5)];
+  const lines = ON_THIS_DAY[site] || {};
+  const entry = lines.entries && lines.entries[date.slice(5)];
   return {
     date, deadline, deadlineAt: ukInstant(deadline),
     status: row ? low(row.status) : '', sentAt: row ? str(row.sent_at) : '', row: row ? row._row : 0,

@@ -15,8 +15,9 @@ const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', `${SITE_REL}/
 let checks = 0;
 const ok = (cond, what) => { assert.ok(cond, what); checks += 1; };
 
-// Every entry: MM-DD key that exists in a leap year, text, an https source.
-for (const [k, e] of Object.entries(data.entries)) {
+// Every entry on every site: MM-DD key that exists in a leap year, text, an https source.
+const everySite = ['lenches', 'harvington'].flatMap((s) => Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, '..', `sites/${s}/_data/onthisday.json`), 'utf8')).entries));
+for (const [k, e] of everySite) {
   const m = k.match(/^(\d{2})-(\d{2})$/);
   ok(m && !Number.isNaN(Date.parse(`2028-${k}T12:00:00Z`)) && new Date(`2028-${k}T12:00:00Z`).getUTCDate() === Number(m[2]), `bad key ${k}`);
   ok(typeof e.text === 'string' && e.text.trim().length > 20 && e.text.length < 400, `text for ${k}`);
@@ -27,6 +28,11 @@ const base = {
   pending: [], whatson: { events: [], notices: [] }, bins: {}, siteupdates: { entries: [] },
   issues: [], settings: {}, sources: [], onthisday: data,
 };
+
+// Harvington's own file (31 Dec 2026): its first line is in the 7 January 2027 issue, none before.
+const harv = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'sites/harvington/_data/onthisday.json'), 'utf8'));
+ok(select({ ...base, onthisday: harv, issueDate: '2026-12-31' }).onThisDay === null, 'Harvington: no line on 31 Dec');
+ok(/^In 1785/.test(select({ ...base, onthisday: harv, issueDate: '2027-01-07' }).onThisDay.text), 'Harvington: line on 7 Jan');
 
 const withLine = select({ ...base, issueDate: '2026-11-12' });
 ok(withLine.onThisDay && /Richard Baxter/.test(withLine.onThisDay.text), 'Baxter on 12 Nov');

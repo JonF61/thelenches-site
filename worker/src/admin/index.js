@@ -178,7 +178,7 @@ import { seoReportFile, searchConsole } from './seo.js';
 import { rankings, rankSerp } from './rankings.js';
 import { LINK_TAB, planLinkEdit, linkPartners, planLinkAsk, bothReplies, requestsFor, theirMail, ukEpoch } from './links.mjs';
 import { ACTIONS, decide, github, dispatch } from '../core.js';
-import { DEFAULT_SITE, knownSite, siteEnv, siteList, siteConfig, siteIds } from '../sites.js';
+import { siteName, DEFAULT_SITE, knownSite, siteEnv, siteList, siteConfig, siteIds } from '../sites.js';
 import { verifyAccess } from './access.js';
 import { makeCsrf, checkCsrf, sameOrigin } from './csrf.js';
 import {
@@ -651,7 +651,7 @@ async function summary(env, lenv = env) {
   }
   return {
     today,
-    issue: issues.error ? fail(issues) : nextIssue({ today, issues: issueRows, pending: pending.error ? [] : pending.rows, coming: coming.error ? null : coming }),
+    issue: issues.error ? fail(issues) : nextIssue({ today, issues: issueRows, pending: pending.error ? [] : pending.rows, coming: coming.error ? null : coming, site: siteName(env.SITE) }),
     failing: runs.error ? fail(runs) : failingRuns(runs),
     subscribers: subs.error || dns.error ? (fail(subs) || fail(dns)) : subscriberChanges(subs.rows, dns.rows, lastSentDate(today, issueRows)),
     coming: comingWeek(coming, today),
