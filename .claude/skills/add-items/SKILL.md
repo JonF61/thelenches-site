@@ -65,7 +65,7 @@ Only when Jon says so. News-column images display at 3:2 (lead 4:3, object-fit c
 - Branch, PR, merge (the `finish-job` skill). No siteupdates.json entry for routine items, and no preview screenshots for routine items (the `preview` skill is for layout changes).
 
 ## 4. This week's newsletter
-New items reach Thursday's issue by themselves **unless that site's issue is already built** (frozen: Rebuild or the Thursday 06:30 build). Check both sites after merging:
+New items reach Thursday's issue by themselves **unless that site's issue is already built** (frozen: Rebuild or Jon's Build on Thursday). Check both sites after merging:
 ```bash
 python3 .claude/skills/sheet-access/k.py read "Newsletter draft" --where key=status
 python3 .claude/skills/sheet-access/k.py read "Newsletter draft" --where key=status --site harvington

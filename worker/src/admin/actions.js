@@ -187,13 +187,14 @@ export function planSuggest({ id, sid }, row, suggestion, { hasChoice = false, h
   return { value: String(sid), save };
 }
 
-// Newsletter draft screen: Rebuild (nlquiet: rebuild, nothing sent), Test send (nltest:
+// Newsletter draft screen: Build (nlfirst, 31 Dec: the week's build, with its test copy and
+// preview; keeps the Wednesday deadline), Rebuild (nlquiet: rebuild, nothing sent), Test send (nltest:
 // the preview of that build to Jon only) or Send to all (4 Nov, Jon: nlsend, the same decision
 // as the preview email's Send button, with the built issue's hash, mode and recipient count
 // from the draft tab; send.js refuses unless the issue is tested and all three still match).
 // The issue date is the draft's, today to 7 days on. Returns { p } for decide(), or { error, status }.
 export function planNewsletter({ action, issueDate, hash, count, mode }, today) {
-  const a = { rebuild: 'nlquiet', test: 'nltest', send: 'nlsend' }[String(action || '')];
+  const a = { build: 'nlfirst', rebuild: 'nlquiet', test: 'nltest', send: 'nlsend' }[String(action || '')];
   if (!a) return { error: `Unknown newsletter action "${action}"`, status: 400 };
   const i = String(issueDate || '');
   const p = { a, i };

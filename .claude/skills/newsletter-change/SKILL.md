@@ -5,7 +5,7 @@ description: Checklist for changing how the weekly newsletter is chosen, laid ou
 
 # Changing the newsletter
 
-About 425 people (plus Harvington's list) get it every Thursday, by Gmail from website@, opened in everything from Outlook to phone apps. An issue is **frozen** when it is built (06:30 Thursday, or on Rebuild) and covered by a content hash, and nothing is sent without Jon's tap (except in holiday mode). Those two facts drive most of this checklist. The CLAUDE.md newsletter bullets (Newsletter draft, counts, subject line, cartoon, Where in…, regulars band, website updates) describe each section.
+About 425 people (plus Harvington's list) get it every Thursday, by Gmail from website@, opened in everything from Outlook to phone apps. An issue is **frozen** when it is built (when Jon taps Build in the panel on Thursday, on Rebuild, or at 06:30 Thursday in holiday mode) and covered by a content hash, and nothing is sent without Jon's tap (except in holiday mode). Those two facts drive most of this checklist. The CLAUDE.md newsletter bullets (Newsletter draft, counts, subject line, cartoon, Where in…, regulars band, website updates) describe each section.
 
 ## 1. Know the pipeline
 - `select.js` chooses the issue's content into a **model** (the snapshot): items, keys, subject teaser, bands. `render.js` turns a model into the email (HTML and text). `index.js` builds, tests and sends. `draft.js` makes the panel's Newsletter draft. `shared.js` merges the other site's items. `send.js` enforces the hash, mode, count and the daily limit across sites.
@@ -13,7 +13,7 @@ About 425 people (plus Harvington's list) get it every Thursday, by Gmail from w
 - So **render changes must handle older snapshots** that lack your new field: leave the output byte-for-byte the same when the field is absent (see the existing "Snapshots before 11 Nov…" comments in select.js and render.js). Otherwise every frozen issue breaks.
 
 ## 2. Timing
-Don't merge a render or select change between Thursday's 06:30 build and Jon's Send unless he asks. A change merged then makes the built issue unsendable until he taps **Rebuild** then **Test send** again. If it must go in then, tell him exactly that. Changes on Wednesday are fine before 06:30 Thursday: the draft refreshes after the site build and every 3 hours, or from the panel's Refresh.
+Don't merge a render or select change between Thursday's build and Jon's Send unless he asks. A change merged then makes the built issue unsendable until he taps **Rebuild** then **Test send** again. If it must go in then, tell him exactly that. Changes before he taps Build are fine (in holiday mode, before 06:30 Thursday): the draft refreshes after the site build and every 3 hours, or from the panel's Refresh.
 
 ## 3. Rules for the email itself
 - **Outlook-safe**: a 600px table layout, inline CSS (the one `<style>` block is a phone-width media query that only adjusts `.wrap`/`.px`; everything must still look right without it; no flex or grid), JPEG images (never WebP or SVG), absolute https links, alt text on every image. Outlook ignores much modern CSS, and a broken layout reaches everyone at once.

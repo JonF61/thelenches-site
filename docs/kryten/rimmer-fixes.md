@@ -1,6 +1,6 @@
 # Kryten: Rimmer fixes (nightly)
 
-Jon, 10 Dec 2026: he always sent Rimmer's findings that Holly couldn't fix to Kryten, so Rimmer's run now sends them itself (status `kryten`) and this nightly session (scheduled task "Kryten: Rimmer fixes", 20:47 UK: after Wednesday's newsletter check and before Thursday's 06:30 build) deals with them. Jon checks the result afterwards in the panel ("Kryten's changes to check": Looks good / Not right…). Because he reviews after the change rather than before, be conservative.
+Jon, 10 Dec 2026: he always sent Rimmer's findings that Holly couldn't fix to Kryten, so Rimmer's run now sends them itself (status `kryten`) and this nightly session (scheduled task "Kryten: Rimmer fixes", 20:47 UK: after Wednesday's newsletter check and before Thursday's build) deals with them. Jon checks the result afterwards in the panel ("Kryten's changes to check": Looks good / Not right…). Because he reviews after the change rather than before, be conservative.
 
 ## 1. Anything to do? (cheap)
 ```

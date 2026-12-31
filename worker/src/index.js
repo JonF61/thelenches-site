@@ -24,10 +24,11 @@
 //   /admin, /admin/*  admin panel (admin/index.js): Cloudflare Access only, decisions go
 //                    through the same decide() as POST /a (core.js)
 //   cron WATCHDOG_CRON  ingestion and daily diagnostic still running, site up, and on
-//                       Thursdays from 07:30 UK that the newsletter build has started;
+//                       Thursdays from 07:30 UK, in holiday mode, that the newsletter build has started;
 //                       alerts via GitHub
-//   cron SCHEDULE_CRON  UK-time schedule: Wed 18:30 digest; Thu 06:30 newsletter build,
-//                       08:00 auto-send (does nothing unless holiday mode + live), 12:00
+//   cron SCHEDULE_CRON  UK-time schedule: Wed 18:30 digest; Thu 06:30 newsletter build
+//                       (holiday mode only since 31 Dec 2026: otherwise Jon taps Build in the
+//                       panel), 08:00 auto-send (does nothing unless holiday mode + live), 12:00
 //                       and 17:00 reminders; Wed 19:00 Rimmer's newsletter check.
 //                       A failed dispatch raises a watchdog alert.
 //   cron NIGHTLY_CRON   00:10 UK every night: fires repository_dispatch "rebuild" so
@@ -49,7 +50,7 @@
 // (newsletter Send and Rebuild buttons). Single use and every send safeguard are enforced
 // downstream: the Worker only passes signed requests on to GitHub.
 // The Rebuild button's build carries rebuild: true, which lifts the Wednesday 18:00
-// deadline cutoff (the scheduled 06:30 build keeps it).
+// deadline cutoff (the holiday 06:30 build and the panel's Build keep it).
 
 import { handleKryten } from './kryten.js';
 import { handleClick, handleOpen } from './track.js';
@@ -72,7 +73,7 @@ const dec = new TextDecoder();
 
 const INGEST_STALE_HOURS = 9;        // ingestion pauses overnight for about 8 hours
 const DIAGNOSTIC_STALE_HOURS = 30;   // daily run, plus slack
-const NEWSLETTER_DUE_HM = '07:30';   // UK, Thursdays: the 06:30 build should have started
+const NEWSLETTER_DUE_HM = '07:30';   // UK, Thursdays in holiday mode: the 06:30 build should have started
 const ISSUE_TITLE = 'Watchdog alert';
 const WATCHDOG_CRON = '23 */3 * * *';
 // Day names, not numbers: Cloudflare counts 1=Sunday..7=Saturday, so '3,4' was Tue/Wed (8 Oct 2026).
@@ -97,7 +98,9 @@ const SLOTS = [
   // perSite (Harvington stage 5a): fired for each site whose newsletter is on (Settings
   // newsletter_mode not off), the Lenches first and always, as before.
   { dow: 'Wed', hm: '19:00', event: 'rimmer', payload: () => ({ scope: 'newsletter' }), perSite: true },
-  { dow: 'Thu', hm: '06:30', event: 'newsletter', payload: (d) => ({ action: 'build', issue_date: d }), perSite: true },
+  // Holiday mode only (31 Dec 2026, Jon: his Thursday morning changes kept missing the 06:30
+  // build): otherwise nothing is built until he taps Build in the panel.
+  { dow: 'Thu', hm: '06:30', event: 'newsletter', payload: (d) => ({ action: 'build', issue_date: d }), perSite: true, holidayOnly: true },
   { dow: 'Thu', hm: '08:00', event: 'newsletter', payload: (d) => ({ action: 'autosend', issue_date: d }), perSite: true },
   { dow: 'Thu', hm: '12:00', event: 'newsletter', payload: (d) => ({ action: 'remind', issue_date: d }), perSite: true },
   { dow: 'Thu', hm: '17:00', event: 'newsletter', payload: (d) => ({ action: 'remind', issue_date: d }), perSite: true },
@@ -191,7 +194,7 @@ function confirmExtra(p) {
     return '<p class="warn">This emails every subscriber. It cannot be undone.</p>';
   }
   if (p.a === 'nlsend') return `<p class="muted">Mode: ${esc(p.m)}. No subscriber receives anything in this mode.</p>`;
-  if (p.a === 'nlbuild') return '<p class="muted">Builds the issue again with any approvals, including items that arrived after the Wednesday 6pm deadline, then sends a new test copy and preview. Older Send buttons stop working.</p>';
+  if (p.a === 'nlbuild') return '<p class="muted">Builds the issue with any approvals, including items that arrived after the Wednesday 6pm deadline, then sends a new test copy and preview. Older Send buttons stop working.</p>';
   return '';
 }
 
@@ -412,6 +415,12 @@ async function runSchedule(env, ms) {
   const others = slots.some((x) => x.perSite) ? await newsletterSites(env) : [];
   for (const s of slots) {
     for (const site of s.perSite ? [null, ...others] : [null]) {
+      // Settings unreadable (null) still builds: an early build sends nothing to subscribers,
+      // where skipping one in holiday mode would lose that week's issue.
+      if (s.holidayOnly && (await holidayOn(env, site || siteIds()[0])) === false) {
+        console.log(`${uk.dow} ${uk.hm} UK: ${s.event} build${site ? ` (${site})` : ''} left to Jon (holiday mode off)`);
+        continue;
+      }
       const payload = s.payload(uk.date);
       const ok = await dispatch(site ? siteEnv(env, site) : env, s.event, payload, 3);
       console.log(`${uk.dow} ${uk.hm} UK: ${s.event}${site ? ` (${site})` : ''} ${JSON.stringify(payload)} ${ok ? 'dispatched' : 'FAILED'}`);
@@ -420,6 +429,18 @@ async function runSchedule(env, ms) {
           `Scheduled ${s.event}${payload.action ? ` (${payload.action})` : ''}${site ? ` for ${site}` : ''} at ${uk.hm} UK could not be sent to GitHub`);
       }
     }
+  }
+}
+
+// Whether one site's holiday mode is on (Settings holiday_mode, read as send.js reads it); null
+// when its Settings can't be read.
+async function holidayOn(env, site) {
+  try {
+    const pairs = await readSettingsPairs(siteEnv(env, site));
+    return /^(true|yes|y|on|1)$/i.test(String((pairs.find((p) => p.key === 'holiday_mode') || {}).value || '').trim());
+  } catch (e) {
+    console.error(`Holiday mode for ${site} not read: ${e.message}`);
+    return null;
   }
 }
 
@@ -577,7 +598,9 @@ async function checkIngestion(env, problems, site) {
   }
 }
 
-// Thursdays from 07:30 UK: a newsletter.yml run has started today. Catches a schedule
+// Thursdays from 07:30 UK, only while the site is in holiday mode (31 Dec 2026: otherwise Jon
+// builds the issue himself, and the 12:00 and 17:00 reminders cover a forgotten one): a
+// newsletter.yml run has started today. Catches a schedule
 // that never wakes (8 Oct 2026: wrong cron day numbers, so nothing ran and nothing
 // alerted). A manual build counts too, so the alert clears once the issue is built by
 // hand. Skipped when the Wed/Thu schedule is switched off. Off Thursdays it never
@@ -586,6 +609,7 @@ async function checkNewsletterBuild(env, problems, site) {
   if (String(env.SCHEDULE || 'on').toLowerCase() !== 'on') return;
   const uk = ukNow(Date.now());
   if (uk.dow !== 'Thu' || uk.hm < NEWSLETTER_DUE_HM) return;
+  if (!(await holidayOn(env, site))) return;
   try {
     const runs = (await Promise.all([
       recentRuns(env, 'newsletter.yml', 'repository_dispatch', site),
@@ -596,7 +620,7 @@ async function checkNewsletterBuild(env, problems, site) {
       return t.date === uk.date && t.hm >= '06:00';
     });
     if (!startedToday) {
-      problems.push(`No newsletter build${forSite(site)} has started today (${uk.date}); the 06:30 UK build was not dispatched. Run "Newsletter build and send" by hand (build${site === siteIds()[0] ? '' : `, site ${site}`}).`);
+      problems.push(`No newsletter build${forSite(site)} has started today (${uk.date}); holiday mode is on, so the 06:30 UK build should have. Run "Newsletter build and send" by hand (build${site === siteIds()[0] ? '' : `, site ${site}`}).`);
     }
   } catch (e) {
     problems.push(`Newsletter build check${forSite(site)} failed: ${e.message}`);
