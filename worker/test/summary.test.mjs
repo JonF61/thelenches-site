@@ -47,6 +47,9 @@ test('nextIssue: deadline, preview status, On this day, counts', () => {
   assert.equal(n.events, 2);
   assert.equal(n.fresh, 1);
   assert.match(n.onThisDay, /^In \d{4}/);
+  // Each site shows its own line (31 Dec 2026): Harvington's began with the 7 January issue.
+  assert.equal(nextIssue({ today: '2026-10-28', site: 'harvington' }).onThisDay, '');
+  assert.match(nextIssue({ today: '2027-01-05', site: 'harvington' }).onThisDay, /^In \d{4}/);
   const none = nextIssue({ today: '2026-10-28', issues: [], pending: [], coming: null });
   assert.equal(none.status, '');
   assert.equal(none.events, null);

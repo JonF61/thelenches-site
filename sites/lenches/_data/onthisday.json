@@ -1,6 +1,22 @@
 {
   "_help": "\"On this day\" line under the newsletter header. One entry per day, keyed MM-DD (the issue's date, any year), each with text (approved by Jon; starts \"In <year>, …\" as the label already says On this day; nothing sombre) and source (a page that confirms it; never shown). No entry for an issue's date = no line. Frozen in the issue snapshot when the issue is built.",
   "entries": {
+    "01-07": {
+      "text": "In 1785, Jean-Pierre Blanchard and John Jeffries made the first balloon flight across the Channel, from Dover to near Calais. They stayed out of the sea by throwing almost everything overboard, including Blanchard’s trousers.",
+      "source": "https://www.history.com/this-day-in-history/january-7/across-the-english-channel-in-a-balloon"
+    },
+    "01-14": {
+      "text": "In 1878, Queen Victoria tried out the newly invented telephone at Osborne House on the Isle of Wight. She spoke to members of her household in a cottage nearby and was sung to down the line.",
+      "source": "https://collection.sciencemuseumgroup.org.uk/objects/co33399"
+    },
+    "01-21": {
+      "text": "In 1976, Concorde carried its first paying passengers. Two took off at the same moment, one from London to Bahrain and one from Paris to Rio de Janeiro.",
+      "source": "https://www.history.com/this-day-in-history/january-21/concorde-takes-off"
+    },
+    "01-28": {
+      "text": "In 1813, Pride and Prejudice was published. Jane Austen’s name wasn’t on it: the title page said only “By the Author of Sense and Sensibility”.",
+      "source": "https://www.smithsonianmag.com/history/jane-austens-pride-and-prejudice-was-initially-rejected-by-a-publisher-it-later-became-one-of-the-worlds-most-beloved-novels-180987807/"
+    },
     "10-29": {
       "text": "In 1969, the first message was sent between two computers on the ARPANET, the forerunner of the internet. It was meant to say “LOGIN”, but the system crashed after two letters, so the first message ever was “LO”.",
       "source": "https://www.livescience.com/technology/communications/science-history-first-computer-to-computer-message-lays-the-foundation-for-the-internet-but-it-crashes-halfway-through-oct-29-1969"

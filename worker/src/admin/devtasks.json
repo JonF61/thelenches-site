@@ -304,6 +304,10 @@
       "task": "Build history entry owed (no Docs connector in the daily check): 29 Dec diagnostic fix. A feed's quiet days (\"no new items for N+ days\") no longer count 24 Dec to 1 Jan (lib/freshness.js quietDays), after the county council's Christmas break was reported as a problem.",
       "kryten": true,
       "added": "2026-12-29"
+    },
+    {
+      "task": "On this day lines run out on both sites after the 28 January issue (31 Dec): before 4 February, write and fact-check the February Thursdays (4, 11, 18 and 25), show Jon the wording, and add each to both sites' onthisday.json. Also check Harvington's first line (7 January, Channel balloon) appeared.",
+      "kryten": true
     }
   ]
 }
