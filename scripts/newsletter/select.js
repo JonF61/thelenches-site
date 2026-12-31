@@ -3,7 +3,8 @@
 // computed from the issue date and the inputs, so the same inputs give the same issue.
 //
 // Rules (plan: "Newsletter send", agreed 2 Oct 2026):
-//   Events      every event dated issue date to +13 days (approved/auto Pending + whatson),
+//   Events      every event dated issue date to +13 days (approved/auto Pending + whatson), or to the
+//               later date lib/newsletterwindow.json gives a quiet issue (31 Dec 2026, Jon),
 //               each at most 3 issues; a flyer image at most 2 issues, then text only.
 //               A whatson event with "saveTheDate": "YYYY-MM-DD" also appears early, once,
 //               in that one issue (after the in-window events, as its date is later).
@@ -59,8 +60,8 @@ const { isRoadNews } = require('../../lib/roads');
 const anchors = require('../../lib/anchors');
 const { isCancelled } = anchors;
 const { weekForIssue, closingSoon, atCommittee } = require('../../lib/planning');
+const { WINDOW_DAYS, eventsEnd } = require('../../lib/newsletterwindow');
 
-const WINDOW_DAYS = 14;
 const MAX_APPEARANCES = 3;
 const MAX_IMAGE = 2;
 // Bingo nights, but not the Christmas hamper callers card (Jon, 11 Nov).
@@ -395,6 +396,9 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
   const holiday = truthy(settings && settings.holiday_mode);
   const windowEnd = addDays(issueDate, WINDOW_DAYS - 1);
   const inWindow = (d) => d && d >= issueDate && d <= windowEnd;
+  // Events only: roadworks keep the 14 days in an extended issue.
+  const lastEventDay = eventsEnd(issueDate);
+  const inEvents = (d) => d && d >= issueDate && d <= lastEventDay;
 
   // Earlier published issues only, so rebuilding this issue never counts itself.
   const past = (issues || []).filter((r) => COUNTED.has(str(r.status).toLowerCase())
@@ -520,7 +524,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
       continue;
     }
     if (cat === 'event' && date) {
-      if (inWindow(date) && count < MAX_APPEARANCES) {
+      if (inEvents(date) && count < MAX_APPEARANCES) {
         const lenches = inLenches({ title: row.title, body: base.body, village: row.village });
         // A place line that only says "Lenches" repeats the Lenches badge above it: left out (5 Nov, Jon).
         const meta = lenches ? base.meta.split(' · ').filter((x) => !/^(?:the\s+)?lenches$/i.test(x)).join(' · ') : base.meta;
@@ -537,11 +541,11 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
   for (const ev of w.events || []) {
     const date = ymd(ev.date);
     // Save the date: one early appearance in the named issue only.
-    const early = ymd(ev.saveTheDate) === issueDate && date > windowEnd;
+    const early = ymd(ev.saveTheDate) === issueDate && date > lastEventDay;
     // Highlighted (15 Dec 2026, Jon: the Neighbourhood Plan referendum): "promoteFrom" puts the event
     // in every issue from that date to its own, past the 14-day window and the 3-issue limit.
     const promoted = !!ymd(ev.promoteFrom) && issueDate >= ymd(ev.promoteFrom) && date >= issueDate;
-    if ((!inWindow(date) && !early && !promoted) || !str(ev.title)) continue;
+    if ((!inEvents(date) && !early && !promoted) || !str(ev.title)) continue;
     if (pendingEvents.has(`${normTitle(ev.title)}|${date}`)) continue;
     const key = whatsonKey('events', ev);
     if (!promoted && (shown.get(key) || 0) >= MAX_APPEARANCES) continue;

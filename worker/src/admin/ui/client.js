@@ -4944,7 +4944,7 @@ export const CLIENT_JS = String.raw`
       var nl = [
         line(left ? 'Deadline in ' + left : 'Deadline passed', 'Wednesday 6pm', []),
         line(st[0], issue.sentAt ? when(issue.sentAt) : '', []),
-        line(issue.events === null ? 'Events: the site\'s list could not be read' : plural(issue.events, 'event') + ' in its two weeks, ' + plural(issue.fresh, 'new item') + ' approved since the last issue', 'a guide; the build decides', []),
+        line(issue.events === null ? 'Events: the site\'s list could not be read' : plural(issue.events, 'event') + ' in its date range, ' + plural(issue.fresh, 'new item') + ' approved since the last issue', 'a guide; the build decides', []),
         issue.onThisDay ? line('On this day: ' + issue.onThisDay, '', []) : line('No On this day line for ' + day(issue.date), '', [['Missing', 'warn']])
       ];
       var card = sumCard('Next newsletter: ' + day(issue.date), go('draft'), nl);

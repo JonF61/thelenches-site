@@ -33,7 +33,7 @@ ok(late.events.some((e) => e.title === vote.title), 'past the 3-issue limit');
 const after = select({ ...base, whatson, issues: [], issueDate: '2027-02-04' });
 ok(!after.events.some((e) => e.title === vote.title), 'gone after the day');
 
-const plain = select({ ...base, whatson: { notices: [], events: [{ ...vote, highlight: undefined, promoteFrom: undefined }] }, issues: [], issueDate: '2026-12-31' });
+const plain = select({ ...base, whatson: { notices: [], events: [{ ...vote, highlight: undefined, promoteFrom: undefined }] }, issues: [], issueDate: '2026-12-24' });
 ok(!plain.events.length, 'without promoteFrom it waits for the window');
 
 const out = render(first);

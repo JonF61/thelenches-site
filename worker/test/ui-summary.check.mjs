@@ -111,7 +111,7 @@ try {
     await main.locator('button', { hasText: 'Show 2 more' }).click();
     assert.match(await main.innerText(), /Dev task 7[\s\S]*Show fewer/);
     await main.locator('button', { hasText: 'Show fewer' }).click();
-    assert.match(text, /Next newsletter: Thu 29 Oct[\s\S]*Deadline in 1 day [34] hours[\s\S]*Not built yet[\s\S]*6 events in its two weeks, 3 new items[\s\S]*On this day: In 1886/);
+    assert.match(text, /Next newsletter: Thu 29 Oct[\s\S]*Deadline in 1 day [34] hours[\s\S]*Not built yet[\s\S]*6 events in its date range, 3 new items[\s\S]*On this day: In 1886/);
     assert.match(text, /Halloween trail/);
     assert.doesNotMatch(text, /Ab Lench Road/);
     assert.match(text, /2 contacts due a nudge · 1 seasonal, 1 gone quiet/);

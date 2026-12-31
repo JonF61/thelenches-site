@@ -1,0 +1,6 @@
+{
+  "_note": "Coming up in the newsletter lists events from the issue date for 14 days. An issue named here (its Thursday, YYYY-MM-DD) lists them up to and including the given date instead, on both sites. Never shorter than the 14 days. Past entries are harmless.",
+  "eventsUntil": {
+    "2026-12-31": "2027-01-31"
+  }
+}
