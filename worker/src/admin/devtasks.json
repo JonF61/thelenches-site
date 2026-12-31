@@ -228,6 +228,11 @@
       "kryten": true
     },
     {
+      "task": "Build history entry owed (no Docs connector in the daily check): 31 Dec diagnostic false alarm. lib/freshness.js's planning check now leaves out 24 Dec to 1 Jan (quietDays), because Wychavon publishes no weekly lists over Christmas. Also check that the Wednesday 6 January planning run adds the lists after 14-18 Dec; if nothing is added, the diagnostic reports it from 9 January.",
+      "added": "2026-12-31",
+      "kryten": true
+    },
+    {
       "task": "After the Wednesday 2 Dec weekly planning run, check planning.json check.problems is empty on both sites and the new week was added (scripts/planning now reads Wychavon with curl). Also (PRs 602-607, 28 Nov): the log shows 'map points N added' and no 'page could not be read' (application pages now read with curl); the 3 Dec issues show Comments close soon (Lenches 2, Harvington 2); and the first planning question to Holly gets stage, dates and both links, no opinion.",
       "added": "2026-11-27",
       "kryten": true
