@@ -16,6 +16,7 @@ on:
       - "sites/*/_data/transport.json"
       # Bundled into the admin panel's Summary page (worker/src/admin/summary.js).
       - "sites/*/_data/onthisday.json"
+      - "lib/newsletterwindow.json"
       # Bundled so the Recommend buttons only accept listed entries (worker/src/recommend.js),
       # and for the panel's Suggestions cards (worker/src/admin/suggestions.mjs).
       - "sites/*/_data/trades.json"

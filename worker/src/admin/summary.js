@@ -4,7 +4,8 @@
 // banner from /admin/api/state, which it already has; this module adds the rest for
 // /admin/api/summary. Read-only: nothing here writes, sends or decides anything.
 //   nextIssue           the next newsletter: date, deadline, its Issues row, On this day,
-//                       events in its 14-day window and new items approved since the last one
+//                       events in its date range (14 days, or longer for an
+//                       issue in lib/newsletterwindow.json) and new items approved since the last one
 //   failingRuns         workflows whose latest finished run failed
 //   subscriberChanges   sign-ups and Do Not Send additions since the last sent newsletter
 //                       (counts only: no address ever reaches the page)
@@ -16,6 +17,7 @@
 //                       written by lib/claudeusage.js after each run; dollars and counts only)
 
 import onThisDayData from '../../../sites/lenches/_data/onthisday.json' with { type: 'json' };
+import newsletterWindow from '../../../lib/newsletterwindow.json' with { type: 'json' };
 import devTasksData from './devtasks.json' with { type: 'json' };
 
 const DAY = 86400000;
@@ -97,7 +99,9 @@ export function nextIssue({ today, issues = [], pending = [], coming = null }) {
   const past = issues.filter((r) => COUNTED.has(low(r.status)) && ymd(r.issue_date) && ymd(r.issue_date) < date)
     .map((r) => ymd(r.issue_date)).sort();
   const newFrom = addDays(past.length ? past[past.length - 1] : addDays(date, -7), -1);
-  const end = addDays(date, WINDOW_DAYS - 1);
+  const usualEnd = addDays(date, WINDOW_DAYS - 1);
+  const longer = str(newsletterWindow.eventsUntil[date]);
+  const end = longer > usualEnd ? longer : usualEnd; // as lib/newsletterwindow.js
   const events = coming && Array.isArray(coming.events)
     ? coming.events.filter((e) => e.date >= date && e.date <= end).length : null;
   const fresh = pending.filter((r) => LIVE.has(low(r.status)) && str(r.title) && low(r.category) !== 'event')

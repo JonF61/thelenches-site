@@ -2,7 +2,8 @@
 // Which Thursday newsletter issues an item is (or will be) in (24 Nov 2026, Jon, after an
 // Already listed thanks told a sender her events were on the website but not whether they
 // were in "this week's email", which she had asked about). Mirrors newsletter/select.js:
-// an event is in every issue whose two-week window (issue date to +13 days) holds its date;
+// an event is in every issue whose window holds its date (issue date to +13 days, or longer for an
+// issue named in lib/newsletterwindow.json);
 // a submitted (Pending) notice once, in the next issue; a hand-written notice up to 3 issues
 // from the one after it was added. Roads items say nothing. Pure: no Sheet or file reads.
 //
@@ -11,7 +12,7 @@
 // so she never has to guess.
 
 const TZ = 'Europe/London';
-const WINDOW_DAYS = 14;        // newsletter/select.js WINDOW_DAYS
+const { WINDOW_DAYS, eventsEnd } = require('../../lib/newsletterwindow'); // as newsletter/select.js
 const NOTICE_ISSUES = 3;       // newsletter/select.js MAX_APPEARANCES (hand-written notices)
 
 const day = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '').trim()) ? String(v).trim().slice(0, 10) : '');
@@ -46,7 +47,7 @@ function plan(item, ms = Date.now()) {
     const date = day(item.date);
     if (!date || date < next) return null; // before the next issue: nothing left to say
     const issues = [];
-    for (let t = next; t <= date; t = addDays(t, 7)) if (date <= addDays(t, WINDOW_DAYS - 1)) issues.push(t);
+    for (let t = next; t <= date; t = addDays(t, 7)) if (date <= eventsEnd(t)) issues.push(t);
     return { issues, already: false };
   }
   if (item.handWritten) {

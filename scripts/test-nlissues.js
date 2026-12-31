@@ -52,7 +52,7 @@ const add = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.get
 const url = 'https://thelenches.org.uk/events/#ev-x';
 const one = replies.buildBody({ items: [{ title: 'Cash Bingo', event_date: add(next, 1), policy: [], listed: url, nl: nl.plan({ kind: 'event', date: add(next, 1) }) }], name: 'Rhona' });
 assert.ok(one.includes(`so it's all set: ${url}\nIt's in this Thursday's newsletter (${nl.shortDate(next)}) too.`), one);
-const later = add(next, 15);
+const later = add(require('../lib/newsletterwindow').eventsEnd(next), 2); // just past the next issue's range
 const two = replies.buildBody({ items: [
   { title: 'Cash Bingo', event_date: add(next, 1), policy: [], listed: url, nl: null },
   { title: 'Carols', event_date: later, policy: [], listed: url, nl: nl.plan({ kind: 'event', date: later }) },
