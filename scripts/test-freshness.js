@@ -17,6 +17,9 @@ let p = freshnessProblems({ today: '2026-12-03', site: 'lenches', readJson: data
 ok(p.some((x) => /planning list/.test(x)), 'planning 13 days old is out of date');
 p = freshnessProblems({ today: '2026-12-09', site: 'lenches', readJson: data({ planning: planning('2026-11-27') }) });
 ok(!p.length, 'planning 12 days old (the morning before the Wednesday run) is fine');
+const planningOn = (today, to) => freshnessProblems({ today, site: 'x', readJson: data({ planning: planning(to) }) }).length;
+ok(planningOn('2026-12-31', '2026-12-18') === 0, 'planning: no new list over the Christmas closure is fine');
+ok(planningOn('2027-01-08', '2026-12-18') === 0 && planningOn('2027-01-09', '2026-12-18') === 1, 'planning: still no new list on 9 Jan is reported');
 
 // Cartoon: Thursday, or Wednesday from 18:00.
 const cartoons = { entries: { '2026-12-10': { caption: '“Ha.”' } } };
