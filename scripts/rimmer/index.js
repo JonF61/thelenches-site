@@ -81,6 +81,20 @@ function mapsSummary(url) {
   return q ? `Google Maps search: ${q}` : 'Google Maps search, no place given';
 }
 
+// The part of an outside link after "?", as Rimmer should see it: kept when short (a Bible Gateway
+// passage, a councillor's UID), "?…" when long. Until 1 Jan 2027 it was always cut off silently, so he
+// reported those links as having no passage or ID. Our own links (signed, tracked) and mailto: stay cut.
+const QUERY_MAX = 100;
+function shownQuery(url) {
+  let u;
+  try { u = new URL(url); } catch { return ''; }
+  if (!/^https?:$/.test(u.protocol) || /(^|\.)(workers\.dev|thelenches\.org\.uk|harvingtonvillage\.org\.uk)$/.test(u.hostname)) return '';
+  for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(k)) u.searchParams.delete(k);
+  const q = [...u.searchParams].map(([k, v]) => (v ? `${k}=${v}` : k)).join('&');
+  if (!q) return '';
+  return q.length <= QUERY_MAX ? `?${q}` : '?…';
+}
+
 function decode(t) {
   return t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
     if (e[0] === '#') {
@@ -117,7 +131,7 @@ function htmlToText(html) {
       if (maps) return ` ${words} (${maps}) `;
       // mailto:/tel: shown as the address or number itself, so the reader-visible target is never hidden.
       const shown = url.replace(/^(mailto:|tel:)/i, '').replace(/\?.*$/, '');
-      return words.includes(shown.replace(/^https?:\/\//, '').replace(/\/$/, '')) ? ` ${words} ` : ` ${words} (${shown}) `;
+      return words.includes(shown.replace(/^https?:\/\//, '').replace(/\/$/, '')) ? ` ${words} ` : ` ${words} (${shown}${shownQuery(url)}) `;
     })
     .replace(/<h([1-6])\b[^>]*>/gi, (m, n) => `\n\n${'#'.repeat(Number(n))} `)
     .replace(/<li\b[^>]*>/gi, '\n- ')
@@ -203,6 +217,10 @@ would have written differently, or anything you would have to look up outside wh
 is meant to be there, so never report it as a stray or repeated word.
 "[fold-out button: …]" is a working button: the text after it stays hidden until a reader taps it,
 so never report the button as a stray label or the text after it as repeated.
+"?…" at the end of a link means the rest of a long address is left out here; the real link is whole.
+On the planning page each week's section is one of Wychavon's weekly lists, and a decision under
+"Recently decided" can be newer than the latest list: Wychavon publishes none some weeks (Christmas,
+for one), so never report a missing week.
 A calendar link with "start time only" is right when the event's text gives no finish time.
 Statements from parish councils, councillors and other official bodies are kept in their own
 words on purpose: report only obvious typos or broken links in them.
