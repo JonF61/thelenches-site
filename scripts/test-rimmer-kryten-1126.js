@@ -30,5 +30,16 @@ assert.match(one.searchParams.get('dates'), /T/);
 
 const t = htmlToText(`<p><a href="${mapUrl('1 Main Street, Norton')}">Map</a></p>`);
 assert.match(t, /Map \(Google Maps search: 1 Main Street, Norton, Worcestershire\)/);
+
+// 1 Jan 2027: a short query on an outside link is kept, a long one marked, our own and tracking ones cut.
+{
+  const show = (href) => htmlToText(`<p><a href="${href}">words</a></p>`);
+  assert.match(show('https://www.biblegateway.com/passage/?search=Isaiah%2060%3A1-6&amp;version=NRSVA'), /\(https:\/\/www\.biblegateway\.com\/passage\/\?search=Isaiah 60:1-6&version=NRSVA\)/);
+  assert.match(show('https://mgov.wychavon.gov.uk/mgUserInfo.aspx?UID=6371'), /mgUserInfo\.aspx\?UID=6371\)/);
+  assert.match(show(`https://example.org/a?x=${'y'.repeat(200)}`), /\(https:\/\/example\.org\/a\?…\)/);
+  assert.match(show('https://example.org/a?utm_source=x'), /\(https:\/\/example\.org\/a\)/);
+  assert.match(show('https://approvals.lenches.workers.dev/u?t=secret'), /workers\.dev\/u\)/);
+  assert.match(show('mailto:a@example.org?subject=Hi'), /\(a@example\.org\)/);
+}
 assert.match(htmlToText('<a href="https://www.google.com/maps/search/">Map</a>'), /no place given/);
 console.log('rimmer 25 Nov findings: all tests passed');
