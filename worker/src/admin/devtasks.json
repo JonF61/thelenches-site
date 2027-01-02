@@ -309,6 +309,11 @@
       "task": "On this day lines run out on both sites after the 28 January issue (31 Dec): before 4 February, write and fact-check the February Thursdays (4, 11, 18 and 25), show Jon the wording, and add each to both sites' onthisday.json. Also check Harvington's first line (7 January, Channel balloon) appeared.",
       "kryten": true,
       "added": "2026-12-31"
+    },
+    {
+      "task": "Ask Claude questions about the sites, and a faster panel (parked 2 Jan, to work through in detail with Jon before any building). Why it is slow: opening or Refresh re-reads about 18 sources and waits for the slowest, then Summary reads about 15 more, with no saved copy (one Sheet tab took about 0.5s, 2.6s on a first try); showing the last copy at once and updating behind it should help. Options: (1, Kryten's suggestion) a private read-only Ask Claude artifact on Jon's Claude plan, fed by a sign-in-only connector on the Worker, with this panel kept for approvals and made faster; (2) move the whole panel into an artifact, much bigger; (3) Ask Claude inside this panel, each question charged to the Claude API. An artifact using our own connector is untested: prove that first. The scheduled jobs, email intake and sending stay where they are in every option.",
+      "waiting": "Jon to pick it up",
+      "added": "2027-01-02"
     }
   ]
 }
