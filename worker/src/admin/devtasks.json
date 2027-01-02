@@ -311,12 +311,12 @@
       "added": "2026-12-31"
     },
     {
-      "task": "Village panel (the hybrid, Jon 2 Jan): steps 1 (look-ups) and 2 (inbox items and reply drafts decided on the private Claude page, each by Jon's own button) are built. Next, once he is happy with it: the newsletter (preview, build, send), each still through decide(). This panel stays until Jon drops it.",
-      "waiting": "Jon to use the new page for a few days",
+      "task": "Village panel (the hybrid, Jon 2 Jan): look-ups, inbox items, reply drafts and the next newsletter (build, test, send, subject, wording) are on the private Claude page, each decided by Jon's own button. Next ideas: Claude remembering decisions between visits and preparing new events, notices and emails. This panel stays until Jon drops it.",
+      "waiting": "Jon to use the new page, including for the 7 January issue",
       "added": "2027-01-02"
     },
     {
-      "task": "Write the Build history entry in the Plan doc for the Village panel, steps 1 and 2 (PR 746 and the one after), from the Claude connector bullet in docs/kryten/features.md, and check the first real approval and reply made from the new page went through.",
+      "task": "Write the Build history entry in the Plan doc for the Village panel, steps 1 to 3 (PRs 746, 748 and the newsletter one after), from the Claude connector bullet in docs/kryten/features.md, and check the first real approval, reply and newsletter build and send made from the new page went through.",
       "kryten": true,
       "added": "2027-01-02"
     }

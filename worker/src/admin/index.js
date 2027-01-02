@@ -331,7 +331,7 @@ const pick = (row, keys) => Object.fromEntries(keys.filter((k) => k in row).map(
 const listingDataFor = (env) => listingData(env.SITE);
 
 // The Newsletter draft tab's rows; none yet (made by its first run) reads as empty.
-async function readDraft(env, range) {
+export async function readDraft(env, range) {
   try {
     return await getValues(env, range);
   } catch (e) {
@@ -484,6 +484,19 @@ async function doEdit(env, body) {
     expected: body.expected, value: body.value,
   });
   return r.ok ? json({ ok: true, value: r.value }) : json(r, r.status);
+}
+
+// Build, Rebuild, Test send and Send to all, through decide(); also the Village panel's (mcp.js).
+export async function doNewsletter(env, body) {
+  const plan = planNewsletter({ action: body.action, issueDate: body.issue_date, hash: body.hash, count: body.count, mode: body.mode }, ukToday());
+  if (plan.error) return json({ ok: false, error: plan.error }, plan.status);
+  if (!(await decide(env, plan.p))) return json({ ok: false, error: 'GitHub did not accept the request. Try again in a few minutes.' }, 502);
+  return json({ ok: true, message: {
+    nlfirst: 'Building: the test copy and preview arrive in a few minutes, then Send to all shows here.',
+    nlquiet: 'Rebuilding: nothing is sent. The draft shows the new build in a few minutes.',
+    nltest: 'Test send started: the preview should reach your inbox in a few minutes.',
+    nlsend: 'Send started: Activity shows the Newsletter run. If anything no longer matches, nothing is sent and the run says why.',
+  }[plan.p.a] });
 }
 
 // Also the Village panel's decisions (mcp.js), so both panels make them in this one place.
@@ -1339,17 +1352,7 @@ export async function handleAdmin(request, rawEnv) {
         if (!(await dispatch(env, 'newsletter-draft', {}, 2))) return json({ ok: false, error: 'GitHub did not accept the request. Try again in a few minutes.' }, 502);
         return json({ ok: true, message: 'Refreshing: the new draft shows in a minute or two.' });
       }
-      if (path === '/admin/api/newsletter') {
-        const plan = planNewsletter({ action: body.action, issueDate: body.issue_date, hash: body.hash, count: body.count, mode: body.mode }, ukToday());
-        if (plan.error) return json({ ok: false, error: plan.error }, plan.status);
-        if (!(await decide(env, plan.p))) return json({ ok: false, error: 'GitHub did not accept the request. Try again in a few minutes.' }, 502);
-        return json({ ok: true, message: {
-          nlfirst: 'Building: the test copy and preview arrive in a few minutes, then Send to all shows here.',
-          nlquiet: 'Rebuilding: nothing is sent. The draft shows the new build in a few minutes.',
-          nltest: 'Test send started: the preview should reach your inbox in a few minutes.',
-          nlsend: 'Send started: Activity shows the Newsletter run. If anything no longer matches, nothing is sent and the run says why.',
-        }[plan.p.a] });
-      }
+      if (path === '/admin/api/newsletter') return await doNewsletter(env, body);
       if (path === '/admin/api/page-save') return fromResult(await savePage(env, body));
       if (path === '/admin/api/recommend-adjust') return fromResult(await adjustRecommendation(env, body));
       if (path === '/admin/api/entry-save') {

@@ -4,6 +4,7 @@
 // Run: node --test worker/test/mcp.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { deflateSync } from 'node:zlib';
 import worker from '../src/index.js';
 import { panelKey } from '../src/admin/csrf.js';
 import { TABS, TOOLS, cleanPath, show } from '../src/mcp.js';
@@ -64,8 +65,10 @@ globalThis.fetch = async (input, init = {}) => {
     github.push({ method: init.method || 'GET', path: url.pathname });
     if (url.pathname.endsWith('/git/trees/main')) return Response.json({ tree: [{ type: 'blob', path: 'sites/lenches/items/events/quiz.json' }, { type: 'blob', path: 'lib/quiz.js' }, { type: 'tree', path: 'quiz' }] });
     if (url.pathname === '/search/code') { assert.ok(url.searchParams.get('q').includes('repo:owner/repo')); return new Response('', { status: 403 }); }
+    if (url.pathname.includes('/contents/') && url.pathname.includes('/items/events/')) return Response.json({ type: 'file', sha: 's', content: Buffer.from(JSON.stringify({ title: 'Quiz', date: '2027-01-16', body: 'Old words.' })).toString('base64') });
     if (url.pathname.includes('/contents/')) return Response.json({ type: 'file', content: Buffer.from('é'.repeat(30000)).toString('base64') });
   }
+  if (url.hostname === 'thelenches.org.uk') return new Response(url.pathname === '/a.jpg' ? 'PIC' : '<p>', { headers: { 'content-type': url.pathname === '/a.jpg' ? 'image/jpeg' : 'text/html' } });
   google.push({ method: init.method || 'GET', path: url.pathname });
   if (tables && url.hostname === 'gmail.googleapis.com') {
     if (url.pathname.includes('/attachments/')) return Response.json({ data: b64('PIC') });
@@ -108,8 +111,8 @@ test('protocol: handshake, notifications, tools, errors', async () => {
   assert.equal((await rpc('initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion, '2025-11-25');
   assert.equal((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
   const { tools } = (await rpc('tools/list')).result;
-  assert.deepEqual(tools.map((t) => t.name), ['overview', 'search', 'find_files', 'read_file', 'inbox', 'email', 'picture', 'decide', 'edit_item']);
-  assert.deepEqual(TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name), ['decide', 'edit_item']);
+  assert.deepEqual(tools.map((t) => t.name), ['overview', 'search', 'find_files', 'read_file', 'inbox', 'email', 'picture', 'decide', 'edit_item', 'newsletter', 'newsletter_html', 'newsletter_pictures', 'newsletter_progress', 'entry', 'newsletter_action', 'edit_entry']);
+  assert.deepEqual(TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name), ['decide', 'edit_item', 'newsletter_action', 'edit_entry']);
   assert.ok(TOOLS.filter((t) => !t.annotations.readOnlyHint).every((t) => t.annotations.destructiveHint && t.inputSchema.required.includes('key')));
   assert.equal((await rpc('tools/call', { name: 'send' })).error.code, -32602);
   assert.equal((await rpc('nope')).error.code, -32601);
@@ -240,4 +243,87 @@ test('the key page sits behind the panel\'s sign-in', async () => {
   const ok = await get('aud-panel');
   assert.equal(ok.status, 200);
   assert.ok((await ok.text()).includes(key));
+});
+
+const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const HTML = `<html><head><style>x</style></head><body><p data-entry="h:events/quiz.json">Quiz on Saturday</p>${'<i>y</i>'.repeat(15000)}</body></html>`;
+const nl = (over = {}) => {
+  fresh();
+  const meta = { as_of: 'T1', issue_date: day(3), mode: 'frozen', status: 'tested', subject: 'S', hash: '0123456789abcdef', send_mode: 'live', send_count: '425', subscribers: '425', ...over };
+  tables['Newsletter draft'] = [['key', 'value'], ...Object.entries(meta), ['html_1', deflateSync(HTML).toString('base64')]];
+  tables.Rimmer = [['id', 'created_at', 'scope', 'status', 'severity', 'problem'], ['1', '2027-01-02', 'newsletter', 'open', 'problem', 'Wrong day'], ['2', '2027-01-02', 'site', 'open', 'check', 'Other'], ['3', '2027-01-01', 'newsletter', 'dismissed', 'check', 'Old']];
+  tables.Issues = [['issue_id', 'issue_date', 'status'], [day(3), day(3), 'tested']];
+  tables.Sends = [['issue_id', 'email', 'status'], [day(3), 'secret@example.org', 'sent'], [day(3), 'secret2@example.org', 'queued']];
+  tables.Settings = [['', '', '', '', 'key', 'value'], ['', '', '', '', 'newsletter_subject', '']];
+  return { site: 'lenches', key, issue_date: meta.issue_date, as_of: 'T1' };
+};
+const act = async (args, action, more = {}) => call('newsletter_action', { ...args, action, ...more });
+
+test('newsletter: state, words, findings, and its look in parts', async () => {
+  nl();
+  const o = await call('newsletter', { site: 'lenches' });
+  assert.deepEqual(o.can, ['rebuild', 'test', 'send', 'refresh', 'check', 'subject']);
+  assert.equal(o.draft.send_count, 425);
+  assert.ok(o.text.startsWith('Quiz on Saturday'));
+  assert.deepEqual(o.findings.map((f) => f.problem), ['Wrong day']);
+  assert.equal((await call('newsletter', { site: 'lenches', brief: true })).text, undefined);
+  const a = await call('newsletter_html', { site: 'lenches' });
+  const b = await call('newsletter_html', { site: 'lenches', offset: a.next_offset });
+  assert.equal(a.html + b.html, HTML);
+  assert.equal(b.next_offset, undefined);
+  const p = await call('newsletter_progress', { site: 'lenches', issue_date: day(3) });
+  assert.deepEqual([p.total, p.sent, p.queued], [2, 1, 1]);
+  assert.ok(!JSON.stringify(p).includes('secret'));
+  const { pictures } = await call('newsletter_pictures', { urls: ['https://thelenches.org.uk/a.jpg', 'https://thelenches.org.uk/b', 'https://elsewhere.example/a.jpg', 'x'] });
+  assert.deepEqual(pictures.map((x) => Boolean(x.data)), [true, false, false, false]);
+  assert.equal((await call('newsletter_pictures', { urls: [] })).isError, true);
+  assert.ok(google.every((g) => g.method === 'GET') && !dispatched.length);
+});
+
+test('newsletter: nothing happens without the key and the very draft shown', async () => {
+  const args = nl();
+  for (const bad of [{ key: '' }, { key: 'x' }, { site: undefined }, { as_of: 'T0' }, { issue_date: day(4) }]) {
+    for (const action of ['send', 'test', 'rebuild', 'subject']) assert.equal((await act({ ...args, ...bad }, action)).isError, true, JSON.stringify(bad) + action);
+  }
+  assert.equal((await act({ ...args, key: '' }, 'refresh')).isError, true);
+  assert.equal((await act(args, 'build')).isError, true, 'already built');
+  assert.equal((await act(args, 'nlbuild')).isError, true);
+  for (const over of [{ status: 'built' }, { mode: 'live' }, { hash: '' }, { send_mode: '' }, { status: 'sent' }]) assert.equal((await act(nl(over), 'send')).isError, true, JSON.stringify(over));
+  assert.equal((await act(nl({ issue_date: day(-2) }), 'send')).isError, true, 'a past issue');
+  assert.equal(dispatched.length, 0);
+  assert.ok(google.every((g) => g.method === 'GET'));
+});
+
+test('newsletter: each button takes the old panel\'s path', async () => {
+  let args = nl();
+  for (const a of ['rebuild', 'test', 'send', 'refresh', 'check']) assert.equal((await act(args, a)).ok, true, a);
+  const [re, te, se, ref, chk] = dispatched;
+  assert.ok(re.client_payload && te.client_payload, JSON.stringify(dispatched));
+  assert.ok(JSON.stringify(se).includes('0123456789abcdef') && JSON.stringify(se).includes('425'));
+  assert.equal(ref.event_type, 'newsletter-draft');
+  assert.deepEqual(chk, { event_type: 'rimmer', client_payload: { scope: 'newsletter' } });
+  args = nl({ mode: 'live', status: '' });
+  assert.equal((await act(args, 'build')).ok, true);
+  assert.equal((await act(args, 'subject', { subject: '  Quiz night,  and more ' })).ok, true);
+  assert.equal(tables.Settings[1][5], `${day(3)}|Quiz night, and more`);
+  assert.deepEqual(dispatched.map((d) => d.event_type).slice(1), ['newsletter-draft']);
+  args = nl();
+  assert.match((await act(args, 'subject', { subject: 'New' })).message, /rebuilt/);
+  assert.equal(dispatched.length, 1);
+  assert.equal((await act(args, 'subject', { subject: 'x'.repeat(121) })).isError, true);
+});
+
+test('newsletter entries: wording changes need the key and the words as they were', async () => {
+  const args = nl();
+  const e = { site: 'lenches', entry: 'h:events/quiz.json' };
+  const o = await call('entry', e);
+  assert.equal(o.fields.find((f) => f.field === 'body').value, 'Old words.');
+  const save = (old, k = args.key, field = 'body') => call('edit_entry', { ...e, key: k, changes: [{ field, old, new: 'New words.' }] });
+  assert.equal((await save('Old words.', 'no')).isError, true);
+  assert.equal((await save('Other')).isError, true);
+  assert.equal((await save('Quiz', args.key, 'title')).isError, true);
+  assert.equal(dispatched.length, 0);
+  const r = await save('Old words.');
+  assert.deepEqual([r.ok, r.count, r.rebuild], [true, 1, true]);
+  assert.equal(dispatched.length, 1);
 });
