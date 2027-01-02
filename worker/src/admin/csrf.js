@@ -43,3 +43,19 @@ export function sameOrigin(request) {
   if (origin) return origin === own;
   return request.headers.get('sec-fetch-site') === 'same-origin';
 }
+
+// The Village panel key (mcp.js, 2 Jan 2027): the new panel's page sends it with every decision, so
+// only a page Jon has given it to can approve, send or edit, never Claude in a chat that merely
+// has the connector. Shown to him at /admin/panel-key (behind Access); it changes only with
+// APPROVAL_SIGNING_KEY. "village-panel-key|" keeps it apart from every other signature.
+const keyMessage = (email) => enc.encode(`village-panel-key|v1|${String(email).toLowerCase()}`);
+export async function panelKey(env, email) {
+  return bytesToB64url(new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(env), keyMessage(email))).slice(0, 24));
+}
+export async function panelKeyOk(env, email, given) {
+  const a = enc.encode(await panelKey(env, email));
+  const b = enc.encode(String(given || '').trim());
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ (b[i] || 0);
+  return diff === 0;
+}
