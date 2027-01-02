@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { TABS, TOOLS, show } from '../src/mcp.js';
+import { TABS, TOOLS, cleanPath, show } from '../src/mcp.js';
 
 const TEAM = 'lenches.cloudflareaccess.com';
 const MCP_AUD = 'aud-mcp';
@@ -22,7 +22,7 @@ const jwt = async (over = {}, key = good) => {
   return `${body}.${b64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key.privateKey, enc.encode(body)))}`;
 };
 const env = (over = {}) => ({
-  ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: 'aud-panel', MCP_ACCESS_AUD: MCP_AUD, ADMIN_EMAILS: ADMIN, SHEET_ID: 'lenches-sheet',
+  ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: 'aud-panel', MCP_ACCESS_AUD: MCP_AUD, ADMIN_EMAILS: ADMIN, SHEET_ID: 'lenches-sheet', REPO: 'owner/repo', DISPATCH_TOKEN: 'gh',
   GOOGLE_SA_KEY: JSON.stringify({ client_email: 'sa@example.iam.gserviceaccount.com', private_key: pem }), ...over,
 });
 
@@ -38,10 +38,17 @@ const TABLES = {
   'Do Not Send': [['email'], ['s2@example.org']],
 };
 const google = [];
+const github = [];
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(String(input));
   if (url.pathname === '/cdn-cgi/access/certs') return Response.json({ keys: [jwk] });
   if (url.href === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'goog', expires_in: 3600 });
+  if (url.hostname === 'api.github.com') {
+    github.push({ method: init.method || 'GET', path: url.pathname });
+    if (url.pathname.endsWith('/git/trees/main')) return Response.json({ tree: [{ type: 'blob', path: 'sites/lenches/items/events/quiz.json' }, { type: 'blob', path: 'lib/quiz.js' }, { type: 'tree', path: 'quiz' }] });
+    if (url.pathname === '/search/code') { assert.ok(url.searchParams.get('q').includes('repo:owner/repo')); return new Response('', { status: 403 }); }
+    if (url.pathname.includes('/contents/')) return Response.json({ type: 'file', content: Buffer.from('é'.repeat(30000)).toString('base64') });
+  }
   google.push({ method: init.method || 'GET', path: url.pathname });
   if (!url.pathname.endsWith('/values:batchGet')) throw new Error(`unexpected ${url.href}`);
   return Response.json({ valueRanges: url.searchParams.getAll('ranges').map((r) => ({ values: TABLES[r.match(/^'(.+)'!/)[1]] })) });
@@ -72,7 +79,7 @@ test('protocol: handshake, notifications, tools, errors', async () => {
   assert.equal((await rpc('initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion, '2025-11-25');
   assert.equal((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
   const { tools } = (await rpc('tools/list')).result;
-  assert.deepEqual(tools.map((t) => t.name), ['overview', 'search']);
+  assert.deepEqual(tools.map((t) => t.name), ['overview', 'search', 'find_files', 'read_file']);
   assert.ok(TOOLS.every((t) => t.annotations.readOnlyHint === true));
   assert.equal((await rpc('tools/call', { name: 'send' })).error.code, -32602);
   assert.equal((await rpc('nope')).error.code, -32601);
@@ -102,6 +109,20 @@ test('search: words, status, limit, never a hidden column or another tab', async
   assert.equal((await call('overview', { site: 'nowhere' })).isError, true);
   assert.deepEqual(Object.keys(TABS), ['Pending', 'Replies', 'Issues', 'Health']);
   assert.deepEqual(show({ a: '', b: 'x', c: 'y' }, ['a', 'b']), { b: 'x' });
+});
+
+test('project files: names, parts, and only this repo', async () => {
+  const f = await call('find_files', { query: 'quiz', folder: 'sites/lenches' });
+  assert.deepEqual(f.by_name, ['sites/lenches/items/events/quiz.json']);
+  assert.ok(f.note, 'a refused contents search still gives names');
+  const a = await call('read_file', { path: 'CLAUDE.md' });
+  assert.equal(a.text.length, 24000);
+  const b = await call('read_file', { path: 'CLAUDE.md', offset: a.next_offset });
+  assert.equal(b.text.length, 6000);
+  assert.equal(b.next_offset, undefined);
+  for (const p of ['../x.md', '/etc/x.md', 'a/../../b.md', 'x.md?ref=y', 'a//b.md', 'photo.jpg', '']) assert.equal((await call('read_file', { path: p })).isError, true, p);
+  assert.equal(cleanPath('.github/workflows/ingest.yml'), '.github/workflows/ingest.yml');
+  assert.ok(github.every((g) => g.method === 'GET'));
 });
 
 test('Harvington reads its own Sheet, and everything was a read', async () => {

@@ -7,9 +7,13 @@
 // MCP_ACCESS_AUD, emails ADMIN_EMAILS). Blank MCP_ACCESS_AUD = 404, as if it did not exist.
 // It only reads: no write, decision, draft or send is reachable from here. It serves the columns
 // named in TABS and nothing else: never Subscribers addresses (a count only), Contacts or Sends.
+// find_files and read_file (Jon, 2 Jan: "the full Claude brain") read the project itself: rules,
+// pages, items, code, from the repo's main branch, which is public anyway.
 // Logs hold the tool, site and time taken, never what was asked or found.
 
+import { github } from './core.js';
 import { verifyAccess } from './admin/access.js';
+import { fromB64 } from './admin/b64.js';
 import { getManyValues } from './admin/google.js';
 import { tableFrom } from './admin/sheet.js';
 import { subscriberCount } from './admin/summary.js';
@@ -54,6 +58,30 @@ export const TOOLS = [
         limit: { type: 'integer', minimum: 1, maximum: MAX_LIMIT, description: 'Default 15.' },
       },
       required: ['tab'],
+      additionalProperties: false,
+    },
+    annotations: READ_ONLY,
+  },
+  {
+    name: 'find_files',
+    title: 'Find project files',
+    description: 'Find files of the websites project: pages and listings (sites/<site>/), events and notices (sites/<site>/items/), rules for what is published (scripts/ingest/rules.md), reply wording (scripts/replies/), how everything works (docs/kryten/, CLAUDE.md) and the code. Returns paths whose name, and separately whose contents, match every word. Read-only.',
+    inputSchema: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'Words in the path or contents.' }, folder: { type: 'string', description: 'Only under this folder, e.g. sites/lenches/items' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+    annotations: READ_ONLY,
+  },
+  {
+    name: 'read_file',
+    title: 'Read a project file',
+    description: 'Read one text file of the websites project as it is live on the main branch, in parts of up to 24,000 characters: pass next_offset back as offset to read on. Read-only.',
+    inputSchema: {
+      type: 'object',
+      properties: { path: { type: 'string', description: 'e.g. scripts/ingest/rules.md' }, offset: { type: 'integer', minimum: 0 } },
+      required: ['path'],
       additionalProperties: false,
     },
     annotations: READ_ONLY,
@@ -109,6 +137,53 @@ async function search(env, site, args) {
   return { site, tab, matches: hits.length, rows: newest(hits, when).slice(0, limit).map((r) => show(r, cols)) };
 }
 
+const TEXT_FILE = /\.(md|json|js|mjs|cjs|njk|css|yml|yaml|toml|txt|html|sh|py)$/i;
+const PART = 24000;
+
+// A plain path inside the repo, or null.
+export function cleanPath(p) {
+  const s = str(p);
+  return /^[A-Za-z0-9_][A-Za-z0-9._/-]{0,250}$|^\.github\/[A-Za-z0-9._/-]{1,240}$/.test(s) && !s.includes('..') && !s.includes('//') ? s : null;
+}
+
+async function ghJson(env, path) {
+  const r = await github(env, path);
+  if (!r.ok) throw new Error(`GitHub: HTTP ${r.status}`);
+  return r.json();
+}
+
+async function findFiles(env, args) {
+  const words = low(args.query).slice(0, 200).split(/[^a-z0-9._-]+/).filter(Boolean);
+  const folder = str(args.folder).replace(/\/+$/, '');
+  if (!words.length) throw new Error('query has no words');
+  if (folder && !cleanPath(folder)) throw new Error('folder is not a folder of this project');
+  const q = `${words.join(' ')} repo:${env.REPO}${folder ? ` path:${folder}` : ''}`;
+  const [tree, code] = await Promise.allSettled([
+    ghJson(env, `/repos/${env.REPO}/git/trees/main?recursive=1`),
+    ghJson(env, `/search/code?per_page=30&q=${encodeURIComponent(q)}`),
+  ]);
+  if (tree.status === 'rejected') throw tree.reason;
+  const named = (tree.value.tree || []).filter((f) => f.type === 'blob' && (!folder || f.path.startsWith(`${folder}/`))
+    && words.every((w) => f.path.toLowerCase().includes(w))).map((f) => f.path);
+  return {
+    by_name: named.slice(0, 60),
+    by_name_total: named.length,
+    by_contents: code.status === 'fulfilled' ? (code.value.items || []).map((f) => f.path) : [],
+    ...(code.status === 'rejected' ? { note: 'The contents search was not available just now; only names were searched.' } : {}),
+  };
+}
+
+async function readFile(env, args) {
+  const path = cleanPath(args.path);
+  if (!path || !TEXT_FILE.test(path)) throw new Error('path must be a text file of this project');
+  const j = await ghJson(env, `/repos/${env.REPO}/contents/${path}?ref=main`);
+  if (Array.isArray(j) || j.type !== 'file' || !j.content) throw new Error('not a readable file');
+  const text = fromB64(j.content);
+  const from = Math.max(0, parseInt(args.offset, 10) || 0);
+  const end = from + PART;
+  return { path, characters: text.length, text: text.slice(from, end), ...(end < text.length ? { next_offset: end } : {}) };
+}
+
 /* -------------------------------------------------------------- protocol -- */
 
 const HEADERS = { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
@@ -125,13 +200,18 @@ async function callTool(env, params) {
   const started = Date.now();
   try {
     const senv = siteEnv(env, site);
-    const out = name === 'overview' ? await overview(senv, site) : await search(senv, site, args);
+    const out = await ({
+      overview: () => overview(senv, site),
+      search: () => search(senv, site, args),
+      find_files: () => findFiles(env, args),
+      read_file: () => readFile(env, args),
+    })[name]();
     out.ms = Date.now() - started;
     console.log(`MCP ${name} ${site}: ${out.ms} ms`);
     return { content: [{ type: 'text', text: JSON.stringify(out) }] };
   } catch (e) {
     console.log(`MCP ${name} ${site}: failed`);
-    return fail(`Could not read the Sheet: ${e.message}`);
+    return fail(`Could not look that up: ${e.message}`);
   }
 }
 
