@@ -47,6 +47,10 @@ INGEST = "on"
 DAILY = "on"
 # Lenches Pipeline Sheet, read and written by the admin panel (same ID as the workflows).
 SHEET_ID = "1k-9oxqMVfWCb4wIY_RbSiSszarb2d029_UXnKIFdNRI"
+# Read-only Claude connector (POST /mcp, src/mcp.js): the AUD tag of its own Cloudflare Access
+# application ("Panel link for Claude (read-only)", managed OAuth). An identifier, not a secret.
+# Blank = /mcp answers 404.
+MCP_ACCESS_AUD = "518fd6f5e39ca959b543fe0ab1a503b606b73a58243f10a4e48f9a37c83eb4c8"
 # "Lenches Photos" in Drive (same ID as photos.yml): the panel renames and moves photos only
 # inside this folder, as the service account (shared on it as Editor).
 PHOTOS_FOLDER_ID = "0BwdIG5DOmCgkT2thdWs2LTdIbzQ"

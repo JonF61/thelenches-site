@@ -170,6 +170,13 @@ export async function getValues(env, range) {
   return (await r.json()).values || [];
 }
 
+// Several ranges in one call (mcp.js): an array of value grids, in the order asked.
+export async function getManyValues(env, ranges) {
+  const q = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
+  const r = await google(env, SCOPES.sheets, `${SHEETS}/${sheetId(env)}/values:batchGet?${q}`);
+  return ((await r.json()).valueRanges || []).map((v) => v.values || []);
+}
+
 // RAW input, as the scripts write: nothing typed can ever be evaluated as a formula.
 export async function writeCells(env, data) {
   const url = `${SHEETS}/${sheetId(env)}/values:batchUpdate`;

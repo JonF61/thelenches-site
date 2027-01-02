@@ -53,6 +53,7 @@
 // deadline cutoff (the holiday 06:30 build and the panel's Build keep it).
 
 import { handleKryten } from './kryten.js';
+import { handleMcp } from './mcp.js';
 import { handleClick, handleOpen } from './track.js';
 import {
   ACTIONS, PANEL_ONLY, validPayload, github, dispatch, decide, cleanReason, cleanBody,
@@ -754,6 +755,10 @@ export default {
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return handleAdmin(request, env);
     // Kryten's quick Sheet access (kryten.js): its own bearer secret, never behind Access.
     if (url.pathname === '/k') return handleKryten(request, env);
+    // Jon's read-only Claude connector (mcp.js): behind its own Cloudflare Access application.
+    if (url.pathname === '/mcp') return handleMcp(request, env);
+    // Sign-in discovery is Access's own; a guess at any other address must read as "not here".
+    if (url.pathname.startsWith('/.well-known/')) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
     return new Response('Lenches approvals', { headers: { 'content-type': 'text/plain' } });
   },
 
