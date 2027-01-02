@@ -180,7 +180,7 @@ import { LINK_TAB, planLinkEdit, linkPartners, planLinkAsk, bothReplies, request
 import { ACTIONS, decide, github, dispatch } from '../core.js';
 import { siteName, DEFAULT_SITE, knownSite, siteEnv, siteList, siteConfig, siteIds } from '../sites.js';
 import { verifyAccess } from './access.js';
-import { makeCsrf, checkCsrf, sameOrigin } from './csrf.js';
+import { makeCsrf, panelKey, checkCsrf, sameOrigin } from './csrf.js';
 import {
   getValues, sheetGids, gmailImage, gmailImageParts, gmailText, gmailAny, gmailSearchTexts, driveImage, serviceAccountEmail, appendValues, addTab, deleteRow, writeCells,
 } from './google.js';
@@ -453,6 +453,13 @@ const shell = () => new Response(`<!doctype html>
   headers: { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' },
 });
 
+// The key the Village panel page asks for once on each device (csrf.js panelKey).
+const keyPage = (key) => new Response(`<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Village panel key</title><style>body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem}code{display:block;font-size:18px;padding:14px;border:1px solid #888;border-radius:8px;overflow-wrap:anywhere;user-select:all}</style></head>
+<body><h1>Village panel key</h1><p>Copy this and paste it into the Village panel page in Claude. Each device asks for it once.</p><code>${key}</code>
+<p>It lets that page's buttons approve, send and edit. Don't paste it into a chat with Claude.</p></body></html>`, { headers: { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' } });
+
 const asset = (body, type) => new Response(body, {
   headers: { ...SECURITY_HEADERS, 'content-type': `${type}; charset=utf-8`, 'cache-control': 'private, max-age=300' },
 });
@@ -479,7 +486,8 @@ async function doEdit(env, body) {
   return r.ok ? json({ ok: true, value: r.value }) : json(r, r.status);
 }
 
-async function doAction(env, body) {
+// Also the Village panel's decisions (mcp.js), so both panels make them in this one place.
+export async function doAction(env, body) {
   const kind = String(body.kind || '');
   const id = String(body.id ?? '');
   const action = String(body.action || '');
@@ -1191,6 +1199,7 @@ export async function handleAdmin(request, rawEnv) {
   try {
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (path === '/admin') return shell();
+      if (path === '/admin/panel-key') return keyPage(await panelKey(env, auth.email));
       if (path === '/admin/app.js') return asset(CLIENT_JS, 'text/javascript');
       if (path === '/admin/app.css') return asset(CLIENT_CSS, 'text/css');
       if (path === '/admin/pageedit.js') return asset(PAGEEDIT_JS, 'text/javascript');
