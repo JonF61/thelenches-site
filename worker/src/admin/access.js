@@ -40,9 +40,10 @@ async function loadKeys(domain, force) {
 
 // Returns { email } when the request carries a valid Access JWT for an allowed email,
 // else { error } (a short reason for the log; the visitor only ever sees 403).
-export async function verifyAccess(request, env, nowS = Date.now() / 1000) {
+// wantAud: another Access application's AUD (mcp.js); none = the panel's.
+export async function verifyAccess(request, env, nowS = Date.now() / 1000, wantAud = env.ACCESS_AUD) {
   const domain = teamDomain(env);
-  const aud = String(env.ACCESS_AUD || '').trim();
+  const aud = String(wantAud || '').trim();
   const allowed = allowedEmails(env);
   if (!domain || !aud || !allowed.length) return { error: 'Access is not configured' };
 

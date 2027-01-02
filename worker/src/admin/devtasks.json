@@ -311,8 +311,8 @@
       "added": "2026-12-31"
     },
     {
-      "task": "Ask Claude questions about the sites, and a faster panel (parked 2 Jan, to work through in detail with Jon before any building). Why it is slow: opening or Refresh re-reads about 18 sources and waits for the slowest, then Summary reads about 15 more, with no saved copy (one Sheet tab took about 0.5s, 2.6s on a first try); showing the last copy at once and updating behind it should help. Options: (1, Kryten's suggestion) a private read-only Ask Claude artifact on Jon's Claude plan, fed by a sign-in-only connector on the Worker, with this panel kept for approvals and made faster; (2) move the whole panel into an artifact, much bigger; (3) Ask Claude inside this panel, each question charged to the Claude API. An artifact using our own connector is untested: prove that first. The scheduled jobs, email intake and sending stay where they are in every option.",
-      "waiting": "Jon to pick it up",
+      "task": "Panel as a private Claude page, with this backend behind it (the hybrid, Jon 2 Jan). Step 1, the connection test: a read-only connector (/mcp, worker/src/mcp.js) and a small Ask Claude page. Once Jon has judged its speed and answers, decide whether approvals, then the newsletter, move across one at a time, each still going through decide(). This panel stays until Jon drops it. Either way, this panel is slow because opening or Refresh re-reads about 18 sources and waits for the slowest: show the last copy at once and read the Sheet tabs in one call.",
+      "waiting": "Jon to try the test page",
       "added": "2027-01-02"
     }
   ]
