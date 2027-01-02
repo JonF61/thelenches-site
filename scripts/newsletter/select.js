@@ -5,7 +5,7 @@
 // Rules (plan: "Newsletter send", agreed 2 Oct 2026):
 //   Events      every event dated issue date to +13 days (approved/auto Pending + whatson), or to the
 //               later date lib/newsletterwindow.json gives a quiet issue (31 Dec 2026, Jon),
-//               each at most 3 issues; a flyer image at most 2 issues, then text only.
+//               each at most 3 issues (showings in that extra range not counted); a flyer image at most 2 issues, then text only.
 //               A whatson event with "saveTheDate": "YYYY-MM-DD" also appears early, once,
 //               in that one issue (after the in-window events, as its date is later).
 //               "promoteFrom": "YYYY-MM-DD" + "highlight": "<label>" (15 Dec 2026, Jon): in every
@@ -412,6 +412,10 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     tally(shown, r.item_keys);
     tally(imaged, r.image_keys);
   }
+  // An event's showings beyond its issue's usual 14 days (an extended issue, lib/newsletterwindow.json)
+  // don't use up its 3 issues, or it would drop out of the issue just before it happens (2 Jan 2027).
+  const extraShowings = (key, date) => past.filter((r) => date > addDays(ymd(r.issue_date), WINDOW_DAYS - 1)
+    && date <= eventsEnd(ymd(r.issue_date)) && str(r.item_keys).split(/\s+/).includes(key)).length;
   const lastIssue = past.map((r) => ymd(r.issue_date)).sort(cmp).pop() || addDays(issueDate, -7);
   // From the day before the last issue, so items that missed its Wednesday deadline
   // (held then) still count as new now. Never-shown is what stops repeats.
@@ -524,7 +528,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
       continue;
     }
     if (cat === 'event' && date) {
-      if (inEvents(date) && count < MAX_APPEARANCES) {
+      if (inEvents(date) && count - extraShowings(key, date) < MAX_APPEARANCES) {
         const lenches = inLenches({ title: row.title, body: base.body, village: row.village });
         // A place line that only says "Lenches" repeats the Lenches badge above it: left out (5 Nov, Jon).
         const meta = lenches ? base.meta.split(' · ').filter((x) => !/^(?:the\s+)?lenches$/i.test(x)).join(' · ') : base.meta;
@@ -548,7 +552,7 @@ function select({ issueDate, pending, whatson, bins, siteupdates, onthisday, car
     if ((!inEvents(date) && !early && !promoted) || !str(ev.title)) continue;
     if (pendingEvents.has(`${normTitle(ev.title)}|${date}`)) continue;
     const key = whatsonKey('events', ev);
-    if (!promoted && (shown.get(key) || 0) >= MAX_APPEARANCES) continue;
+    if (!promoted && (shown.get(key) || 0) - extraShowings(key, date) >= MAX_APPEARANCES) continue;
     events.push({ key, title: str(ev.title), body: str(ev.body), meta: '', ...(ymd(ev.endDate) > date ? { endDate: ymd(ev.endDate) } : {}), link: linkOf(ev.link && ev.link.text, ev.link && ev.link.url), ...link2Of(ev), date, sortStart: '', lenches: inLenches(ev), image: whatsonImage(ev, key, true), ...(str(ev.highlight) ? { highlight: str(ev.highlight) } : {}) });
   }
   let pins = 0; // pinned notices keep the site's order (lib/whatson.js: "order", then file name)
