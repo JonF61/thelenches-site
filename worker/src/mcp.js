@@ -13,8 +13,8 @@
 
 import { github } from './core.js';
 import { verifyAccess } from './admin/access.js';
-import { fromB64 } from './admin/b64.js';
 import { getManyValues } from './admin/google.js';
+import { readSource } from './admin/pageedit.js';
 import { tableFrom } from './admin/sheet.js';
 import { subscriberCount } from './admin/summary.js';
 import { knownSite, siteEnv, siteIds, siteConfig } from './sites.js';
@@ -176,9 +176,7 @@ async function findFiles(env, args) {
 async function readFile(env, args) {
   const path = cleanPath(args.path);
   if (!path || !TEXT_FILE.test(path)) throw new Error('path must be a text file of this project');
-  const j = await ghJson(env, `/repos/${env.REPO}/contents/${path}?ref=main`);
-  if (Array.isArray(j) || j.type !== 'file' || !j.content) throw new Error('not a readable file');
-  const text = fromB64(j.content);
+  const { text } = await readSource(env, path);
   const from = Math.max(0, parseInt(args.offset, 10) || 0);
   const end = from + PART;
   return { path, characters: text.length, text: text.slice(from, end), ...(end < text.length ? { next_offset: end } : {}) };
