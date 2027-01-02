@@ -495,7 +495,8 @@ async function newsletterPictures({ urls }) {
       try {
         const u = new URL(url);
         if (!OUR_ORIGINS.has(u.origin)) return { url, error: 'not one of our pictures' };
-        const r = await fetch(u.href, { redirect: 'error' });
+        // Never followed elsewhere: 'manual', as Workers refuse 'error' (2 Jan: no picture loaded).
+        const r = await fetch(u.href, { redirect: 'manual' });
         const type = String(r.headers.get('content-type') || '').split(';')[0].trim();
         if (!r.ok || !/^image\/(jpeg|png|gif|webp)$/.test(type)) return { url, error: `HTTP ${r.status} ${type}` };
         const bytes = new Uint8Array(await r.arrayBuffer());

@@ -57,6 +57,8 @@ const dispatched = [];
 const google = [];
 const github = [];
 globalThis.fetch = async (input, init = {}) => {
+  // As Cloudflare Workers do.
+  if (init.redirect && !['follow', 'manual'].includes(init.redirect)) throw new TypeError('Invalid redirect value');
   const url = new URL(String(input));
   if (url.pathname === '/cdn-cgi/access/certs') return Response.json({ keys: [jwk] });
   if (url.href === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'goog', expires_in: 3600 });
